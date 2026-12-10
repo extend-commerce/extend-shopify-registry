@@ -15,6 +15,10 @@ export type ScriptScan = {
 
 const LETTER_OR_DIGIT = /[A-Za-z0-9]/;
 
+function blankedText(text: string): string {
+  return text.replace(/[^\n]/g, " ");
+}
+
 /**
  * Finds the string and template literals in JS, TS, JSX or TSX source and blanks comments.
  * It is a scanner, not a parser: it does not know regex literals or JSX text, so it treats a
@@ -72,7 +76,8 @@ export function scanScript(source: string): ScriptScan {
 
   const readTemplate = (): void => {
     const start = index + 1;
-    const characters = source.slice(start).split("");
+    const textParts: string[] = [];
+    let textFrom = start;
     let position = start;
     let segmentStart = start;
     while (position < source.length && source[position] !== "`") {
@@ -82,9 +87,9 @@ export function scanScript(source: string): ScriptScan {
         blank(segmentStart, position);
         index = position + 2;
         scanCode(true);
-        for (let blanked = position; blanked <= Math.min(index, source.length - 1); blanked++) {
-          if (source[blanked] !== "\n") characters[blanked - start] = " ";
-        }
+        const expressionEnd = Math.min(index, source.length - 1) + 1;
+        textParts.push(source.slice(textFrom, position), blankedText(source.slice(position, expressionEnd)));
+        textFrom = expressionEnd;
         position = index + 1;
         segmentStart = position;
       } else {
@@ -93,7 +98,8 @@ export function scanScript(source: string): ScriptScan {
     }
     const end = Math.min(position, source.length);
     blank(segmentStart, end);
-    literals.push({ start, end, text: characters.slice(0, end - start).join("") });
+    textParts.push(source.slice(textFrom, end));
+    literals.push({ start, end, text: textParts.join("") });
     index = source[end] === "`" ? end + 1 : end;
   };
 
