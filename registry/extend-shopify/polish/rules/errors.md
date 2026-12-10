@@ -92,7 +92,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 
 - Check: review
 - Rule: One banner carries one message or one required action. Keep it short. Include a CTA on info, warning and critical banners.
-- Reason: Shopify's banner component documentation say so. Read the source for the original wording.
+- Reason: Shopify's banner component documentation says so. Read the source for the original wording.
 - Source: [Banner component documentation](https://shopify.dev/docs/api/app-home/latest/web-components/feedback-and-status-indicators/banner)
 
 ## ERR-14

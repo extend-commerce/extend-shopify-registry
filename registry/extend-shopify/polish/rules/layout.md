@@ -29,14 +29,14 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 
 - Check: review
 - Rule: Give every page a title that describes that page. Do not repeat the title as a heading under the title bar.
-- Reason: Shopify's page component documentation say so. Read the source for the original wording.
+- Reason: Shopify's page component documentation says so. Read the source for the original wording.
 - Source: [Page component documentation](https://shopify.dev/docs/api/app-home/latest/web-components/layout-and-structure/page), [Content guidelines](https://shopify.dev/docs/apps/design/content)
 
 ## LAY-05
 
 - Check: review
 - Rule: Add a breadcrumb when the page is part of a flow. Use exactly one breadcrumb link, because the admin title bar shows one.
-- Reason: Shopify's page component documentation say so. Read the source for the original wording.
+- Reason: Shopify's page component documentation says so. Read the source for the original wording.
 - Source: [Page component documentation](https://shopify.dev/docs/api/app-home/latest/web-components/layout-and-structure/page)
 
 ## LAY-06
@@ -78,7 +78,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 
 - Check: review
 - Rule: The `aside` slot only renders at page width `base`. Do not put essential content there on other widths.
-- Reason: Shopify's page component documentation say so. Read the source for the original wording.
+- Reason: Shopify's page component documentation says so. Read the source for the original wording.
 - Source: [Page component documentation](https://shopify.dev/docs/api/app-home/latest/web-components/layout-and-structure/page)
 
 ## LAY-12
@@ -120,7 +120,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 
 - Check: review
 - Rule: Nest sections at most 2 to 3 levels deep, and only where the hierarchy helps.
-- Reason: Shopify's section component documentation say so. Read the source for the original wording.
+- Reason: Shopify's section component documentation says so. Read the source for the original wording.
 - Source: [Section component documentation](https://shopify.dev/docs/api/app-home/latest/web-components/layout-and-structure/section)
 
 ## LAY-18
@@ -288,14 +288,14 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 
 - Check: review
 - Rule: Use at most one primary action and three secondary actions per page, and only if they apply to the whole page.
-- Reason: Shopify's page component documentation say so. Read the source for the original wording.
+- Reason: Shopify's page component documentation says so. Read the source for the original wording.
 - Source: [Page component documentation](https://shopify.dev/docs/api/app-home/latest/web-components/layout-and-structure/page)
 
 ## ACT-02
 
 - Check: review
 - Rule: Do not put actions at the bottom of a page.
-- Reason: Shopify's page component documentation say so. Read the source for the original wording.
+- Reason: Shopify's page component documentation says so. Read the source for the original wording.
 - Source: [Page component documentation](https://shopify.dev/docs/api/app-home/latest/web-components/layout-and-structure/page)
 
 ## ACT-03
@@ -309,7 +309,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 
 - Check: review
 - Rule: A section header shows two actions inline at most. Extra ones roll into a More actions menu.
-- Reason: Shopify's section component documentation say so. Read the source for the original wording.
+- Reason: Shopify's section component documentation says so. Read the source for the original wording.
 - Source: [Section component documentation](https://shopify.dev/docs/api/app-home/latest/web-components/layout-and-structure/section)
 
 ## ACT-05
@@ -323,35 +323,35 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 
 - Check: review
 - Rule: Use primary buttons sparingly. Use secondary for support and tertiary for supplementary actions.
-- Reason: Shopify's button component documentation say so. Read the source for the original wording.
+- Reason: Shopify's button component documentation says so. Read the source for the original wording.
 - Source: [Button component documentation](https://shopify.dev/docs/api/app-home/latest/web-components/actions/button)
 
 ## ACT-07
 
 - Check: review
 - Rule: Place buttons in the same spots across pages.
-- Reason: Shopify's button component documentation say so. Read the source for the original wording.
+- Reason: Shopify's button component documentation says so. Read the source for the original wording.
 - Source: [Button component documentation](https://shopify.dev/docs/api/app-home/latest/web-components/actions/button)
 
 ## ACT-08
 
 - Check: review
 - Rule: Use the critical tone only for destructive actions that are hard to undo. Pair a destructive action with a cancel button and confirm it in a modal.
-- Reason: Shopify's button component documentation say so. Read the source for the original wording.
+- Reason: Shopify's button component documentation says so. Read the source for the original wording.
 - Source: [Button component documentation](https://shopify.dev/docs/api/app-home/latest/web-components/actions/button), [Index table composition](https://shopify.dev/docs/api/app-home/latest/patterns/compositions/index-table)
 
 ## ACT-10
 
 - Check: review
 - Rule: Each icon-only button has an `accessibilityLabel`.
-- Reason: Shopify's button component documentation say so. Read the source for the original wording.
+- Reason: Shopify's button component documentation says so. Read the source for the original wording.
 - Source: [Button component documentation](https://shopify.dev/docs/api/app-home/latest/web-components/actions/button), [Section component documentation](https://shopify.dev/docs/api/app-home/latest/web-components/layout-and-structure/section)
 
 ## ACT-11
 
 - Check: review
 - Rule: For async actions, use `loading` on the button, not `disabled`. If a button is disabled, show text saying why.
-- Reason: Shopify's button component documentation say so. Read the source for the original wording.
+- Reason: Shopify's button component documentation says so. Read the source for the original wording.
 - Source: [Button component documentation](https://shopify.dev/docs/api/app-home/latest/web-components/actions/button)
 
 ## ACT-12

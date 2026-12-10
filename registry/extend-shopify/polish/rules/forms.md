@@ -22,7 +22,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 
 - Check: review
 - Rule: Use either `data-save-bar` on the form or the programmatic save bar for a form. Never both.
-- Reason: Shopify's save bar documentation say so. Read the source for the original wording.
+- Reason: Shopify's save bar documentation says so. Read the source for the original wording.
 - Source: [Save bar documentation](https://shopify.dev/docs/api/app-home/latest/apis/save-bar)
 
 ## FRM-04

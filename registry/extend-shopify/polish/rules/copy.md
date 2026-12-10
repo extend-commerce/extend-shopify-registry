@@ -540,7 +540,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 
 - Check: lint
 - Rule: Button labels start with a strong verb in sentence case, with no punctuation and no needless articles (Save, Add tags).
-- Reason: Shopify's button component documentation say so. Read the source for the original wording.
+- Reason: Shopify's button component documentation says so. Read the source for the original wording.
 - Source: [Button component documentation](https://shopify.dev/docs/api/app-home/latest/web-components/actions/button), [Content guidelines](https://shopify.dev/docs/apps/design/content)
 
 ## ACT-14
