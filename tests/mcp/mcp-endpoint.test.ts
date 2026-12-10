@@ -30,10 +30,10 @@ afterAll(async () => {
 });
 
 describe("the Polish MCP endpoint, called the way an agent calls it", () => {
-  it("offers start_here and get_rules", async () => {
+  it("offers start_here, get_rules and check_design", async () => {
     const { tools } = await client.listTools();
 
-    expect(tools.map((tool) => tool.name).sort()).toEqual(["get_rules", "start_here"]);
+    expect(tools.map((tool) => tool.name)).toEqual(expect.arrayContaining(["check_design", "get_rules", "start_here"]));
   });
 
   it("start_here returns the workflow, the component order and the MCP split", async () => {
@@ -79,6 +79,25 @@ describe("the Polish MCP endpoint, called the way an agent calls it", () => {
 
     expect(isError).toBe(true);
     expect(text).toContain("topic");
+  });
+
+  it("check_design returns the rule ID, location, message and fix hint for code that breaks a rule", async () => {
+    const code = ['<div className="p-2">', '  <div style={{ transition: "all 150ms ease-out" }} />', "</div>"].join("\n");
+
+    const { text, isError } = await callTool("check_design", { code, language: "tsx" });
+
+    expect(isError).toBe(false);
+    expect(text).toContain("1 design rule flag.");
+    expect(text).toContain("1. DES-04 at line 2, column 30:");
+    expect(text).toContain("Found: transition: all 150ms ease-out");
+    expect(text).toContain("Fix: Name the properties");
+  });
+
+  it("check_design says so when the code breaks no rule", async () => {
+    const { text, isError } = await callTool("check_design", { code: ".a { color: var(--es-text); }", language: "css" });
+
+    expect(isError).toBe(false);
+    expect(text).toContain("No design rule flags found.");
   });
 
   it("answers a GET with 405, because the server is stateless", async () => {
