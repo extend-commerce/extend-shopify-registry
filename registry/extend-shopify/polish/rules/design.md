@@ -63,7 +63,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## DES-09
 
 - Check: lint
-- Rule: Gate hover effects behind `@media (hover: hover) and (pointer: fine)`.
+- Rule: Gate hover effects behind `@media (hover: hover)`. Tailwind v4's `hover:` variant already does this. Add `and (pointer: fine)` where only a precise pointer should see the effect.
 - Reason: On touch screens a hover style sticks after a tap.
 - Source: [Emil Kowalski, emil-design-eng](https://github.com/emilkowalski/skills)
 
