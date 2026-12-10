@@ -150,19 +150,19 @@ test.describe("the copy buttons", () => {
 
     await expect(page.getByRole("status").filter({ hasText: "Copied" })).toBeAttached();
     const copied = await page.evaluate(() => navigator.clipboard.readText());
-    expect(copied).toContain("export function ListPage(");
+    expect(copied).toContain("export function ListPage<Row extends TableRow>(");
     expect(copied).toContain('from "@/hooks/use-wc"');
   });
 
   test("Copy code copies the file that is shown", async ({ page }) => {
     await page.goto("/gallery/list-page");
 
-    await page.getByRole("tab", { name: "price-list-query.ts", exact: true }).click();
+    await page.getByRole("tab", { name: "list-page-query.ts", exact: true }).click();
     await page.getByRole("button", { name: "Copy code" }).click();
 
     const copied = await page.evaluate(() => navigator.clipboard.readText());
-    expect(copied).toContain("export function applyQuery(");
-    expect(copied).not.toContain("export function ListPage(");
+    expect(copied).toContain("export function applyQuery<Row extends TableRow>(");
+    expect(copied).not.toContain("export function ListPage<");
   });
 
   test("Copy prompt for your agent copies one line that names the template and get_template", async ({ page }) => {

@@ -1,5 +1,4 @@
-const NAV_ITEMS = ["Home", "Price lists", "Settings"];
-const CURRENT_NAV_ITEM = "Price lists";
+import { type RefObject } from "react";
 
 // A plain frame around the preview: an app name and a nav, like the places an embedded app sits in.
 // It is deliberately not a copy of Shopify's admin, and nothing in it is interactive.
@@ -7,13 +6,20 @@ export function PreviewFrame({
   src,
   isMobile,
   title,
-  currentNavItem = CURRENT_NAV_ITEM,
+  navLabel,
+  currentNavItem = navLabel,
+  iframeRef,
 }: {
   src: string;
   isMobile: boolean;
   title: string;
+  /** The nav item for the page being previewed. */
+  navLabel: string;
+  /** The nav item to highlight, when it isn't the page's own (a settings page highlights Settings). */
   currentNavItem?: string;
+  iframeRef?: RefObject<HTMLIFrameElement | null>;
 }) {
+  const navItems = ["Home", navLabel, "Settings"];
   return (
     <div
       data-testid="preview-frame"
@@ -32,9 +38,9 @@ export function PreviewFrame({
             aria-hidden="true"
             className="flex w-44 shrink-0 flex-col gap-0.5 border-r border-(color:--es-border-secondary) bg-(--es-surface-secondary) p-2"
           >
-            {NAV_ITEMS.map((item) => (
+            {navItems.map((item) => (
               <li
-                key={item}
+                key={`${item}-${navItems.indexOf(item)}`}
                 className={`rounded-md px-2 py-1 ${
                   item === currentNavItem
                     ? "bg-(--es-surface-selected) font-(--es-font-weight-medium)"
@@ -47,6 +53,7 @@ export function PreviewFrame({
           </ul>
         )}
         <iframe
+          ref={iframeRef}
           title={title}
           src={src}
           data-testid="preview-iframe"

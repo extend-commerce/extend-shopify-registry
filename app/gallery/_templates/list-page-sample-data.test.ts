@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { applyQuery } from "@/registry/extend-shopify/blocks/list-page/price-list-query";
+import { applyQuery } from "@/registry/extend-shopify/blocks/list-page/list-page-query";
+import { PRICE_LIST_CONFIG } from "@/registry/extend-shopify/blocks/list-page/price-list";
 
 import { getListPageScene } from "./list-page-sample-data";
 
@@ -27,7 +28,7 @@ describe("getListPageScene", () => {
     const scene = getListPageScene("no-matches");
 
     expect(scene.priceLists.length).toBeGreaterThan(0);
-    expect(applyQuery(scene.priceLists, scene.initialQuery)).toEqual([]);
+    expect(applyQuery(scene.priceLists, scene.initialQuery, PRICE_LIST_CONFIG)).toEqual([]);
   });
 
   it("gives the worst case long names, an unbroken name and missing values", () => {

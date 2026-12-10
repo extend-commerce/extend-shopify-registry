@@ -4,6 +4,9 @@ import { z } from "zod";
 import { checkDesign, DESIGN_LANGUAGES } from "../check-design/check-design";
 import { renderDesignFlags } from "../check-design/render-design-flags";
 import { checkCopy } from "../check-copy";
+import { columnOverrideSchema } from "../fill-table/apply-column-overrides";
+import { fillTable, resourceSchema } from "../fill-table/fill-table";
+import { MAXIMUM_SAMPLE_ROWS } from "../fill-table/read-sample-rows";
 import { appWordListSchema } from "../copy-check/app-word-list";
 import { COPY_ROLES } from "../copy-check/types";
 import { GET_RULES_TOPICS, getRules } from "../get-rules";
@@ -98,6 +101,21 @@ export function createPolishServer({ galleryOrigin }: { galleryOrigin: string })
       },
     },
     ({ strings, appWordList }) => textResult(checkCopy({ strings, appWordList })),
+  );
+
+  server.registerTool(
+    "fill_table",
+    {
+      title: "Fill table",
+      description: `Get the whole list page for your app's own data. Send the template name (only list-page for now) and sample rows from your app: a JSON array of objects, at most ${MAXIMUM_SAMPLE_ROWS}. Returns every file the page needs, with a config written from the rows, and the inferred columns, filters and sorts. Nested fields flatten one level (customer.name) and lists show as a count. Dates read Dec 11, 2024. Money is an object with amount and currencyCode, or an amount field with a sibling currency field, and shows the code after the amount. Status-like fields become badges and status filters. Currency codes become a currency filter. Text columns are searched. Numbers and money align right. Long text truncates. Empty values read Not set. Pass resource with the singular and plural name (order, orders) for the heading, actions, search and empty states. Without it the page says item and items. Pass columns with a key and a new label, format or isHidden to change a column. Bulk actions stay yours.`,
+      inputSchema: {
+        template: z.string().describe("A template name from list_templates"),
+        rows: z.array(z.unknown()).describe("Sample rows from your app, as they come from its API"),
+        resource: resourceSchema.optional(),
+        columns: z.array(columnOverrideSchema).optional(),
+      },
+    },
+    ({ template, rows, resource, columns }) => textResult(fillTable({ template, rows, resource, columns }, galleryOrigin)),
   );
 
   return server;

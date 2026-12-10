@@ -1,3 +1,4 @@
+import { MASK } from "./scrub-text";
 import {
   BUTTON_MODIFIERS_BEFORE_A_VERB,
   BUTTON_STARTS_THAT_ARE_NOT_VERBS,
@@ -84,7 +85,8 @@ export const checkSearchPlaceholder: CopyCheck = ({ text, role }) => {
   if (role !== "placeholder") return [];
   const original = text.original.trim();
   if (!SEARCH_VERB_START.test(original) && !SEARCH_INSTRUCTION_START.test(original)) return [];
-  const hasSearchPlusThing = /^Search\s+(?!for\b|by\b|all\b)[A-Za-z]/.test(original);
+  // A code placeholder such as ${resource.plural} is masked and counts as the thing searched.
+  const hasSearchPlusThing = new RegExp(`^Search\\s+(?!for\\b|by\\b|all\\b)[A-Za-z${MASK}]`).test(text.withoutCode.trim());
   if (hasSearchPlusThing) return [];
   return [
     {

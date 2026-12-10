@@ -1,72 +1,99 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { useWcEvent } from "@/registry/extend-shopify/hooks/use-wc";
 
-import {
-  EmptyNoMatches,
-  EmptyNothingYet,
-  LoadingOverlay,
-  LoadingRows,
-  PriceListName,
-  StatusBadge,
-} from "./list-page-cells";
+import { formatCellText, toSentenceCase } from "./format-cell-value";
+import { DataCell, EmptyNoMatches, EmptyNothingYet, LoadingOverlay, LoadingRows } from "./list-page-cells";
+import { type BulkAction, type ListPageConfig } from "./list-page-types";
 import { BulkBar, Checkbox, ChoiceFilter, FilterChips, SearchBox, SortMenu } from "./list-page-controls";
-import {
-  STATUSES,
-  STATUS_LABELS,
-  formatCount,
-  formatCurrency,
-  formatDate,
-  isStatus,
-  type PriceList,
-} from "./price-list";
-import { hasActiveFilters, getCurrencyOptions, type PriceListQuery } from "./price-list-query";
-import { usePriceListQuery } from "./use-price-list-query";
-
-const COLUMN_COUNT = 5;
-const STATUS_OPTIONS = STATUSES.map((status) => ({ value: status, label: STATUS_LABELS[status] }));
-
-export type BulkAction = "activate" | "set-as-draft" | "delete";
+import { getFilterOptions, getFilterValues, hasActiveFilters, type ListQuery } from "./list-page-query";
+import { getHeaderFormat, getListSlot, readCellValue, type TableRow } from "./table-columns";
+import { useListPageQuery } from "./use-list-page-query";
 
 export type ViewControls = {
-  query: PriceListQuery;
-  replaceQuery: (query: PriceListQuery) => void;
+  config: ListPageConfig;
+  query: ListQuery;
+  replaceQuery: (query: ListQuery) => void;
 };
 
-export type ListPageProps = {
-  priceLists: PriceList[];
+export type ListPageProps<Row extends TableRow> = {
+  config: ListPageConfig;
+  /** Rows as your API returns them. Nested fields are read by key, like "customer.name". */
+  rows: Row[];
   isLoading?: boolean;
-  initialQuery?: PriceListQuery;
+  initialQuery?: ListQuery;
   learnMoreHref?: string;
-  onBulkAction?: (action: BulkAction, ids: string[]) => void;
+  /** The actions shown while rows are selected. They are yours: the page only lists them and reports the click. */
+  bulkActions?: BulkAction[];
+  onBulkAction?: (actionId: string, ids: string[]) => void;
+  /** The id of a row. Selection and onBulkAction use it. Defaults to the row's `id` field, then its position. */
+  getRowId?: (row: Row, index: number) => string;
+  /** Where the first column's link goes. Point it at the row's detail page. */
+  getRowHref?: (row: Row) => string;
   /** Optional saved views. Pass the controls from the list-page-saved-views block. */
   renderViewControls?: (controls: ViewControls) => ReactNode;
 };
 
-export function ListPage({
-  priceLists,
+function readDefaultRowId(row: TableRow, index: number): string {
+  const id = readCellValue(row, "id");
+  return typeof id === "string" || typeof id === "number" ? String(id) : String(index);
+}
+
+// Two rows can share an id (a repeated row, or an API that sends one twice). Selection needs ids that differ.
+function mapRowsToUniqueIds<Row extends TableRow>(
+  rows: Row[],
+  getRowId: (row: Row, index: number) => string,
+): Map<Row, string> {
+  const seenIds = new Set<string>();
+  const idByRow = new Map<Row, string>();
+  rows.forEach((row, index) => {
+    const id = getRowId(row, index);
+    const uniqueId = seenIds.has(id) ? `${id}-${index}` : id;
+    seenIds.add(uniqueId);
+    idByRow.set(row, uniqueId);
+  });
+  return idByRow;
+}
+
+export function ListPage<Row extends TableRow>({
+  config,
+  rows,
   isLoading = false,
   initialQuery,
   learnMoreHref,
+  bulkActions = [],
   onBulkAction,
+  getRowId = readDefaultRowId,
+  getRowHref,
   renderViewControls,
-}: ListPageProps) {
-  const list = usePriceListQuery(priceLists, initialQuery);
-  const { query, page, pageCount, pageRows, matchingRows, updateQuery, replaceQuery, goToPage, clearAll } = list;
+}: ListPageProps<Row>) {
+  const { resource, columns } = config;
+  const list = useListPageQuery(rows, config, initialQuery);
+  const { query, page, pageCount, pageRows, matchingRows, updateQuery, setFilter, replaceQuery, goToPage, clearAll } = list;
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const tableRef = useRef<HTMLElementTagNameMap["s-table"]>(null);
   useWcEvent(tableRef, "nextpage", () => goToPage(page + 1));
   useWcEvent(tableRef, "previouspage", () => goToPage(page - 1));
+
+  const idByRow = useMemo(() => mapRowsToUniqueIds(rows, getRowId), [rows, getRowId]);
+  const filterOptions = useMemo(
+    () => config.filters.map((filter) => getFilterOptions(filter, config, rows)),
+    [config, rows],
+  );
 
   // A new search, filter, sort or page clears the selection, as the admin does (WRD-26).
   useEffect(() => {
     setSelectedIds([]);
   }, [query]);
 
-  const isNothingYet = !isLoading && priceLists.length === 0;
+  const isNothingYet = !isLoading && rows.length === 0;
+  const pageIds = pageRows.map((row) => idByRow.get(row) ?? "");
   const areAllSelected = pageRows.length > 0 && selectedIds.length === pageRows.length;
+  const hasSearch = config.searchKeys.length > 0;
+  const shownFilters = config.filters.filter((_, index) => filterOptions[index].length > 0);
+  const emptyDescription = resource.emptyDescription ?? `${toSentenceCase(resource.plural)} you create show up here`;
 
   function toggleRow(id: string): void {
     setSelectedIds((current) =>
@@ -74,60 +101,54 @@ export function ListPage({
     );
   }
 
-  function runBulkAction(action: BulkAction): void {
-    onBulkAction?.(action, selectedIds);
+  function runBulkAction(actionId: string): void {
+    onBulkAction?.(actionId, selectedIds);
     setSelectedIds([]);
   }
 
-  const currencyOptions = getCurrencyOptions(priceLists).map((currency) => ({ value: currency, label: currency }));
-
   const filters = (
     <s-stack slot="filters" direction="block" gap="small-200">
-      {renderViewControls?.({ query, replaceQuery })}
-      <s-grid gap="small-200" gridTemplateColumns={currencyOptions.length > 0 ? "1fr auto auto auto" : "1fr auto auto"}>
-        <SearchBox value={query.search} onChange={(search) => updateQuery({ search })} />
-        <ChoiceFilter
-          id="status-filter"
-          label="Status"
-          options={STATUS_OPTIONS}
-          values={query.statuses}
-          onChange={(values) => updateQuery({ statuses: values.filter(isStatus) })}
-        />
-        {currencyOptions.length > 0 && (
-          <ChoiceFilter
-            id="currency-filter"
-            label="Currency"
-            options={currencyOptions}
-            values={query.currencies}
-            onChange={(currencies) => updateQuery({ currencies })}
-          />
+      {renderViewControls?.({ config, query, replaceQuery })}
+      <s-grid gap="small-200" gridTemplateColumns={`${hasSearch ? "1fr " : ""}${"auto ".repeat(shownFilters.length + 1).trim()}`}>
+        {hasSearch && <SearchBox resource={resource} value={query.search} onChange={(search) => updateQuery({ search })} />}
+        {config.filters.map((filter, index) =>
+          filterOptions[index].length === 0 ? null : (
+            <ChoiceFilter
+              key={filter.key}
+              id={`filter-${index}`}
+              label={filter.label}
+              options={filterOptions[index]}
+              values={getFilterValues(query, filter.key)}
+              onChange={(values) => setFilter(filter.key, values)}
+            />
+          ),
         )}
-        <SortMenu sort={query.sort} onChange={(sort) => updateQuery({ sort })} />
+        <SortMenu sorts={config.sorts} sortId={query.sort} onChange={(sort) => updateQuery({ sort })} />
       </s-grid>
-      <FilterChips query={query} onChange={updateQuery} onClearAll={clearAll} />
+      <FilterChips filters={config.filters} query={query} onChange={setFilter} onClearAll={clearAll} />
     </s-stack>
   );
 
   return (
-    <s-page heading="Price lists" inlineSize="large">
+    <s-page heading={toSentenceCase(resource.plural)} inlineSize="large">
       <s-button slot="primary-action" variant="primary">
-        Create price list
+        {`Create ${resource.singular}`}
       </s-button>
       {!isNothingYet && (
         <s-button slot="secondary-actions" variant="secondary">
-          Export price lists
+          {`Export ${resource.plural}`}
         </s-button>
       )}
       <s-button slot="secondary-actions" variant="secondary">
-        Import price lists
+        {`Import ${resource.plural}`}
       </s-button>
 
-      <s-section padding={isNothingYet ? "base" : "none"} accessibilityLabel="Price lists">
+      <s-section padding={isNothingYet ? "base" : "none"} accessibilityLabel={toSentenceCase(resource.plural)}>
         {isNothingYet ? (
-          <EmptyNothingYet learnMoreHref={learnMoreHref} />
+          <EmptyNothingYet resource={resource} emptyDescription={emptyDescription} learnMoreHref={learnMoreHref} />
         ) : (
           <div className="relative">
-            {isLoading && <LoadingOverlay />}
+            {isLoading && <LoadingOverlay resource={resource} />}
             <s-table
               ref={tableRef}
               paginate={pageCount > 1}
@@ -137,60 +158,67 @@ export function ListPage({
             >
               {selectedIds.length > 0 ? (
                 <BulkBar
+                  config={config}
+                  actions={bulkActions}
                   selectedCount={selectedIds.length}
                   pageSize={pageRows.length}
-                  onActivate={() => runBulkAction("activate")}
-                  onSetAsDraft={() => runBulkAction("set-as-draft")}
-                  onDelete={() => runBulkAction("delete")}
+                  onAction={runBulkAction}
                 />
               ) : (
                 filters
               )}
               <s-table-header-row>
-                <s-table-header listSlot="primary">
-                  <s-stack direction="inline" gap="small" alignItems="center">
-                    <Checkbox
-                      label="Select all price lists on this page"
-                      checked={areAllSelected}
-                      isIndeterminate={selectedIds.length > 0 && !areAllSelected}
-                      onToggle={() => setSelectedIds(areAllSelected ? [] : pageRows.map((row) => row.id))}
-                    />
-                    <s-text>Name</s-text>
-                  </s-stack>
-                </s-table-header>
-                <s-table-header listSlot="secondary">Status</s-table-header>
-                <s-table-header format="numeric" listSlot="labeled">
-                  Customers
-                </s-table-header>
-                <s-table-header listSlot="labeled">Currency</s-table-header>
-                <s-table-header listSlot="labeled">Last updated</s-table-header>
-              </s-table-header-row>
-              <s-table-body>
-                {isLoading && <LoadingRows columnCount={COLUMN_COUNT} />}
-                {!isLoading && matchingRows.length === 0 && (
-                  <EmptyNoMatches isSearchOnly={!hasActiveFilters(query)} onClearAll={clearAll} />
-                )}
-                {pageRows.map((row) => (
-                  <s-table-row key={row.id} clickDelegate={`${row.id}-checkbox`}>
-                    <s-table-cell>
+                {columns.map((column, index) => (
+                  <s-table-header
+                    key={column.key}
+                    listSlot={getListSlot(columns, index)}
+                    format={getHeaderFormat(column.format)}
+                  >
+                    {index === 0 ? (
                       <s-stack direction="inline" gap="small" alignItems="center">
                         <Checkbox
-                          id={`${row.id}-checkbox`}
-                          label={`Select ${row.name}`}
-                          checked={selectedIds.includes(row.id)}
-                          onToggle={() => toggleRow(row.id)}
+                          label={`Select all ${resource.plural} on this page`}
+                          checked={areAllSelected}
+                          isIndeterminate={selectedIds.length > 0 && !areAllSelected}
+                          onToggle={() => setSelectedIds(areAllSelected ? [] : pageIds)}
                         />
-                        <PriceListName priceList={row} />
+                        <s-text>{column.label}</s-text>
                       </s-stack>
-                    </s-table-cell>
-                    <s-table-cell>
-                      <StatusBadge status={row.status} />
-                    </s-table-cell>
-                    <s-table-cell>{formatCount(row.customers)}</s-table-cell>
-                    <s-table-cell>{formatCurrency(row.currency)}</s-table-cell>
-                    <s-table-cell>{formatDate(row.updatedAt)}</s-table-cell>
-                  </s-table-row>
+                    ) : (
+                      column.label
+                    )}
+                  </s-table-header>
                 ))}
+              </s-table-header-row>
+              <s-table-body>
+                {isLoading && <LoadingRows columnCount={columns.length} />}
+                {!isLoading && matchingRows.length === 0 && (
+                  <EmptyNoMatches resource={resource} isSearchOnly={!hasActiveFilters(query)} onClearAll={clearAll} />
+                )}
+                {pageRows.map((row) => {
+                  const id = idByRow.get(row) ?? "";
+                  return (
+                    <s-table-row key={id} clickDelegate={`${id}-checkbox`}>
+                      {columns.map((column, index) => (
+                        <s-table-cell key={column.key}>
+                          {index === 0 ? (
+                            <s-stack direction="inline" gap="small" alignItems="center">
+                              <Checkbox
+                                id={`${id}-checkbox`}
+                                label={`Select ${formatCellText(column, row)}`}
+                                checked={selectedIds.includes(id)}
+                                onToggle={() => toggleRow(id)}
+                              />
+                              <DataCell column={column} row={row} isPrimary href={getRowHref?.(row)} />
+                            </s-stack>
+                          ) : (
+                            <DataCell column={column} row={row} isPrimary={false} />
+                          )}
+                        </s-table-cell>
+                      ))}
+                    </s-table-row>
+                  );
+                })}
               </s-table-body>
             </s-table>
           </div>

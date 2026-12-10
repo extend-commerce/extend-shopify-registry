@@ -1,5 +1,6 @@
 import { type PriceList } from "@/registry/extend-shopify/blocks/list-page/price-list";
-import { DEFAULT_QUERY, type PriceListQuery } from "@/registry/extend-shopify/blocks/list-page/price-list-query";
+import { createDefaultQuery, type ListQuery } from "@/registry/extend-shopify/blocks/list-page/list-page-query";
+import { PRICE_LIST_CONFIG } from "@/registry/extend-shopify/blocks/list-page/price-list";
 
 const SAMPLE_ROWS: Omit<PriceList, "id">[] = [
   { name: "Standard wholesale", status: "active", customers: 142, currency: "USD", updatedAt: "2026-12-08" },
@@ -48,12 +49,13 @@ const WORST_CASE_ROWS: Omit<PriceList, "id">[] = [
 ];
 
 // The no-matches state opens with a filter pair that no sample row satisfies.
-const NO_MATCHES_QUERY: PriceListQuery = { ...DEFAULT_QUERY, statuses: ["scheduled"], currencies: ["AUD"] };
+const DEFAULT_QUERY = createDefaultQuery(PRICE_LIST_CONFIG);
+const NO_MATCHES_QUERY: ListQuery = { ...DEFAULT_QUERY, filters: { status: ["scheduled"], currency: ["AUD"] } };
 
 export type ListPageScene = {
   priceLists: PriceList[];
   isLoading: boolean;
-  initialQuery: PriceListQuery;
+  initialQuery: ListQuery;
 };
 
 export function getListPageScene(state: string): ListPageScene {

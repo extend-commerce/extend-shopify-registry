@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { readTemplateCode } from "@/lib/polish/get-template";
+import { readInstalledFiles, readTemplateCode } from "@/lib/polish/get-template";
 import { buildAgentPrompt, findTemplate } from "@/lib/polish/templates/catalogue";
 import { REGISTERED_TEMPLATES } from "@/lib/polish/templates/registered-templates";
 import { readRuleSummaries } from "@/lib/polish/templates/rule-summaries";
@@ -35,6 +35,10 @@ export default async function TemplatePage({
       partFiles.map((file) => ({ ...file, partTitle: part.title })),
     ),
   ];
+  const sampleTargets = entry.fillTable?.sampleTargets;
+  const fillTableFiles = sampleTargets
+    ? readInstalledFiles(entry.codeSource).filter((file) => !sampleTargets.includes(file.target))
+    : undefined;
   const rules = readRuleSummaries(entry.ruleIds);
 
   return (
@@ -55,30 +59,12 @@ export default async function TemplatePage({
         title={entry.title}
         agentPrompt={buildAgentPrompt(entry)}
         files={files}
+        fillTableFiles={fillTableFiles}
+        notes={entry.notes}
+        keptExceptions={entry.keptExceptions}
         initialSelection={parseSelection(definition, query)}
         initialWidth={parseWidth(query.width)}
       />
-
-      <section aria-label="Notes" className="flex flex-col gap-2 rounded-(--es-popover-radius) bg-(--es-surface) p-4 ring-1 ring-(color:--es-border)">
-        <h2 className="text-[0.9375rem] font-(--es-font-weight-bold)">Notes</h2>
-        <ul className="flex list-disc flex-col gap-1 pl-5">
-          {entry.notes.map((note) => (
-            <li key={note}>{note}</li>
-          ))}
-        </ul>
-        {entry.keptExceptions.length > 0 && (
-          <>
-            <h3 className="mt-2 font-(--es-font-weight-bold)">Kept exceptions</h3>
-            <ul className="flex list-disc flex-col gap-1 pl-5">
-              {entry.keptExceptions.map((exception) => (
-                <li key={exception.ruleId}>
-                  <span className="font-(--es-font-weight-medium)">{exception.ruleId}</span> {exception.reason}
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-      </section>
 
       <section aria-label="Rules it follows" className="flex flex-col gap-2 rounded-(--es-popover-radius) bg-(--es-surface) p-4 ring-1 ring-(color:--es-border)">
         <h2 className="text-[0.9375rem] font-(--es-font-weight-bold)">Rules it follows</h2>

@@ -42,6 +42,10 @@ describe("findCopyProblems on role-specific rules", () => {
     expect(findRuleIds("Search orders", "placeholder")).toEqual([]);
   });
 
+  it("accepts a search placeholder whose thing is a code placeholder", () => {
+    expect(findRuleIds("Search ${resource.plural}", "placeholder")).toEqual([]);
+  });
+
   it("flags a heading in title case with GRM-02", () => {
     expect(findRuleIds("Create Purchase Order", "heading")).toEqual(["GRM-02"]);
   });

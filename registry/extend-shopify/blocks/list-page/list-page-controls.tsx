@@ -2,10 +2,8 @@ import { useRef } from "react";
 
 import { useWcEvent, useWcProperty } from "@/registry/extend-shopify/hooks/use-wc";
 
-import { STATUS_LABELS, type PriceListStatus } from "./price-list";
-import { SORT_OPTIONS, isSortKey, type PriceListQuery, type SortKey } from "./price-list-query";
-
-type ChoiceOption = { value: string; label: string };
+import { type BulkAction, type ListFilter, type ListPageConfig, type Resource, type SortOption } from "./list-page-types";
+import { describeFilterChip, getFilterValues, type FilterOption, type ListQuery } from "./list-page-query";
 
 export function Checkbox({
   id,
@@ -27,7 +25,15 @@ export function Checkbox({
   return <s-checkbox ref={ref} id={id} accessibilityLabel={label} />;
 }
 
-export function SearchBox({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+export function SearchBox({
+  resource,
+  value,
+  onChange,
+}: {
+  resource: Resource;
+  value: string;
+  onChange: (value: string) => void;
+}) {
   const fieldRef = useRef<HTMLElementTagNameMap["s-search-field"]>(null);
   useWcEvent(fieldRef, "input", () => onChange(fieldRef.current?.value ?? ""));
   useWcProperty(fieldRef, "s-search-field", "value", value);
@@ -35,9 +41,9 @@ export function SearchBox({ value, onChange }: { value: string; onChange: (value
   return (
     <s-search-field
       ref={fieldRef}
-      label="Search price lists"
+      label={`Search ${resource.plural}`}
       labelAccessibilityVisibility="exclusive"
-      placeholder="Search price lists"
+      placeholder={`Search ${resource.plural}`}
     />
   );
 }
@@ -52,7 +58,7 @@ export function ChoiceFilter({
 }: {
   id: string;
   label: string;
-  options: ChoiceOption[];
+  options: FilterOption[];
   values: string[];
   onChange: (values: string[]) => void;
 }) {
@@ -80,13 +86,21 @@ export function ChoiceFilter({
   );
 }
 
-export function SortMenu({ sort, onChange }: { sort: SortKey; onChange: (sort: SortKey) => void }) {
+export function SortMenu({
+  sorts,
+  sortId,
+  onChange,
+}: {
+  sorts: SortOption[];
+  sortId: string;
+  onChange: (sortId: string) => void;
+}) {
   const listRef = useRef<HTMLElementTagNameMap["s-choice-list"]>(null);
   useWcEvent(listRef, "change", () => {
     const [chosen] = listRef.current?.values ?? [];
-    if (chosen && isSortKey(chosen)) onChange(chosen);
+    if (chosen && sorts.some((option) => option.id === chosen)) onChange(chosen);
   });
-  useWcProperty(listRef, "s-choice-list", "values", [sort]);
+  useWcProperty(listRef, "s-choice-list", "values", sortId === "" ? [] : [sortId]);
 
   return (
     <>
@@ -94,8 +108,8 @@ export function SortMenu({ sort, onChange }: { sort: SortKey; onChange: (sort: S
       <s-popover id="sort-menu">
         <s-box padding="small">
           <s-choice-list ref={listRef} label="Sort by" name="sort-by">
-            {SORT_OPTIONS.map((option) => (
-              <s-choice key={option.key} value={option.key}>
+            {sorts.map((option) => (
+              <s-choice key={option.id} value={option.id}>
                 {option.label}
               </s-choice>
             ))}
@@ -124,36 +138,29 @@ function RemovableChip({
   );
 }
 
-function describeStatuses(statuses: PriceListStatus[]): string {
-  return statuses.map((status) => STATUS_LABELS[status].toLowerCase()).join(", ");
-}
-
 export function FilterChips({
+  filters,
   query,
   onChange,
   onClearAll,
 }: {
-  query: PriceListQuery;
-  onChange: (change: Partial<Pick<PriceListQuery, "statuses" | "currencies">>) => void;
+  filters: ListFilter[];
+  query: ListQuery;
+  onChange: (filterKey: string, values: string[]) => void;
   onClearAll: () => void;
 }) {
-  if (query.statuses.length === 0 && query.currencies.length === 0) return null;
+  const activeFilters = filters.filter((filter) => getFilterValues(query, filter.key).length > 0);
+  if (activeFilters.length === 0) return null;
   return (
     <s-stack direction="inline" gap="small-200" alignItems="center">
-      {query.statuses.length > 0 && (
+      {activeFilters.map((filter) => (
         <RemovableChip
-          label={`Status: ${describeStatuses(query.statuses)}`}
-          removeLabel="Remove status filter"
-          onRemove={() => onChange({ statuses: [] })}
+          key={filter.key}
+          label={describeFilterChip(filter, getFilterValues(query, filter.key))}
+          removeLabel={`Remove ${filter.label.toLowerCase()} filter`}
+          onRemove={() => onChange(filter.key, [])}
         />
-      )}
-      {query.currencies.length > 0 && (
-        <RemovableChip
-          label={`Currency: ${query.currencies.join(", ")}`}
-          removeLabel="Remove currency filter"
-          onRemove={() => onChange({ currencies: [] })}
-        />
-      )}
+      ))}
       <s-button variant="tertiary" onClick={onClearAll}>
         Clear all
       </s-button>
@@ -161,53 +168,96 @@ export function FilterChips({
   );
 }
 
+function getModalId(resource: Resource, action: BulkAction): string {
+  return `${action.id}-${resource.plural.replace(/\s+/g, "-")}-modal`;
+}
+
+function BulkButton({
+  action,
+  resource,
+  onAction,
+}: {
+  action: BulkAction;
+  resource: Resource;
+  onAction: (actionId: string) => void;
+}) {
+  if (action.isDestructive) {
+    return (
+      <s-button variant="secondary" tone="critical" commandFor={getModalId(resource, action)}>
+        {action.label}
+      </s-button>
+    );
+  }
+  return (
+    <s-button variant="secondary" onClick={() => onAction(action.id)}>
+      {action.label}
+    </s-button>
+  );
+}
+
+// A destructive action asks first, and names what it will touch: "Delete 2 price lists".
+function ConfirmModal({
+  action,
+  resource,
+  selectedCount,
+  onConfirm,
+}: {
+  action: BulkAction;
+  resource: Resource;
+  selectedCount: number;
+  onConfirm: () => void;
+}) {
+  const modalId = getModalId(resource, action);
+  const heading = `${action.label} ${selectedCount} ${selectedCount === 1 ? resource.singular : resource.plural}`;
+  return (
+    <s-modal id={modalId} heading={heading}>
+      <s-text>This can’t be undone</s-text>
+      <s-button slot="secondary-actions" commandFor={modalId} command="--hide">
+        Cancel
+      </s-button>
+      <s-button slot="primary-action" variant="primary" tone="critical" commandFor={modalId} command="--hide" onClick={onConfirm}>
+        {heading}
+      </s-button>
+    </s-modal>
+  );
+}
+
 // Shown in the table's filters slot while rows are selected, in place of the search and filters.
 export function BulkBar({
+  config,
+  actions,
   selectedCount,
   pageSize,
-  onActivate,
-  onSetAsDraft,
-  onDelete,
+  onAction,
 }: {
+  config: ListPageConfig;
+  actions: BulkAction[];
   selectedCount: number;
   pageSize: number;
-  onActivate: () => void;
-  onSetAsDraft: () => void;
-  onDelete: () => void;
+  onAction: (actionId: string) => void;
 }) {
-  const deleteHeading = `Delete ${selectedCount} ${selectedCount === 1 ? "price list" : "price lists"}`;
+  const { resource } = config;
   return (
     <s-stack slot="filters" direction="inline" gap="base" alignItems="center" justifyContent="space-between">
       <s-text type="strong">
         {selectedCount} of {pageSize} selected
       </s-text>
       <s-stack direction="inline" gap="small-200">
-        <s-button variant="secondary" onClick={onActivate}>
-          Activate
-        </s-button>
-        <s-button variant="secondary" onClick={onSetAsDraft}>
-          Set as draft
-        </s-button>
-        <s-button variant="secondary" tone="critical" commandFor="delete-price-lists-modal">
-          Delete
-        </s-button>
+        {actions.map((action) => (
+          <BulkButton key={action.id} action={action} resource={resource} onAction={onAction} />
+        ))}
       </s-stack>
-      <s-modal id="delete-price-lists-modal" heading={deleteHeading}>
-        <s-text>This can’t be undone</s-text>
-        <s-button slot="secondary-actions" commandFor="delete-price-lists-modal" command="--hide">
-          Cancel
-        </s-button>
-        <s-button
-          slot="primary-action"
-          variant="primary"
-          tone="critical"
-          commandFor="delete-price-lists-modal"
-          command="--hide"
-          onClick={onDelete}
-        >
-          {deleteHeading}
-        </s-button>
-      </s-modal>
+      {actions
+        .filter((action) => action.isDestructive)
+        .map((action) => (
+          <ConfirmModal
+            key={action.id}
+            action={action}
+            resource={resource}
+            selectedCount={selectedCount}
+            onConfirm={() => onAction(action.id)}
+          />
+        ))}
     </s-stack>
   );
 }

@@ -3,6 +3,8 @@ export type PreviewChoice = { key: string; label: string };
 export type PreviewOption = { key: string; label: string; choices: PreviewChoice[] };
 
 export type PreviewDefinition = {
+  /** What the preview frame's nav calls the page. */
+  navLabel: string;
   states: PreviewChoice[];
   /** The frame's nav item that stands for this template. Defaults to the list page's. */
   currentNavItem?: string;
@@ -24,6 +26,7 @@ export const PREVIEW_WIDTHS: PreviewChoice[] = [
 // Register a template's states here, and its renderer in preview-renderers.tsx.
 export const PREVIEW_DEFINITIONS: Record<string, PreviewDefinition> = {
   "list-page": {
+    navLabel: "Price lists",
     states: [
       { key: "data", label: "Data" },
       { key: "loading", label: "Loading" },
@@ -43,6 +46,7 @@ export const PREVIEW_DEFINITIONS: Record<string, PreviewDefinition> = {
     ],
   },
   "detail-page": {
+    navLabel: "Price lists",
     states: [
       { key: "data", label: "Data" },
       { key: "loading", label: "Loading" },
@@ -58,6 +62,7 @@ export const PREVIEW_DEFINITIONS: Record<string, PreviewDefinition> = {
     },
   },
   "settings-page": {
+    navLabel: "Price lists",
     states: [
       { key: "data", label: "Data" },
       { key: "loading", label: "Loading" },
