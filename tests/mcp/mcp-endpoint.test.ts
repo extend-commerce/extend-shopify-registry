@@ -142,6 +142,17 @@ describe("the Polish MCP endpoint, called the way an agent calls it", () => {
     expect(text).toContain(`- Gallery: ${new URL(inject("mcpUrl")).origin}/gallery/list-page`);
   });
 
+  it("list_templates lists the detail and settings pages with their gallery links", async () => {
+    const { text, isError } = await callTool("list_templates");
+    const origin = new URL(inject("mcpUrl")).origin;
+
+    expect(isError).toBe(false);
+    expect(text).toContain("## detail-page");
+    expect(text).toContain(`- Gallery: ${origin}/gallery/detail-page`);
+    expect(text).toContain("## settings-page");
+    expect(text).toContain(`- Gallery: ${origin}/gallery/settings-page`);
+  });
+
   it("list_templates accepts the admin app page surface", async () => {
     const { text, isError } = await callTool("list_templates", { surface: "admin app page" });
 
@@ -160,23 +171,51 @@ describe("the Polish MCP endpoint, called the way an agent calls it", () => {
     expect(text).toContain("## Sample copy");
   });
 
-  it("get_template returns exactly the code `shadcn add` installs", async () => {
-    const { text } = await callTool("get_template", { name: "list-page" });
-    const builtItem: { files: { target: string; content: string }[] } = await (
-      await fetch(new URL("/r/list-page.json", inject("mcpUrl")))
-    ).json();
+  it("get_template returns the detail page code, the save bar pieces it needs and its rule IDs", async () => {
+    const { text, isError } = await callTool("get_template", { name: "detail-page" });
 
-    for (const file of builtItem.files) {
-      const installedContent = file.content.replaceAll("@/registry/extend-shopify/hooks/", "@/hooks/");
-      expect(text).toContain(installedContent.trimEnd());
-    }
+    expect(isError).toBe(false);
+    expect(text).toContain("export function DetailPage(");
+    expect(text).toContain('from "@/hooks/use-save-bar-form"');
+    expect(text).toContain('from "@/components/ui/save-bar"');
+    expect(text).toContain("- @extend-shopify/save-bar-form");
+    expect(text).toMatch(/## Rules it follows\n\n.*FRM-01/);
+    expect(text).toContain("## Sample copy");
   });
+
+  it("get_template returns the settings page code, the save bar pieces it needs and its rule IDs", async () => {
+    const { text, isError } = await callTool("get_template", { name: "settings-page" });
+
+    expect(isError).toBe(false);
+    expect(text).toContain("export function SettingsPage(");
+    expect(text).toContain('from "@/components/ui/form-fields"');
+    expect(text).toContain("- @extend-shopify/form-fields");
+    expect(text).toMatch(/## Rules it follows\n\n.*FRM-01/);
+  });
+
+  for (const name of ["list-page", "detail-page", "settings-page"]) {
+    it(`get_template returns exactly the code \`shadcn add\` installs for ${name}`, async () => {
+      const { text } = await callTool("get_template", { name });
+      const builtItem: { files: { target: string; content: string }[] } = await (
+        await fetch(new URL(`/r/${name}.json`, inject("mcpUrl")))
+      ).json();
+
+      for (const file of builtItem.files) {
+        const installedContent = file.content
+          .replaceAll("@/registry/extend-shopify/hooks/", "@/hooks/")
+          .replaceAll("@/registry/extend-shopify/ui/", "@/components/ui/");
+        expect(text).toContain(installedContent.trimEnd());
+      }
+    });
+  }
 
   it("get_template refuses a template it does not have and names the ones it has", async () => {
     const { isError, text } = await callTool("get_template", { name: "checkout" });
 
     expect(isError).toBe(true);
     expect(text).toContain("list-page");
+    expect(text).toContain("detail-page");
+    expect(text).toContain("settings-page");
   });
 
   it("answers a GET with 405, because the server is stateless", async () => {

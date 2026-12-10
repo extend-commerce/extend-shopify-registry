@@ -62,6 +62,10 @@ the admin, load the same stylesheet Shopify uses:
 | `combobox` | Composable combobox following the Base UI anatomy: search field with magnifier prefix, pinned action row, two-line options, disabled rows with suffix text, empty state, async filtering. Single-select. |
 | `list-page` | Shopify's resource index as a page template (price lists as the sample domain): table with search, filters, sort, chips, bulk actions, pagination, and the loading, empty and no-matches states. Needs `use-wc`. |
 | `list-page-saved-views` | Optional saved views for the list page, built the way Shopify's IndexFilters migration guide documents. |
+| `detail-page` | Shopify's Details template as a page template (a price list, with invented data): breadcrumb, Duplicate and Delete, editable sections in the main column, summary and notes in the sidebar, a customers table with search and paging, and the loading, load error, no customers and save error states. Needs `use-wc`, `form-fields` and `save-bar-form`. |
+| `settings-page` | Shopify's Settings template as a page template: business details, notifications, a connected account, preferences and tools, with the load and save error states. Needs `use-wc`, `form-fields` and `save-bar-form`. |
+| `form-fields` | Controlled text, number, money, select, switch and choice list fields for `s-*` forms, with an error shown under the field after blur. |
+| `save-bar-form` | The App Bridge save bar for a form: `useSaveBarForm` shows the bar when values change, keeps it when a save fails, and `SaveBar` renders it. |
 | `customer-picker` | Assembled block reproducing the admin customer picker (create-action row, customers with emails, disabled reasons). |
 | `use-wc` | Hooks for driving Shopify's `s-*` web components from React: `useWcProperty` sets `value`, `checked` and `values` as DOM properties once the element is defined, and `useWcEvent` listens for Shopify's own lowercase events such as `nextpage`. Install with `npx shadcn@latest add @extend-shopify/use-wc`. |
 
@@ -114,14 +118,23 @@ then run `pnpm registry:build` (`pnpm dev` and `pnpm build` do it for you).
 
 The gallery is at `/gallery` on the same app. Each template has a page with a
 live preview in a plain frame, a desktop and mobile width switch, a state
-switch (data, loading, empty, no matches, worst case), the code with a copy
+switch (data, loading, empty or error states, worst case, as each template needs), the code with a copy
 button, a "Copy prompt for your agent" button, notes and the rules it follows.
 The preview is an iframe on `/gallery/<template>/preview`, because Shopify's
 components answer to the viewport width. It loads `polaris-2.js`.
 
 Templates are `registry:block` items. The list page is `list-page`, with
 `list-page-saved-views` as an optional second block for apps that can store
-views on a backend.
+views on a backend. The detail page is `detail-page` and the settings page is
+`settings-page`. Both use the App Bridge save bar (`ui-save-bar` and
+`shopify.saveBar`), which only exists inside the Shopify admin, so the gallery
+installs a clearly labelled stand-in for it (`app/gallery/_lib/app-bridge-stand-in.ts`).
+The templates themselves call the real API.
+
+A test (`lib/polish/templates/template-checks.test.ts`) runs `check_copy` over
+every string the template code shows (read from the code itself, so it can't
+drift) and `check_design` over every file. A flag passes only when the
+template's catalogue entry lists it as a kept exception with a reason.
 
 To add a template:
 

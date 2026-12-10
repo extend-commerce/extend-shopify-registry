@@ -3,7 +3,17 @@ const CURRENT_NAV_ITEM = "Price lists";
 
 // A plain frame around the preview: an app name and a nav, like the places an embedded app sits in.
 // It is deliberately not a copy of Shopify's admin, and nothing in it is interactive.
-export function PreviewFrame({ src, isMobile, title }: { src: string; isMobile: boolean; title: string }) {
+export function PreviewFrame({
+  src,
+  isMobile,
+  title,
+  currentNavItem = CURRENT_NAV_ITEM,
+}: {
+  src: string;
+  isMobile: boolean;
+  title: string;
+  currentNavItem?: string;
+}) {
   return (
     <div
       data-testid="preview-frame"
@@ -26,7 +36,7 @@ export function PreviewFrame({ src, isMobile, title }: { src: string; isMobile: 
               <li
                 key={item}
                 className={`rounded-md px-2 py-1 ${
-                  item === CURRENT_NAV_ITEM
+                  item === currentNavItem
                     ? "bg-(--es-surface-selected) font-(--es-font-weight-medium)"
                     : "text-(color:--es-text-secondary)"
                 }`}

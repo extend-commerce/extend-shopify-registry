@@ -27,7 +27,7 @@ export const LIST_PAGE_TEMPLATE: TemplateEntry = {
     { role: "button", text: "Clear all" },
     { role: "body", text: "2 of 10 selected" },
     { role: "heading", text: "Delete 2 price lists" },
-    { role: "body", text: "This can’t be undone." },
+    { role: "body", text: "This can’t be undone" },
     { role: "heading", text: "Create your first price list" },
     {
       role: "empty state",
@@ -35,7 +35,7 @@ export const LIST_PAGE_TEMPLATE: TemplateEntry = {
     },
     { role: "button", text: "Learn more" },
     { role: "heading", text: "No price lists match those filters" },
-    { role: "empty state", text: "Try changing the filters or the search term." },
+    { role: "empty state", text: "Try changing the filters or the search term" },
     { role: "button", text: "Clear all filters" },
     { role: "label", text: "Loading price lists" },
     { role: "label", text: "Not set" },

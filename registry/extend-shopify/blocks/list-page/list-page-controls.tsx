@@ -193,7 +193,7 @@ export function BulkBar({
         </s-button>
       </s-stack>
       <s-modal id="delete-price-lists-modal" heading={deleteHeading}>
-        <s-text>This can’t be undone.</s-text>
+        <s-text>This can’t be undone</s-text>
         <s-button slot="secondary-actions" commandFor="delete-price-lists-modal" command="--hide">
           Cancel
         </s-button>

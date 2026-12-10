@@ -4,6 +4,10 @@ export type PreviewOption = { key: string; label: string; choices: PreviewChoice
 
 export type PreviewDefinition = {
   states: PreviewChoice[];
+  /** The frame's nav item that stands for this template. Defaults to the list page's. */
+  currentNavItem?: string;
+  /** A line under the frame for a state that needs a word of explanation, by state key. */
+  stateHints?: Record<string, string>;
   /** Extra switches beside the states, such as an optional part. The first choice is the default. */
   options: PreviewOption[];
 };
@@ -37,6 +41,36 @@ export const PREVIEW_DEFINITIONS: Record<string, PreviewDefinition> = {
         ],
       },
     ],
+  },
+  "detail-page": {
+    states: [
+      { key: "data", label: "Data" },
+      { key: "loading", label: "Loading" },
+      { key: "load-error", label: "Load error" },
+      { key: "no-customers", label: "No customers" },
+      { key: "save-error", label: "Save error" },
+      { key: "worst-case", label: "Worst case" },
+    ],
+    options: [],
+    stateHints: {
+      "load-error": "Press Retry. The preview loads the price list after a short wait.",
+      "save-error": "Change a field and press Save in the save bar. The preview makes every save fail.",
+    },
+  },
+  "settings-page": {
+    states: [
+      { key: "data", label: "Data" },
+      { key: "loading", label: "Loading" },
+      { key: "load-error", label: "Load error" },
+      { key: "save-error", label: "Save error" },
+      { key: "worst-case", label: "Worst case" },
+    ],
+    currentNavItem: "Settings",
+    options: [],
+    stateHints: {
+      "load-error": "Press Retry. The preview loads the settings after a short wait.",
+      "save-error": "Change a field and press Save in the save bar. The preview makes every save fail.",
+    },
   },
 };
 

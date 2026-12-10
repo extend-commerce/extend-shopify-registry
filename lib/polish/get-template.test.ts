@@ -12,6 +12,13 @@ describe("getListTemplatesText", () => {
     expect(text).toContain("- When to use: A page that lists one kind of resource");
     expect(text).toContain("- Gallery: http://polish.test/gallery/list-page");
   });
+
+  it("lists the detail page and the settings page", () => {
+    const text = getListTemplatesText(ORIGIN);
+
+    expect(text).toContain("- Gallery: http://polish.test/gallery/detail-page");
+    expect(text).toContain("- Gallery: http://polish.test/gallery/settings-page");
+  });
 });
 
 describe("getTemplateText", () => {
@@ -48,5 +55,22 @@ describe("getTemplateText", () => {
 
   it("throws for a template that does not exist, naming the ones that do", () => {
     expect(() => getTemplateText("checkout", ORIGIN)).toThrow(/Unknown template "checkout".*list-page/);
+  });
+});
+
+describe("getTemplateText for the pages with a save bar", () => {
+  it("shows the save bar and form field imports as the app gets them after shadcn add", () => {
+    const text = getTemplateText("settings-page", ORIGIN);
+
+    expect(text).toContain('from "@/hooks/use-save-bar-form"');
+    expect(text).toContain('from "@/components/ui/form-fields"');
+    expect(text).not.toContain("@/registry/extend-shopify");
+  });
+
+  it("names the registry items the detail page needs", () => {
+    const text = getTemplateText("detail-page", ORIGIN);
+
+    expect(text).toContain("npx shadcn@latest add @extend-shopify/detail-page");
+    expect(text).toContain("- @extend-shopify/save-bar-form");
   });
 });
