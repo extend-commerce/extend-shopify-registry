@@ -1,24 +1,59 @@
-import { STATUS_LABELS, STATUS_TONES, type PriceList, type PriceListStatus } from "./price-list";
-import { PAGE_SIZE } from "./price-list-query";
+import { formatCellText, formatStatusLabel, isCellEmpty } from "./format-cell-value";
+import { type Resource } from "./list-page-types";
+import { PAGE_SIZE } from "./list-page-query";
+import { readCellValue, type BadgeTone, type TableColumn, type TableRow } from "./table-columns";
 
-export function StatusBadge({ status }: { status: PriceListStatus }) {
-  return <s-badge tone={STATUS_TONES[status]}>{STATUS_LABELS[status]}</s-badge>;
-}
+const NEUTRAL_TONE: BadgeTone = "neutral";
 
 function keepOnPage(event: Event): void {
   event.preventDefault();
 }
 
-// Long names truncate on purpose (DES-12). The cap is narrower on phones so the status badge beside the name keeps its place.
-// The full name stays available on hover and to screen readers.
-export function PriceListName({ priceList, href }: { priceList: PriceList; href?: string }) {
+function StatusBadge({ column, row }: { column: TableColumn; row: TableRow }) {
+  const value = readCellValue(row, column.key);
+  const key = String(value);
+  const tone = column.statusTones && Object.hasOwn(column.statusTones, key) ? column.statusTones[key] : NEUTRAL_TONE;
+  return <s-badge tone={tone}>{formatStatusLabel(value)}</s-badge>;
+}
+
+// Long text truncates on purpose (DES-12). The cap is narrower on phones so a badge beside the name keeps its place.
+// The full text stays available on hover and to screen readers.
+function PrimaryCell({ column, row, href }: { column: TableColumn; row: TableRow; href?: string }) {
+  const text = formatCellText(column, row);
   return (
-    <div className="max-w-48 truncate sm:max-w-md" title={priceList.name}>
+    <div className="max-w-48 truncate sm:max-w-md" title={text}>
       <s-link href={href ?? "#"} onClick={href ? undefined : keepOnPage}>
-        {priceList.name}
+        {text}
       </s-link>
     </div>
   );
+}
+
+function TextCell({ text }: { text: string }) {
+  return (
+    <div className="max-w-md truncate" title={text}>
+      {text}
+    </div>
+  );
+}
+
+/** The first column links to the row's page. Point `href` at your detail page. */
+export function DataCell({
+  column,
+  row,
+  isPrimary,
+  href,
+}: {
+  column: TableColumn;
+  row: TableRow;
+  isPrimary: boolean;
+  href?: string;
+}) {
+  if (column.format === "status" && !isCellEmpty(column, row)) return <StatusBadge column={column} row={row} />;
+  if (isPrimary) return <PrimaryCell column={column} row={row} href={href} />;
+  const text = formatCellText(column, row);
+  if (column.format === "text" || column.format === "long-text") return <TextCell text={text} />;
+  return <>{text}</>;
 }
 
 // Blank rows hold the table at page height while `loading` on s-table dims it.
@@ -26,50 +61,64 @@ export function LoadingRows({ columnCount }: { columnCount: number }) {
   return Array.from({ length: PAGE_SIZE }, (_, rowIndex) => (
     <s-table-row key={rowIndex}>
       {Array.from({ length: columnCount }, (_, cellIndex) => (
-        <s-table-cell key={cellIndex}>{" "}</s-table-cell>
+        <s-table-cell key={cellIndex}>{" "}</s-table-cell>
       ))}
     </s-table-row>
   ));
 }
 
 // s-table `loading` only dims its rows, so the spinner and its visible text are ours. Put it in a relative parent.
-export function LoadingOverlay() {
+export function LoadingOverlay({ resource }: { resource: Resource }) {
   return (
     <div role="status" className="absolute inset-x-0 top-0 z-10 flex items-center justify-center gap-2 pt-24">
-      <s-spinner size="base" accessibilityLabel="Loading price lists" />
-      <s-text>Loading price lists</s-text>
+      <s-spinner size="base" accessibilityLabel={`Loading ${resource.plural}`} />
+      <s-text>{`Loading ${resource.plural}`}</s-text>
     </div>
   );
 }
 
-export function EmptyNothingYet({ learnMoreHref }: { learnMoreHref?: string }) {
+export function EmptyNothingYet({
+  resource,
+  emptyDescription,
+  learnMoreHref,
+}: {
+  resource: Resource;
+  emptyDescription: string;
+  learnMoreHref?: string;
+}) {
   return (
-    <s-empty-state heading="Create your first price list">
-      <s-icon slot="graphic" type="price-list" />
-      <s-text slot="subheading">
-        Price lists set the prices a group of customers pays. Create one, then add the customers who should see it.
-      </s-text>
+    <s-empty-state heading={`Create your first ${resource.singular}`}>
+      <s-icon slot="graphic" type={resource.emptyIcon ?? "list-bulleted"} />
+      <s-text slot="subheading">{emptyDescription}</s-text>
       {learnMoreHref && (
         <s-button
           slot="secondary-actions"
           variant="secondary"
           href={learnMoreHref}
-          accessibilityLabel="Learn more about price lists"
+          accessibilityLabel={`Learn more about ${resource.plural}`}
         >
           Learn more
         </s-button>
       )}
       <s-button slot="primary-action" variant="primary">
-        Create price list
+        {`Create ${resource.singular}`}
       </s-button>
     </s-empty-state>
   );
 }
 
 // Goes inside s-table-body. The table shows it by itself when there are no rows and it is not loading.
-export function EmptyNoMatches({ isSearchOnly, onClearAll }: { isSearchOnly: boolean; onClearAll: () => void }) {
+export function EmptyNoMatches({
+  resource,
+  isSearchOnly,
+  onClearAll,
+}: {
+  resource: Resource;
+  isSearchOnly: boolean;
+  onClearAll: () => void;
+}) {
   return (
-    <s-empty-state heading={isSearchOnly ? "No price lists match that search" : "No price lists match those filters"}>
+    <s-empty-state heading={isSearchOnly ? `No ${resource.plural} match that search` : `No ${resource.plural} match those filters`}>
       <s-icon slot="graphic" type="search" />
       <s-text slot="subheading">
         {isSearchOnly ? "Try a different search term." : "Try changing the filters or the search term."}

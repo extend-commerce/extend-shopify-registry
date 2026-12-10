@@ -1,5 +1,5 @@
-import { isEmptyValue, getAlignment, type Alignment, type TableColumn, type TableRow } from "@/registry/extend-shopify/blocks/list-page-table/table-columns";
-import { toSentenceCase } from "@/registry/extend-shopify/blocks/list-page-table/format-cell-value";
+import { isEmptyValue, getAlignment, type Alignment, type TableColumn, type TableRow } from "@/registry/extend-shopify/blocks/list-page/table-columns";
+import { toSentenceCase } from "@/registry/extend-shopify/blocks/list-page/format-cell-value";
 
 import { flattenRow } from "./flatten-row";
 import { inferColumnFormat } from "./infer-column-format";
@@ -50,4 +50,10 @@ export function inferColumns(rows: readonly TableRow[]): InferredColumn[] {
 
   const hiddenKeys = new Set(columns.flatMap((column) => (column.currencyKey ? [column.currencyKey] : [])));
   return columns.map((column) => ({ ...column, alignment: getAlignment(column.format), isHidden: hiddenKeys.has(column.key) }));
+}
+
+/** Drops what only the report needs, leaving the column the page reads. */
+export function toTableColumn(column: InferredColumn): TableColumn {
+  const { key, label, format, currencyKey, statusTones } = column;
+  return { key, label, format, ...(currencyKey ? { currencyKey } : {}), ...(statusTones ? { statusTones } : {}) };
 }

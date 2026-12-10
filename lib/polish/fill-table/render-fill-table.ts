@@ -1,17 +1,21 @@
+import { type ListPageConfig } from "@/registry/extend-shopify/blocks/list-page/list-page-types";
+
 import { buildInstallCommand, type TemplateEntry } from "../templates/catalogue";
 import { type RenderedCodeFile } from "../templates/render-template";
 import { type InferredColumn } from "./infer-columns";
 
 const COLUMN_COUNT_TO_WARN_AT = 8;
-const COLUMNS_DIRECTORY = "components/list-page-table";
+export const CONFIG_TARGET = "components/list-page/list-page-config.ts";
 
 export type FillTableReport = {
   entry: TemplateEntry;
   galleryOrigin: string;
   rowCount: number;
+  /** Every inferred column, hidden ones too. */
   columns: InferredColumn[];
-  columnsFile: string;
-  tableFiles: RenderedCodeFile[];
+  config: ListPageConfig;
+  isDefaultResource: boolean;
+  files: RenderedCodeFile[];
 };
 
 function describeColumn(column: InferredColumn, columns: readonly InferredColumn[]): string {
@@ -31,15 +35,30 @@ function renderCodeFile(file: RenderedCodeFile): string {
   return [`#### \`${file.target}\``, "", `\`\`\`${language}`, file.content.trimEnd(), "```", ""].join("\n");
 }
 
+function renderBullets(items: readonly string[], emptyText: string): string[] {
+  return items.length === 0 ? [emptyText] : items.map((item) => `- ${item}`);
+}
+
+function renderResourceLine(report: FillTableReport): string {
+  const { singular, plural } = report.config.resource;
+  if (!report.isDefaultResource) return `Resource: "${singular}" and "${plural}". They word the heading, the actions, the search and the empty states.`;
+  return `Resource: no name was given, so the page says "${singular}" and "${plural}" (Create ${singular}, Export ${plural}, Search ${plural}). Call fill_table again with \`resource: { "singular": "order", "plural": "orders" }\` to name it.`;
+}
+
 function renderUsage(): string {
   return [
     "```tsx",
-    'import { columns } from "@/components/list-page-table/columns";',
-    'import { ListPageTable } from "@/components/list-page-table/list-page-table";',
+    'import { ListPage } from "@/components/list-page/list-page";',
+    'import { listPageConfig } from "@/components/list-page/list-page-config";',
     "",
-    '<s-page heading="Rows" inlineSize="large">',
-    '  <ListPageTable columns={columns} rows={rows} resourceName="rows" />',
-    "</s-page>",
+    "<ListPage",
+    "  config={listPageConfig}",
+    "  rows={rows}",
+    "  isLoading={isLoading}",
+    '  bulkActions={[{ id: "delete", label: "Delete", isDestructive: true }]}',
+    "  onBulkAction={(actionId, ids) => {}}",
+    "  getRowHref={(row) => `/${String(row.id)}`}",
+    "/>",
     "```",
   ].join("\n");
 }
@@ -53,13 +72,14 @@ function renderWarnings(columns: readonly InferredColumn[]): string[] {
 }
 
 export function renderFillTable(report: FillTableReport): string {
-  const { entry, columns } = report;
-  const shownCount = columns.filter((column) => !column.isHidden).length;
-  const warnings = renderWarnings(columns);
+  const { entry, config, columns } = report;
+  const shownCount = config.columns.length;
+  const searchColumns = config.searchKeys.map((key) => config.columns.find((column) => column.key === key)?.label ?? key);
   return [
-    `# Table for ${entry.name}`,
+    `# ${entry.title} with your columns`,
     "",
     `Read ${report.rowCount} ${report.rowCount === 1 ? "row" : "rows"}. ${shownCount} ${shownCount === 1 ? "column" : "columns"} shown.`,
+    renderResourceLine(report),
     `Gallery: ${report.galleryOrigin}${entry.galleryPath} (paste the same JSON in the box to see it).`,
     "",
     "## Columns",
@@ -68,18 +88,35 @@ export function renderFillTable(report: FillTableReport): string {
     "| --- | --- | --- | --- | --- |",
     ...columns.map((column) => describeColumn(column, columns)),
     "",
-    "Change a label, a format or a column's visibility by calling fill_table again with `columns`, or edit `columns.ts`. Formats: text, long-text, date, money, status, number, count.",
-    ...warnings.flatMap((warning) => ["", warning]),
+    "Change a label, a format or a column's visibility by calling fill_table again with `columns`, or edit the config file. Formats: text, long-text, date, money, status, number, count.",
+    ...renderWarnings(columns).flatMap((warning) => ["", warning]),
+    "",
+    "## Controls built from the columns",
+    "",
+    `Search covers: ${searchColumns.length === 0 ? "nothing, because no column is text, so the search box is left out" : searchColumns.join(", ")}.`,
+    "",
+    "Filters:",
+    ...renderBullets(
+      config.filters.map((filter) => `${filter.label} (${filter.kind}, reads \`${filter.key}\`)`),
+      "- None. No column is a status or holds a currency code.",
+    ),
+    "",
+    "Sort options:",
+    ...renderBullets(
+      config.sorts.map((option) => `${option.label}${option.id === config.defaultSortId ? " (the default)" : ""}`),
+      "- None.",
+    ),
+    "",
+    "Bulk actions are yours: pass `bulkActions` and `onBulkAction`. A destructive action asks for confirmation in a modal.",
     "",
     "## Use it",
     "",
-    `Install the table: \`${buildInstallCommand(entry.tableCodeSource ?? entry.codeSource)}\` (it needs the use-wc hook, which the install adds). Then save \`columns.ts\` below next to it. Pass rows as your API returns them: nested fields are read by key, so there is nothing to flatten. Set \`resourceName\` to the plural of your resource, like "orders". It words the loading and empty states. Pass \`emptyState\` to tell merchants the next step.`,
+    `Install the page: \`${buildInstallCommand(entry.codeSource)}\` (it adds the use-wc hook and the sample price list files). Then save \`list-page-config.ts\` below next to it. The sample file \`price-list.ts\` is not needed for your resource. Pass rows as your API returns them: nested fields are read by key, so there is nothing to flatten. Point \`getRowHref\` at the detail page. Saved views are optional: see get_template.`,
     "",
     renderUsage(),
     "",
     "## Code",
     "",
-    renderCodeFile({ target: `${COLUMNS_DIRECTORY}/columns.ts`, content: report.columnsFile }),
-    ...report.tableFiles.map(renderCodeFile),
+    ...report.files.map(renderCodeFile),
   ].join("\n");
 }

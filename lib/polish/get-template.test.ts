@@ -19,8 +19,8 @@ describe("getTemplateText", () => {
 
   it("returns the code of every file the registry item installs", () => {
     expect(text).toContain("#### `components/list-page/list-page.tsx`");
-    expect(text).toContain("export function ListPage(");
-    expect(text).toContain("#### `components/list-page/price-list-query.ts`");
+    expect(text).toContain("export function ListPage<Row extends TableRow>(");
+    expect(text).toContain("#### `components/list-page/list-page-query.ts`");
   });
 
   it("shows the imports as the app gets them after shadcn add", () => {

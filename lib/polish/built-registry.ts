@@ -10,7 +10,6 @@ import formsRulesItem from "@/public/r/polish-rules-forms.json";
 import layoutRulesItem from "@/public/r/polish-rules-layout.json";
 import listPageItem from "@/public/r/list-page.json";
 import listPageSavedViewsItem from "@/public/r/list-page-saved-views.json";
-import listPageTableItem from "@/public/r/list-page-table.json";
 import onboardingRulesItem from "@/public/r/polish-rules-onboarding.json";
 import tablesRulesItem from "@/public/r/polish-rules-tables.json";
 
@@ -62,7 +61,6 @@ export type BuiltCodeFile = { target: string; content: string };
 const CODE_ITEMS: Record<string, unknown> = {
   "list-page": listPageItem,
   "list-page-saved-views": listPageSavedViewsItem,
-  "list-page-table": listPageTableItem,
 };
 
 function readCodeItem(codeSource: string): z.infer<typeof builtCodeItemSchema> {

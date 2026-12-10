@@ -1,9 +1,9 @@
-import { splitWords } from "@/registry/extend-shopify/blocks/list-page-table/format-cell-value";
+import { splitWords } from "@/registry/extend-shopify/blocks/list-page/format-cell-value";
 import {
   isCurrencyCode,
   isDecimalString,
   isMoneyValue,
-} from "@/registry/extend-shopify/blocks/list-page-table/table-columns";
+} from "@/registry/extend-shopify/blocks/list-page/table-columns";
 
 /**
  * Two shapes count as money, and nothing else does:

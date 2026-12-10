@@ -15,8 +15,9 @@ export const LIST_PAGE_TEMPLATE: TemplateEntry = {
     "Set value, checked and values through the use-wc hook. React renders before Shopify's script defines the elements, so passing them as JSX props leaves the elements broken.",
     "Load polaris-2.js on the page. Inside the Shopify admin it is already loaded.",
     "Saved views are optional. Add them only when your app can store a view on your backend, because a view that lives only in the browser disappears on another device.",
-    "Swap the price list fields for your resource's. Keep the states: loading, nothing yet, no matches, and rows.",
-    "To see your own columns, send sample rows of your data to fill_table. It returns the table with real columns, formatted by Polish's rules.",
+    "The page reads everything from a config: the resource name, the columns, what search covers, the filters and the sorts. Replace the price list config in price-list.ts with your resource's. Keep the states: loading, nothing yet, no matches, and rows.",
+    "Bulk actions are yours. Pass bulkActions and onBulkAction. A destructive action asks for confirmation in a modal first.",
+    "To see your own columns, send sample rows of your data to fill_table. It returns this page with a config written from them: real columns formatted by Polish's rules, and the search, filters and sorts they call for.",
   ],
   sampleCopy: [
     { role: "heading", text: "Price lists" },
@@ -96,6 +97,11 @@ export const LIST_PAGE_TEMPLATE: TemplateEntry = {
   ],
   keptExceptions: [
     {
+      ruleId: "GRM-07",
+      reason:
+        "An empty state subheading of one sentence keeps its period, as in Shopify's own example (\"Try changing the filters or the search term.\", WRD-22). So does the delete confirmation, \"This can’t be undone.\" check_copy flags both.",
+    },
+    {
       ruleId: "WRD-19",
       reason:
         "No result count line. Shopify's Index template has none, and the list page decision (#12) dropped \"Showing x to y of z\". The table's pagination is enough.",
@@ -103,7 +109,7 @@ export const LIST_PAGE_TEMPLATE: TemplateEntry = {
     {
       ruleId: "WRD-15",
       reason:
-        "Status and Currency have their own buttons, as in Shopify's Index table composition, instead of one \"Filter and sort\" button. The chips follow WRD-12 to WRD-14.",
+        "Each filter has its own button (Status and Currency in the sample), as in Shopify's Index table composition, instead of one \"Filter and sort\" button. The chips follow WRD-12 to WRD-14.",
     },
     {
       ruleId: "TAB-10",
@@ -113,13 +119,13 @@ export const LIST_PAGE_TEMPLATE: TemplateEntry = {
     {
       ruleId: "LAY-19",
       reason:
-        "\"Create price list\" is both the page action and the empty state's primary action. Shopify's Index template does the same, and the page action has to show in every state.",
+        "The create action (\"Create price list\" in the sample) is both the page action and the empty state's primary action. Shopify's Index template does the same, and the page action has to show in every state.",
     },
   ],
   registryDependencies: ["@extend-shopify/use-wc"],
   galleryPath: "/gallery/list-page",
   codeSource: "list-page",
-  tableCodeSource: "list-page-table",
+  fillTable: { sampleTargets: ["components/list-page/price-list.ts"] },
   optionalParts: [
     {
       codeSource: "list-page-saved-views",

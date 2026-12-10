@@ -8,7 +8,14 @@ import {
 } from "./table-data-messages";
 
 const dataset = {
-  columns: [{ key: "name", label: "Name", format: "text" as const }],
+  config: {
+    resource: { singular: "order", plural: "orders" },
+    columns: [{ key: "name", label: "Name", format: "text" as const }],
+    searchKeys: ["name"],
+    filters: [],
+    sorts: [],
+    defaultSortId: "",
+  },
   rows: [{ name: "Ada" }],
 };
 
@@ -25,7 +32,10 @@ describe("table data messages", () => {
   );
 
   it("ignores a dataset with a column format it does not know", () => {
-    const message = createTableDataMessage({ ...dataset, columns: [{ key: "a", label: "A", format: "weird" as "text" }] });
+    const message = createTableDataMessage({
+      ...dataset,
+      config: { ...dataset.config, columns: [{ key: "a", label: "A", format: "weird" as "text" }] },
+    });
 
     expect(readTableDataMessage(message)).toBeNull();
   });

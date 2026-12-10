@@ -4,7 +4,7 @@ import {
   COLUMN_FORMATS,
   getAlignment,
   type TableRow,
-} from "@/registry/extend-shopify/blocks/list-page-table/table-columns";
+} from "@/registry/extend-shopify/blocks/list-page/table-columns";
 
 import { flattenRow } from "./flatten-row";
 import { buildColumn, type InferredColumn } from "./infer-columns";

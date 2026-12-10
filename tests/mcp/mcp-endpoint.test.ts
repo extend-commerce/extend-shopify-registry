@@ -154,7 +154,7 @@ describe("the Polish MCP endpoint, called the way an agent calls it", () => {
     const { text, isError } = await callTool("get_template", { name: "list-page" });
 
     expect(isError).toBe(false);
-    expect(text).toContain("export function ListPage(");
+    expect(text).toContain("export function ListPage<Row extends TableRow>(");
     expect(text).toContain('from "@/hooks/use-wc"');
     expect(text).toContain("- @extend-shopify/use-wc");
     expect(text).toMatch(/## Rules it follows\n\n.*TAB-08/);
@@ -186,7 +186,7 @@ describe("the Polish MCP endpoint, called the way an agent calls it", () => {
       { name: "#1002", createdAt: "2024-12-09", customer: { name: "Grace" }, total: { amount: "5.00", currencyCode: "USD" }, status: "PENDING", items: [], quantity: 10 },
     ];
 
-    it("returns the table with the inferred columns and their formats", async () => {
+    it("returns the whole list page with the inferred columns and their formats", async () => {
       const { text, isError } = await callTool("fill_table", { template: "list-page", rows });
 
       expect(isError).toBe(false);
@@ -196,19 +196,42 @@ describe("the Polish MCP endpoint, called the way an agent calls it", () => {
       expect(text).toContain("| `status` | Status | status | start | PAID: success, PENDING: warning |");
       expect(text).toContain("| `items` | Items | count | end |");
       expect(text).toContain("| `quantity` | Quantity | number | end |");
-      expect(text).toContain("export function ListPageTable(");
+      expect(text).toContain("export function ListPage<Row extends TableRow>(");
+      expect(text).toContain("- Status (status, reads `status`)");
+      expect(text).toContain("- Currency (currency, reads `total.currencyCode`)");
     });
 
-    it("returns exactly the table code `shadcn add` installs", async () => {
+    it("returns exactly the page code `shadcn add` installs, without the price list sample", async () => {
       const { text } = await callTool("fill_table", { template: "list-page", rows });
-      const builtItem: { files: { content: string }[] } = await (
-        await fetch(new URL("/r/list-page-table.json", inject("mcpUrl")))
+      const builtItem: { files: { target: string; content: string }[] } = await (
+        await fetch(new URL("/r/list-page.json", inject("mcpUrl")))
       ).json();
 
       for (const file of builtItem.files) {
+        if (file.target.endsWith("/price-list.ts")) {
+          expect(text).not.toContain("#### `components/list-page/price-list.ts`");
+          continue;
+        }
         const installedContent = file.content.replaceAll("@/registry/extend-shopify/hooks/", "@/hooks/");
         expect(text).toContain(installedContent.trimEnd());
       }
+    });
+
+    it("words the page for the resource it is given", async () => {
+      const { text } = await callTool("fill_table", {
+        template: "list-page",
+        rows,
+        resource: { singular: "order", plural: "orders" },
+      });
+
+      expect(text).toContain('resource: { singular: "order", plural: "orders" },');
+      expect(text).not.toContain("no name was given");
+    });
+
+    it("says it used item and items when no resource is given", async () => {
+      const { text } = await callTool("fill_table", { template: "list-page", rows });
+
+      expect(text).toContain('no name was given, so the page says "item" and "items"');
     });
 
     it("changes a column when asked", async () => {

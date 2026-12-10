@@ -69,12 +69,14 @@ test.describe("paste your JSON", () => {
     await expect(frame.locator('s-table-header[listslot="secondary"]')).toHaveText("Status");
   });
 
-  test("shows the generated columns file in the code panel", async ({ page }) => {
+  test("shows the generated config next to the list page code, without the price list sample", async ({ page }) => {
     await page.goto("/gallery/list-page");
 
     await pasteJson(page, ORDERS);
 
-    await expect(page.getByRole("tab", { name: "columns.ts", exact: true })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "list-page-config.ts", exact: true })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "list-page.tsx", exact: true })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "price-list.ts", exact: true })).toHaveCount(0);
     await page.getByRole("button", { name: "Copy code" }).click();
     const copied = await page.evaluate(() => navigator.clipboard.readText());
     expect(copied).toContain('{ key: "total", label: "Total", format: "money" },');
@@ -115,20 +117,62 @@ test.describe("paste your JSON", () => {
     await pasteJson(page, ORDERS);
 
     await page.getByRole("button", { name: "Loading", exact: true }).click();
-    await expect(previewFrame(page).locator('[role="status"] s-text', { hasText: "Loading rows" })).toBeVisible();
+    await expect(previewFrame(page).locator('[role="status"] s-text', { hasText: "Loading items" })).toBeVisible();
 
     await page.getByRole("button", { name: "Empty", exact: true }).click();
-    await expect(previewFrame(page).getByText("No rows yet")).toBeVisible();
+    await expect(previewFrame(page).getByText("Create your first item")).toBeVisible();
 
     await page.getByRole("button", { name: "Data", exact: true }).click();
     await expect(previewFrame(page).getByText(`Ada ${MARKER}`)).toBeVisible();
   });
 
-  test("offers no No matches state for pasted data, because it has no filters", async ({ page }) => {
+  test("builds the whole page from the columns: search, filters, sorts and the resource's words", async ({ page }) => {
+    await page.goto("/gallery/list-page");
+    await pasteJson(page, ORDERS);
+    await page.getByRole("textbox", { name: "Resource name, one" }).fill("order");
+    await page.getByRole("textbox", { name: "Resource name, many" }).fill("orders");
+
+    const frame = previewFrame(page);
+    await expect(frame.getByRole("heading", { level: 1, name: "Orders" })).toBeVisible();
+    await expect(frame.locator('s-button[slot="primary-action"]')).toHaveText("Create order");
+    await expect(frame.getByRole("button", { name: "Export orders" })).toBeVisible();
+    await expect(frame.getByRole("searchbox", { name: "Search orders" })).toBeVisible();
+    await expect(frame.getByRole("button", { name: "Status", exact: true })).toBeVisible();
+    await expect(frame.getByRole("button", { name: "Currency", exact: true })).toBeVisible();
+    await expect(page.getByTestId("preview-frame").locator("li", { hasText: /^Orders$/ })).toBeVisible();
+    await expect(page.getByRole("listitem").filter({ hasText: 'The resource is "order" and "orders"' })).toBeVisible();
+  });
+
+  test("filters the pasted rows by a status the data has", async ({ page }) => {
+    await page.goto("/gallery/list-page");
+    await pasteJson(page, ORDERS);
+
+    const frame = previewFrame(page);
+    await expect(frame.getByText(`Ada ${MARKER}`)).toBeVisible();
+    await expect(async () => {
+      await frame.getByRole("button", { name: "Status", exact: true }).click();
+      await expect(frame.getByRole("checkbox", { name: "Pending" })).toBeVisible({ timeout: 1000 });
+    }).toPass();
+    await frame.getByRole("checkbox", { name: "Pending" }).check();
+
+    await expect(frame.getByText("Grace")).toBeVisible();
+    await expect(frame.getByText(`Ada ${MARKER}`)).toHaveCount(0);
+  });
+
+  test("shows the No matches state for pasted data that has filters or search", async ({ page }) => {
+    await page.goto("/gallery/list-page");
+    await pasteJson(page, ORDERS);
+
+    await page.getByRole("button", { name: "No matches", exact: true }).click();
+
+    await expect(previewFrame(page).getByText("No items match that search").or(previewFrame(page).getByText(/match/)).first()).toBeVisible();
+  });
+
+  test("offers no No matches state for pasted data that has no search and no filters", async ({ page }) => {
     await page.goto("/gallery/list-page");
     await expect(page.getByRole("button", { name: "No matches", exact: true })).toBeVisible();
 
-    await pasteJson(page, ORDERS);
+    await pasteJson(page, [{ a: 1, b: 2 }, { a: 3, b: 4 }]);
 
     await expect(page.getByRole("button", { name: "No matches", exact: true })).toHaveCount(0);
   });
@@ -150,8 +194,8 @@ test.describe("the worst-case switch on pasted data", () => {
 
     const longCell = frame.getByText(/with a name that keeps going/).first();
     await expect(longCell).toBeVisible();
-    const box = await longCell.boundingBox();
-    expect(box?.height).toBeLessThan(40);
+    const height = await longCell.evaluate((element) => element.getBoundingClientRect().height);
+    expect(height).toBeLessThan(40);
   });
 
   test("empty values: some cells read Not set", async ({ page }) => {
@@ -177,7 +221,7 @@ test.describe("the worst-case switch on pasted data", () => {
 
     await page.getByRole("button", { name: "1,000 rows", exact: true }).click();
 
-    await expect(frame.locator("s-table-body s-table-row")).toHaveCount(25);
+    await expect(frame.locator("s-table-body s-table-row")).toHaveCount(10);
     await expect(frame.locator("s-table")).toHaveJSProperty("hasNextPage", true);
     await frame.locator("s-table").evaluate((table) => table.dispatchEvent(new Event("nextpage")));
     await expect(frame.locator("s-table")).toHaveJSProperty("hasPreviousPage", true);

@@ -22,7 +22,7 @@ export default async function TemplatePreviewPage({
   if (!definition) notFound();
   const query = await searchParams;
   const selection = parseSelection(definition, query);
-  const takesPastedData = findTemplate(REGISTERED_TEMPLATES, template)?.tableCodeSource !== undefined;
+  const takesPastedData = findTemplate(REGISTERED_TEMPLATES, template)?.fillTable !== undefined;
   const isPasted = takesPastedData && query.source === "pasted";
 
   return (

@@ -1,12 +1,13 @@
 import { z } from "zod";
 
-import { BADGE_TONES, COLUMN_FORMATS } from "@/registry/extend-shopify/blocks/list-page-table/table-columns";
+import { BADGE_TONES, COLUMN_FORMATS } from "@/registry/extend-shopify/blocks/list-page/table-columns";
 
 // The gallery page hands pasted rows to its preview iframe with postMessage. Nothing goes through a
 // server request or an address, so the pasted data never leaves the browser.
 const MESSAGE_SOURCE = "polish-gallery";
 
-const tableDatasetSchema = z.object({
+const configSchema = z.object({
+  resource: z.object({ singular: z.string(), plural: z.string() }),
   columns: z.array(
     z.object({
       key: z.string(),
@@ -16,8 +17,15 @@ const tableDatasetSchema = z.object({
       statusTones: z.record(z.enum(BADGE_TONES)).optional(),
     }),
   ),
-  rows: z.array(z.record(z.unknown())),
+  searchKeys: z.array(z.string()),
+  filters: z.array(z.object({ key: z.string(), label: z.string(), kind: z.enum(["status", "currency"]) })),
+  sorts: z.array(
+    z.object({ id: z.string(), label: z.string(), key: z.string(), direction: z.enum(["asc", "desc"]) }),
+  ),
+  defaultSortId: z.string(),
 });
+
+const tableDatasetSchema = z.object({ config: configSchema, rows: z.array(z.record(z.unknown())) });
 
 const tableDataMessageSchema = z.object({
   source: z.literal(MESSAGE_SOURCE),

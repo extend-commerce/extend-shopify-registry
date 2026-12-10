@@ -1,5 +1,5 @@
-import { formatText, splitWords } from "@/registry/extend-shopify/blocks/list-page-table/format-cell-value";
-import { isCurrencyCode, type ColumnFormat } from "@/registry/extend-shopify/blocks/list-page-table/table-columns";
+import { formatText, splitWords } from "@/registry/extend-shopify/blocks/list-page/format-cell-value";
+import { isCurrencyCode, type ColumnFormat } from "@/registry/extend-shopify/blocks/list-page/table-columns";
 
 import { isMoneyObjectColumn } from "./money-detection";
 import { isStatusColumn } from "./status-detection";

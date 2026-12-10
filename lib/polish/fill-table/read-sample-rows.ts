@@ -1,4 +1,4 @@
-import { isPlainObject, type TableRow } from "@/registry/extend-shopify/blocks/list-page-table/table-columns";
+import { isPlainObject, type TableRow } from "@/registry/extend-shopify/blocks/list-page/table-columns";
 
 export const MAXIMUM_SAMPLE_ROWS = 1000;
 

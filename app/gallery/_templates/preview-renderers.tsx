@@ -3,11 +3,14 @@
 import { useState, type ReactNode } from "react";
 
 import { ListPage } from "@/registry/extend-shopify/blocks/list-page/list-page";
-import { ListPageTable } from "@/registry/extend-shopify/blocks/list-page-table/list-page-table";
+import { createDefaultQuery, type ListQuery } from "@/registry/extend-shopify/blocks/list-page/list-page-query";
+import { PRICE_LIST_BULK_ACTIONS, PRICE_LIST_CONFIG } from "@/registry/extend-shopify/blocks/list-page/price-list";
 import { SavedViews } from "@/registry/extend-shopify/blocks/list-page/saved-views";
 import { type SavedView, type SavedViewParameters } from "@/registry/extend-shopify/blocks/list-page/saved-views-query";
 
+import { type TableDataset } from "../_lib/table-data-messages";
 import { useReceivedTableDataset } from "../_lib/use-received-table-dataset";
+import { findNoMatchesQuery } from "./no-matches-query";
 import { getListPageScene } from "./list-page-sample-data";
 import { type PreviewSelection } from "./preview-definitions";
 
@@ -17,12 +20,12 @@ const DEMO_VIEWS: SavedView[] = [
   {
     id: "demo-view-drafts",
     name: "Draft price lists",
-    parameters: { search: "", statuses: ["draft"], currencies: [], sort: "updated-desc" },
+    parameters: { search: "", filters: { status: ["draft"] }, sort: "updated-desc" },
   },
   {
     id: "demo-view-euro",
     name: "Euro price lists",
-    parameters: { search: "", statuses: [], currencies: ["EUR"], sort: "name-asc" },
+    parameters: { search: "", filters: { currency: ["EUR"] }, sort: "name-asc" },
   },
 ];
 
@@ -37,10 +40,12 @@ function ListPagePreview({ selection }: { selection: PreviewSelection }) {
 
   return (
     <ListPage
-      priceLists={scene.priceLists}
+      config={PRICE_LIST_CONFIG}
+      rows={scene.priceLists}
       isLoading={scene.isLoading}
       initialQuery={scene.initialQuery}
       learnMoreHref={LEARN_MORE_URL}
+      bulkActions={PRICE_LIST_BULK_ACTIONS}
       renderViewControls={
         selection.options.views === "on"
           ? (controls) => <SavedViews {...controls} views={views} onCreateView={createView} />
@@ -50,20 +55,32 @@ function ListPagePreview({ selection }: { selection: PreviewSelection }) {
   );
 }
 
-// The same table the fill_table tool returns, with the columns and rows pasted in the gallery page.
-// It waits for them: they arrive by postMessage, never in the address or from a server.
-function PastedTablePreview({ selection }: { selection: PreviewSelection }) {
-  const dataset = useReceivedTableDataset();
-  if (!dataset) return null;
+const PASTED_BULK_ACTIONS = [{ id: "delete", label: "Delete", isDestructive: true }];
+
+function getPastedScene(state: string, dataset: TableDataset): { rows: TableDataset["rows"]; isLoading: boolean; initialQuery: ListQuery } {
+  const defaultQuery = createDefaultQuery(dataset.config);
+  if (state === "loading") return { rows: [], isLoading: true, initialQuery: defaultQuery };
+  if (state === "empty") return { rows: [], isLoading: false, initialQuery: defaultQuery };
+  const initialQuery = state === "no-matches" ? (findNoMatchesQuery(dataset.config, dataset.rows) ?? defaultQuery) : defaultQuery;
+  return { rows: dataset.rows, isLoading: false, initialQuery };
+}
+
+// The same page the fill_table tool returns, with the config and rows pasted in the gallery page.
+// It waits for them: they arrive by postMessage, never in the address or from a server. A new config
+// starts the page fresh, so no old filter or sort outlives the column it was for. New rows keep the query.
+function PastedListPagePreview({ selection }: { selection: PreviewSelection }) {
+  const received = useReceivedTableDataset();
+  if (!received) return null;
+  const scene = getPastedScene(selection.state, received);
   return (
-    <s-page heading="Your data" inlineSize="large">
-      <ListPageTable
-        columns={dataset.columns}
-        rows={selection.state === "empty" ? [] : dataset.rows}
-        resourceName="rows"
-        isLoading={selection.state === "loading"}
-      />
-    </s-page>
+    <ListPage
+      key={JSON.stringify(received.config)}
+      config={received.config}
+      rows={scene.rows}
+      isLoading={scene.isLoading}
+      initialQuery={scene.initialQuery}
+      bulkActions={PASTED_BULK_ACTIONS}
+    />
   );
 }
 
@@ -81,7 +98,7 @@ export function TemplatePreview({
   selection: PreviewSelection;
   isPasted: boolean;
 }) {
-  if (isPasted) return <PastedTablePreview selection={selection} />;
+  if (isPasted) return <PastedListPagePreview selection={selection} />;
   const render = PREVIEW_RENDERERS[name];
   return render ? render(selection) : null;
 }

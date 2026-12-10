@@ -5,9 +5,10 @@ import { checkDesign } from "../check-design/check-design";
 import { readInstalledFiles } from "../get-template";
 import { type TemplateEntry } from "../templates/catalogue";
 import { REGISTERED_TEMPLATES } from "../templates/registered-templates";
-import { generateColumnsFile } from "./generate-columns-file";
+import { generateConfigFile } from "./generate-config-file";
+import { DEFAULT_RESOURCE, deriveListPageConfig } from "./derive-list-page-config";
 import { fillTable } from "./fill-table";
-import { inferColumns } from "./infer-columns";
+import { inferColumns, toTableColumn } from "./infer-columns";
 
 const ORIGIN = "http://polish.test";
 
@@ -36,12 +37,14 @@ const ORDERS = [
   },
 ];
 
+const ORDER_RESOURCE = { singular: "order", plural: "orders" };
+
 function readCode(report: string): string {
   return report.slice(report.indexOf("## Code"));
 }
 
 describe("fillTable", () => {
-  const report = fillTable({ template: "list-page", rows: ORDERS }, ORIGIN);
+  const report = fillTable({ template: "list-page", rows: ORDERS, resource: ORDER_RESOURCE }, ORIGIN);
 
   it("lists the inferred columns with their formats and alignment", () => {
     expect(report).toContain("| `createdAt` | Created at | date | start |");
@@ -53,15 +56,44 @@ describe("fillTable", () => {
     expect(report).toContain("| `note` | Note | long-text | start |");
   });
 
-  it("returns the columns file, the table code and the install command", () => {
-    expect(report).toContain("#### `components/list-page-table/columns.ts`");
-    expect(report).toContain('{ key: "totalPrice", label: "Total price", format: "money" },');
-    expect(report).toContain("#### `components/list-page-table/list-page-table.tsx`");
-    expect(report).toContain("npx shadcn@latest add @extend-shopify/list-page-table");
+  it("lists the controls it built from the columns", () => {
+    expect(report).toContain("Search covers: ID, Name, Customer name, Customer email, Note.");
+    expect(report).toContain("- Display financial status (status, reads `displayFinancialStatus`)");
+    expect(report).toContain("- Currency (currency, reads `totalPrice.currencyCode`)");
+    expect(report).toContain("- Created at, newest first (the default)");
+    expect(report).toContain("- Total price, high to low");
+  });
+
+  it("returns the whole list page: the page, its cells, controls, query and the generated config", () => {
+    for (const target of [
+      "list-page-config.ts",
+      "list-page.tsx",
+      "list-page-cells.tsx",
+      "list-page-controls.tsx",
+      "list-page-query.ts",
+      "use-list-page-query.ts",
+      "list-page-types.ts",
+      "table-columns.ts",
+      "format-cell-value.ts",
+    ]) {
+      expect(report).toContain(`#### \`components/list-page/${target}\``);
+    }
+    expect(report).toContain("export function ListPage<Row extends TableRow>(");
+    expect(report).toContain("npx shadcn@latest add @extend-shopify/list-page");
     expect(report).toContain("http://polish.test/gallery/list-page");
   });
 
-  it("keeps the template's structure: s-table with listSlot headers and format on numbers and money", () => {
+  it("leaves out the price list sample, which is not the agent's resource", () => {
+    expect(report).not.toContain("components/list-page/price-list.ts");
+    expect(report).not.toContain("PRICE_LIST_CONFIG");
+  });
+
+  it("writes the resource into the generated config", () => {
+    expect(report).toContain('resource: { singular: "order", plural: "orders" },');
+    expect(report).toContain('{ key: "totalPrice", label: "Total price", format: "money" },');
+  });
+
+  it("keeps the template's structure: s-table with listSlot headers, and the header formats of numbers and money", () => {
     const code = readCode(report);
 
     expect(code).toContain("<s-table-header-row>");
@@ -76,18 +108,11 @@ describe("fillTable", () => {
     expect(report).not.toContain("@/registry/extend-shopify");
   });
 
-  it("passes check_design on every code file it returns", () => {
-    const files = [...readInstalledFiles("list-page-table"), { target: "columns.ts", content: generateColumnsFile(inferColumns(ORDERS)) }];
+  it("says when no resource name was given and what it used instead", () => {
+    const unnamed = fillTable({ template: "list-page", rows: ORDERS }, ORIGIN);
 
-    for (const file of files) {
-      expect(checkDesign({ code: file.content, language: file.target.endsWith(".tsx") ? "tsx" : undefined })).toEqual([]);
-    }
-  });
-
-  it("passes check_copy on the generated header labels", () => {
-    const labels = inferColumns(ORDERS).map((column) => ({ text: column.label, role: "label" as const }));
-
-    expect(checkCopy({ strings: labels })).toContain("No problems found");
+    expect(unnamed).toContain('Resource: no name was given, so the page says "item" and "items"');
+    expect(unnamed).toContain('resource: { singular: "item", plural: "items" },');
   });
 
   it("hides the currency column that shows after an amount, and says so", () => {
@@ -95,7 +120,7 @@ describe("fillTable", () => {
 
     expect(text).toContain("| `currency` | Currency | text | start | hidden, it shows after the amount in `price` |");
     expect(text).toContain('currencyKey: "currency"');
-    expect(readCode(text)).not.toContain('key: "currency"');
+    expect(readCode(text)).not.toContain('key: "currency", label: "Currency", format');
   });
 
   it("warns when more than 8 columns are shown", () => {
@@ -104,14 +129,53 @@ describe("fillTable", () => {
     expect(fillTable({ template: "list-page", rows: [wideRow] }, ORIGIN)).toContain("TAB-05");
   });
 
-  it("applies column overrides to the returned code", () => {
+  it("applies column overrides to the returned code and to the controls", () => {
     const text = fillTable(
-      { template: "list-page", rows: ORDERS, columns: [{ key: "id", isHidden: true }, { key: "name", label: "Order" }] },
+      {
+        template: "list-page",
+        rows: ORDERS,
+        columns: [{ key: "id", isHidden: true }, { key: "name", label: "Order" }, { key: "displayFinancialStatus", format: "text" }],
+      },
       ORIGIN,
     );
 
     expect(text).toContain('{ key: "name", label: "Order", format: "text" },');
     expect(readCode(text)).not.toContain('key: "id"');
+    expect(text).not.toContain("(status, reads `displayFinancialStatus`)");
+  });
+});
+
+describe("the page fill_table returns passes the checks", () => {
+  const config = deriveListPageConfig({
+    columns: inferColumns(ORDERS).filter((column) => !column.isHidden).map(toTableColumn),
+    rows: ORDERS,
+    resource: ORDER_RESOURCE,
+  });
+
+  it("passes check_design on every code file it returns", () => {
+    const files = [
+      ...readInstalledFiles("list-page").filter((file) => file.target !== "components/list-page/price-list.ts"),
+      { target: "list-page-config.ts", content: generateConfigFile(config) },
+    ];
+
+    for (const file of files) {
+      const language = file.target.endsWith(".tsx") ? "tsx" : undefined;
+      expect(checkDesign({ code: file.content, language }), file.target).toEqual([]);
+    }
+  });
+
+  it("passes check_copy on the generated labels, filter names and sort options", () => {
+    const strings = [
+      ...config.columns.map((column) => ({ text: column.label, role: "label" as const })),
+      ...config.filters.map((filter) => ({ text: filter.label, role: "label" as const })),
+      ...config.sorts.map((option) => ({ text: option.label, role: "label" as const })),
+    ];
+
+    expect(checkCopy({ strings })).toContain("No problems found");
+  });
+
+  it("falls back to the default resource when none is given", () => {
+    expect(DEFAULT_RESOURCE.plural).toBe("items");
   });
 });
 
@@ -141,7 +205,7 @@ describe("fillTable errors", () => {
 
   it("says a template does not take custom columns, and which ones do", () => {
     const [listPage] = REGISTERED_TEMPLATES;
-    const settingsPage: TemplateEntry = { ...listPage, name: "settings-page", tableCodeSource: undefined };
+    const settingsPage: TemplateEntry = { ...listPage, name: "settings-page", fillTable: undefined };
 
     expect(() => fillTable({ template: "settings-page", rows: ORDERS }, ORIGIN, [listPage, settingsPage])).toThrow(
       'The "settings-page" template does not take custom columns. fill_table works with: list-page.',

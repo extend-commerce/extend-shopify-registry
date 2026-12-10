@@ -1,5 +1,5 @@
-import { splitWords } from "@/registry/extend-shopify/blocks/list-page-table/format-cell-value";
-import { type BadgeTone } from "@/registry/extend-shopify/blocks/list-page-table/table-columns";
+import { splitWords } from "@/registry/extend-shopify/blocks/list-page/format-cell-value";
+import { type BadgeTone } from "@/registry/extend-shopify/blocks/list-page/table-columns";
 
 /**
  * A column is status-like when every value is a short string of one or two words (TAB-12) and either

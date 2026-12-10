@@ -1,5 +1,5 @@
 import { MAXIMUM_SAMPLE_ROWS } from "@/lib/polish/fill-table/read-sample-rows";
-import { type TableColumn, type TableRow } from "@/registry/extend-shopify/blocks/list-page-table/table-columns";
+import { type TableColumn, type TableRow } from "@/registry/extend-shopify/blocks/list-page/table-columns";
 
 export const WORST_CASES = [
   { key: "long-values", label: "Long values" },
@@ -48,8 +48,9 @@ function emptyEveryOtherValue(rows: readonly TableRow[], columns: readonly Table
   });
 }
 
+// Each repeat is a copy, so the rows are separate objects as they are when an API sends 1,000 of them.
 function repeatToThousandRows(rows: readonly TableRow[]): TableRow[] {
-  return Array.from({ length: MAXIMUM_SAMPLE_ROWS }, (_, index) => rows[index % rows.length]);
+  return Array.from({ length: MAXIMUM_SAMPLE_ROWS }, (_, index) => ({ ...rows[index % rows.length] }));
 }
 
 export function applyWorstCase(

@@ -3,6 +3,8 @@ export type PreviewChoice = { key: string; label: string };
 export type PreviewOption = { key: string; label: string; choices: PreviewChoice[] };
 
 export type PreviewDefinition = {
+  /** What the preview frame's nav calls the page. */
+  navLabel: string;
   states: PreviewChoice[];
   /** Extra switches beside the states, such as an optional part. The first choice is the default. */
   options: PreviewOption[];
@@ -20,6 +22,7 @@ export const PREVIEW_WIDTHS: PreviewChoice[] = [
 // Register a template's states here, and its renderer in preview-renderers.tsx.
 export const PREVIEW_DEFINITIONS: Record<string, PreviewDefinition> = {
   "list-page": {
+    navLabel: "Price lists",
     states: [
       { key: "data", label: "Data" },
       { key: "loading", label: "Loading" },

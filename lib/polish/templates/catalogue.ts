@@ -39,8 +39,11 @@ export type TemplateEntry = {
   /** Name of the registry:block item that holds the template's code. */
   codeSource: string;
   optionalParts: TemplatePart[];
-  /** Name of the registry:block item that shows any columns, when the template takes custom data through fill_table. */
-  tableCodeSource?: string;
+  /**
+   * Set when the template takes the app's own sample rows through fill_table. `sampleTargets` are the
+   * template files that hold the sample resource, which fill_table leaves out and replaces with a config.
+   */
+  fillTable?: { sampleTargets: string[] };
 };
 
 export function listTemplates(entries: readonly TemplateEntry[], surface?: TemplateSurface): TemplateEntry[] {

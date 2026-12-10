@@ -2,7 +2,7 @@ import {
   isMoneyValue,
   isPlainObject,
   type TableRow,
-} from "@/registry/extend-shopify/blocks/list-page-table/table-columns";
+} from "@/registry/extend-shopify/blocks/list-page/table-columns";
 
 /**
  * Flattens one level: `{ customer: { name: "Ada" } }` becomes `{ "customer.name": "Ada" }`.

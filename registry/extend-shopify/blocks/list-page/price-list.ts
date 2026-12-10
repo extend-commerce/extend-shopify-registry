@@ -1,3 +1,6 @@
+import { type BulkAction, type ListPageConfig } from "./list-page-types";
+
+// The sample resource of this template. Replace the type, the config and the bulk actions with your resource's.
 export type PriceListStatus = "active" | "draft" | "scheduled";
 
 export type PriceList = {
@@ -9,43 +12,42 @@ export type PriceList = {
   updatedAt: string | null;
 };
 
-export const STATUSES: readonly PriceListStatus[] = ["active", "draft", "scheduled"];
-
-export const STATUS_LABELS: Record<PriceListStatus, string> = {
-  active: "Active",
-  draft: "Draft",
-  scheduled: "Scheduled",
+export const PRICE_LIST_CONFIG: ListPageConfig = {
+  resource: {
+    singular: "price list",
+    plural: "price lists",
+    emptyDescription:
+      "Price lists set the prices a group of customers pays. Create one, then add the customers who should see it.",
+    emptyIcon: "price-list",
+  },
+  columns: [
+    { key: "name", label: "Name", format: "text" },
+    {
+      key: "status",
+      label: "Status",
+      format: "status",
+      statusTones: { active: "success", draft: "neutral", scheduled: "info" },
+    },
+    { key: "customers", label: "Customers", format: "number" },
+    { key: "currency", label: "Currency", format: "text" },
+    { key: "updatedAt", label: "Last updated", format: "date" },
+  ],
+  searchKeys: ["name"],
+  filters: [
+    { key: "status", label: "Status", kind: "status" },
+    { key: "currency", label: "Currency", kind: "currency" },
+  ],
+  sorts: [
+    { id: "updated-desc", label: "Recently updated", key: "updatedAt", direction: "desc" },
+    { id: "name-asc", label: "Name, A–Z", key: "name", direction: "asc" },
+    { id: "name-desc", label: "Name, Z–A", key: "name", direction: "desc" },
+    { id: "customers-desc", label: "Most customers", key: "customers", direction: "desc" },
+  ],
+  defaultSortId: "updated-desc",
 };
 
-export const STATUS_TONES: Record<PriceListStatus, "success" | "neutral" | "info"> = {
-  active: "success",
-  draft: "neutral",
-  scheduled: "info",
-};
-
-const NOT_SET = "Not set";
-
-const dateFormatter = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-  timeZone: "UTC",
-});
-
-const countFormatter = new Intl.NumberFormat("en-US");
-
-export function formatDate(isoDate: string | null): string {
-  return isoDate ? dateFormatter.format(new Date(isoDate)) : NOT_SET;
-}
-
-export function formatCount(count: number | null): string {
-  return count === null ? NOT_SET : countFormatter.format(count);
-}
-
-export function formatCurrency(currency: string | null): string {
-  return currency ?? NOT_SET;
-}
-
-export function isStatus(value: string): value is PriceListStatus {
-  return STATUSES.some((status) => status === value);
-}
+export const PRICE_LIST_BULK_ACTIONS: BulkAction[] = [
+  { id: "activate", label: "Activate" },
+  { id: "set-as-draft", label: "Set as draft" },
+  { id: "delete", label: "Delete", isDestructive: true },
+];

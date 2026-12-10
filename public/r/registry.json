@@ -184,7 +184,7 @@
       "name": "list-page",
       "type": "registry:block",
       "title": "List page",
-      "description": "Shopify's resource index as a page: s-page with one primary and two secondary actions, a table with search, status and currency filters, sort, filter chips, row selection with bulk actions, pagination, and the loading, empty and no-matches states. Sample domain is price lists.",
+      "description": "Shopify's resource index as a page, for any resource you describe with a config of columns, search, filters and sorts: s-page with one primary and two secondary actions, a table with search, status and currency filters, sort, filter chips, row selection with the bulk actions your app passes in, pagination, and the loading, empty and no-matches states. The sample resource is price lists. Polish's fill_table writes the config for your own data.",
       "devDependencies": [
         "@shopify/polaris-types@2.0.0"
       ],
@@ -208,22 +208,37 @@
           "target": "components/list-page/list-page-controls.tsx"
         },
         {
+          "path": "registry/extend-shopify/blocks/list-page/list-page-types.ts",
+          "type": "registry:component",
+          "target": "components/list-page/list-page-types.ts"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/list-page/list-page-query.ts",
+          "type": "registry:component",
+          "target": "components/list-page/list-page-query.ts"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/list-page/use-list-page-query.ts",
+          "type": "registry:component",
+          "target": "components/list-page/use-list-page-query.ts"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/list-page/table-columns.ts",
+          "type": "registry:component",
+          "target": "components/list-page/table-columns.ts"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/list-page/format-cell-value.ts",
+          "type": "registry:component",
+          "target": "components/list-page/format-cell-value.ts"
+        },
+        {
           "path": "registry/extend-shopify/blocks/list-page/price-list.ts",
           "type": "registry:component",
           "target": "components/list-page/price-list.ts"
-        },
-        {
-          "path": "registry/extend-shopify/blocks/list-page/price-list-query.ts",
-          "type": "registry:component",
-          "target": "components/list-page/price-list-query.ts"
-        },
-        {
-          "path": "registry/extend-shopify/blocks/list-page/use-price-list-query.ts",
-          "type": "registry:component",
-          "target": "components/list-page/use-price-list-query.ts"
         }
       ],
-      "docs": "Load https://cdn.shopify.com/shopifycloud/polaris-2.js on the page (inside the Shopify admin it is already there). Replace the price list fields with your resource's."
+      "docs": "Load https://cdn.shopify.com/shopifycloud/polaris-2.js on the page (inside the Shopify admin it is already there). Replace the price list config in price-list.ts with your resource's, or generate one from sample rows with Polish's fill_table tool."
     },
     {
       "name": "list-page-saved-views",
@@ -245,36 +260,6 @@
           "target": "components/list-page/saved-views-query.ts"
         }
       ]
-    },
-    {
-      "name": "list-page-table",
-      "type": "registry:block",
-      "title": "List page table",
-      "description": "The list page's table for any columns: s-table with listSlot headers, numbers and money aligned right, status badges, dates, counts, truncated text, \"Not set\" for empty values, pagination, and loading and empty states. Columns come from a short config that Polish's fill_table writes from sample JSON.",
-      "devDependencies": [
-        "@shopify/polaris-types@2.0.0"
-      ],
-      "registryDependencies": [
-        "@extend-shopify/use-wc"
-      ],
-      "files": [
-        {
-          "path": "registry/extend-shopify/blocks/list-page-table/list-page-table.tsx",
-          "type": "registry:component",
-          "target": "components/list-page-table/list-page-table.tsx"
-        },
-        {
-          "path": "registry/extend-shopify/blocks/list-page-table/format-cell-value.ts",
-          "type": "registry:component",
-          "target": "components/list-page-table/format-cell-value.ts"
-        },
-        {
-          "path": "registry/extend-shopify/blocks/list-page-table/table-columns.ts",
-          "type": "registry:component",
-          "target": "components/list-page-table/table-columns.ts"
-        }
-      ],
-      "docs": "Load https://cdn.shopify.com/shopifycloud/polaris-2.js on the page (inside the Shopify admin it is already there). Pass your rows as they come from your API, and a columns config that matches them."
     }
   ]
 }
