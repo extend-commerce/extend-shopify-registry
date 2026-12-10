@@ -1,6 +1,6 @@
 import { useRef } from "react";
 
-import { useWcEvent, useWcProperty } from "@/registry/extend-shopify/hooks/use-wc";
+import { useElementId, useWcEvent, useWcProperty } from "@/registry/extend-shopify/hooks/use-wc";
 
 import { type BulkAction, type ListFilter, type ListPageConfig, type Resource, type SortOption } from "./list-page-types";
 import { describeFilterChip, getFilterValues, type FilterOption, type ListQuery } from "./list-page-query";
@@ -50,18 +50,17 @@ export function SearchBox({
 
 // A button that opens a popover with a multi-select choice list, the way the admin's filter pills work.
 export function ChoiceFilter({
-  id,
   label,
   options,
   values,
   onChange,
 }: {
-  id: string;
   label: string;
   options: FilterOption[];
   values: string[];
   onChange: (values: string[]) => void;
 }) {
+  const id = useElementId("filter");
   const listRef = useRef<HTMLElementTagNameMap["s-choice-list"]>(null);
   useWcEvent(listRef, "change", () => onChange(listRef.current?.values ?? []));
   useWcProperty(listRef, "s-choice-list", "values", values);
@@ -95,6 +94,7 @@ export function SortMenu({
   sortId: string;
   onChange: (sortId: string) => void;
 }) {
+  const menuId = useElementId("sort-menu");
   const listRef = useRef<HTMLElementTagNameMap["s-choice-list"]>(null);
   useWcEvent(listRef, "change", () => {
     const [chosen] = listRef.current?.values ?? [];
@@ -104,10 +104,10 @@ export function SortMenu({
 
   return (
     <>
-      <s-button icon="sort" variant="secondary" accessibilityLabel="Sort" commandFor="sort-menu" />
-      <s-popover id="sort-menu">
+      <s-button icon="sort" variant="secondary" accessibilityLabel="Sort" commandFor={menuId} />
+      <s-popover id={menuId}>
         <s-box padding="small">
-          <s-choice-list ref={listRef} label="Sort by" name="sort-by">
+          <s-choice-list ref={listRef} label="Sort by" name={`${menuId}-by`}>
             {sorts.map((option) => (
               <s-choice key={option.id} value={option.id}>
                 {option.label}
@@ -168,22 +168,18 @@ export function FilterChips({
   );
 }
 
-function getModalId(resource: Resource, action: BulkAction): string {
-  return `${action.id}-${resource.plural.replace(/\s+/g, "-")}-modal`;
-}
-
 function BulkButton({
   action,
-  resource,
+  modalId,
   onAction,
 }: {
   action: BulkAction;
-  resource: Resource;
+  modalId: string;
   onAction: (actionId: string) => void;
 }) {
   if (action.isDestructive) {
     return (
-      <s-button variant="secondary" tone="critical" commandFor={getModalId(resource, action)}>
+      <s-button variant="secondary" tone="critical" commandFor={modalId}>
         {action.label}
       </s-button>
     );
@@ -198,16 +194,17 @@ function BulkButton({
 // A destructive action asks first, and names what it will touch: "Delete 2 price lists".
 function ConfirmModal({
   action,
+  modalId,
   resource,
   selectedCount,
   onConfirm,
 }: {
   action: BulkAction;
+  modalId: string;
   resource: Resource;
   selectedCount: number;
   onConfirm: () => void;
 }) {
-  const modalId = getModalId(resource, action);
   const heading = `${action.label} ${selectedCount} ${selectedCount === 1 ? resource.singular : resource.plural}`;
   return (
     <s-modal id={modalId} heading={heading}>
@@ -237,6 +234,7 @@ export function BulkBar({
   onAction: (actionId: string) => void;
 }) {
   const { resource } = config;
+  const modalIdPrefix = useElementId("bulk-modal");
   return (
     <s-stack slot="filters" direction="inline" gap="base" alignItems="center" justifyContent="space-between">
       <s-text type="strong">
@@ -244,7 +242,7 @@ export function BulkBar({
       </s-text>
       <s-stack direction="inline" gap="small-200">
         {actions.map((action) => (
-          <BulkButton key={action.id} action={action} resource={resource} onAction={onAction} />
+          <BulkButton key={action.id} action={action} modalId={`${modalIdPrefix}-${action.id}`} onAction={onAction} />
         ))}
       </s-stack>
       {actions
@@ -253,6 +251,7 @@ export function BulkBar({
           <ConfirmModal
             key={action.id}
             action={action}
+            modalId={`${modalIdPrefix}-${action.id}`}
             resource={resource}
             selectedCount={selectedCount}
             onConfirm={() => onAction(action.id)}

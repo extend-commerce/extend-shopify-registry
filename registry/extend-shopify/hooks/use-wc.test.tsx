@@ -3,7 +3,7 @@ import { act, useRef, type ReactElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { useWcEvent, useWcProperty } from "./use-wc";
+import { useElementId, useWcEvent, useWcProperty } from "./use-wc";
 
 type TestElement = HTMLElement & { value?: unknown; checked?: unknown };
 
@@ -213,5 +213,35 @@ describe("web component hooks", () => {
       expect(onEvent).not.toHaveBeenCalled();
       root = createRoot(container);
     });
+  });
+});
+
+describe("useElementId", () => {
+  let container: HTMLDivElement;
+  let root: Root;
+
+  function IdProbe(): ReactElement {
+    return <span data-testid="probe" id={useElementId("sort-menu")} />;
+  }
+
+  beforeEach(() => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    container = document.createElement("div");
+    document.body.append(container);
+    root = createRoot(container);
+  });
+
+  afterEach(() => {
+    act(() => root.unmount());
+    container.remove();
+  });
+
+  it("gives each instance its own id, made of plain characters a selector can use", () => {
+    act(() => root.render(<><IdProbe /><IdProbe /></>));
+
+    const [first, second] = [...container.querySelectorAll("[data-testid=probe]")].map((element) => element.id);
+
+    expect(first).not.toBe(second);
+    expect(first).toMatch(/^sort-menu-[A-Za-z0-9_-]+$/);
   });
 });

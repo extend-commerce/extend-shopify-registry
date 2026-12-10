@@ -134,11 +134,44 @@ describe("SetupGuide", () => {
     expect(onRemove).toHaveBeenCalledTimes(1);
   });
 
-  it("refuses more than five steps", () => {
-    const sixSteps = Array.from({ length: 6 }, (_, index) => ({ ...STEPS[0], id: `step-${index}` }));
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
+  describe("with more than five steps", () => {
+    const sixSteps = Array.from({ length: 6 }, (_, index) => ({
+      ...STEPS[0],
+      id: `step-${index}`,
+      heading: `Step number ${index}`,
+    }));
 
-    expect(() => renderGuide({ steps: sixSteps })).toThrow(/at most 5 steps/i);
+    afterEach(() => {
+      vi.restoreAllMocks();
+      vi.unstubAllEnvs();
+    });
+
+    it("shows the first five steps and does not break the page", () => {
+      vi.spyOn(console, "warn").mockImplementation(() => undefined);
+
+      renderGuide({ steps: sixSteps });
+
+      expect(findByLabel("Show details for Step number 4")).not.toBeNull();
+      expect(findByLabel("Show details for Step number 5")).toBeNull();
+      expect(container.textContent).toContain("0 of 5 steps completed");
+    });
+
+    it("warns in development", () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+
+      renderGuide({ steps: sixSteps });
+
+      expect(warn).toHaveBeenCalledWith(expect.stringMatching(/at most 5 steps.*got 6/i));
+    });
+
+    it("stays quiet in production", () => {
+      vi.stubEnv("NODE_ENV", "production");
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+
+      renderGuide({ steps: sixSteps });
+
+      expect(warn).not.toHaveBeenCalled();
+    });
   });
 });
 

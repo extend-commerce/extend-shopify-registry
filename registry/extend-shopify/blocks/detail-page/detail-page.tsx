@@ -2,6 +2,7 @@
 
 import { type ReactNode } from "react";
 
+import { useElementId } from "@/registry/extend-shopify/hooks/use-wc";
 import { useSaveBarForm } from "@/registry/extend-shopify/hooks/use-save-bar-form";
 import { SaveBar } from "@/registry/extend-shopify/ui/save-bar";
 
@@ -9,9 +10,6 @@ import { CustomersSection } from "./customers-section";
 import { LoadErrorBanner, LoadingSection, SaveErrorBanner } from "./detail-page-states";
 import { DeleteModal, DetailsSection, FooterHelp, NotesSection, PricingSection, SummarySection } from "./detail-page-sections";
 import { validatePriceListFields, type PriceListDetail, type PriceListFields } from "./price-list-detail";
-
-const SAVE_BAR_ID = "price-list-save-bar";
-const DELETE_MODAL_ID = "delete-price-list-modal";
 
 export type DetailPageProps = {
   /** Null while it loads, or when it could not be loaded. */
@@ -53,8 +51,10 @@ function PriceListEditor({
   onRemoveCustomer,
   onEditNotes,
 }: DetailPageProps & { priceList: PriceListDetail }) {
+  const saveBarId = useElementId("price-list-save-bar");
+  const deleteModalId = useElementId("delete-price-list-modal");
   const form = useSaveBarForm({
-    saveBarId: SAVE_BAR_ID,
+    saveBarId,
     savedValues: priceList.fields,
     validate: validatePriceListFields,
     onSave: async (fields) => {
@@ -72,11 +72,11 @@ function PriceListEditor({
 
   return (
     <PageShell heading={priceList.fields.name} backHref={backHref}>
-      <SaveBar id={SAVE_BAR_ID} isSaving={form.isSaving} onSave={form.save} onDiscard={form.discard} />
+      <SaveBar id={saveBarId} isSaving={form.isSaving} onSave={form.save} onDiscard={form.discard} />
       <s-button slot="secondary-actions" onClick={onDuplicate}>
         Duplicate
       </s-button>
-      <s-button slot="secondary-actions" tone="critical" commandFor={DELETE_MODAL_ID} command="--show">
+      <s-button slot="secondary-actions" tone="critical" commandFor={deleteModalId} command="--show">
         Delete
       </s-button>
       {form.hasSaveFailed && <SaveErrorBanner onRetry={form.save} />}
@@ -90,7 +90,7 @@ function PriceListEditor({
       <SummarySection priceList={priceList} />
       <NotesSection notes={priceList.notes} onEditNotes={() => onEditNotes?.()} />
       {learnMoreHref && <FooterHelp learnMoreHref={learnMoreHref} />}
-      <DeleteModal id={DELETE_MODAL_ID} onDelete={() => onDelete?.()} />
+      <DeleteModal id={deleteModalId} onDelete={() => onDelete?.()} />
     </PageShell>
   );
 }

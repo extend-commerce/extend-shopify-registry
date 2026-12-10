@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { useWcEvent } from "@/registry/extend-shopify/hooks/use-wc";
+import { useElementId, useWcEvent } from "@/registry/extend-shopify/hooks/use-wc";
 
 import { formatCellText, toSentenceCase } from "./format-cell-value";
 import { DataCell, EmptyNoMatches, EmptyNothingYet, LoadingOverlay, LoadingRows } from "./list-page-cells";
@@ -32,6 +32,12 @@ export type ListPageProps<Row extends TableRow> = {
   getRowId?: (row: Row, index: number) => string;
   /** Where the first column's link goes. Point it at the row's detail page. */
   getRowHref?: (row: Row) => string;
+  /** The merchant clicked the primary action, "Create price list". Open your create page or form. */
+  onCreate?: () => void;
+  /** The merchant clicked "Export price lists". Not shown while there is nothing to export. */
+  onExport?: () => void;
+  /** The merchant clicked "Import price lists". */
+  onImport?: () => void;
   /** Optional saved views. Pass the controls from the list-page-saved-views block. */
   renderViewControls?: (controls: ViewControls) => ReactNode;
 };
@@ -42,19 +48,19 @@ function readDefaultRowId(row: TableRow, index: number): string {
 }
 
 // Two rows can share an id (a repeated row, or an API that sends one twice). Selection needs ids that differ.
-function mapRowsToUniqueIds<Row extends TableRow>(
-  rows: Row[],
+// The result is indexed by the row's position, so the same row object listed twice still gets two ids.
+function makeRowIdsUnique<Row extends TableRow>(
+  rows: readonly Row[],
   getRowId: (row: Row, index: number) => string,
-): Map<Row, string> {
+): string[] {
   const seenIds = new Set<string>();
-  const idByRow = new Map<Row, string>();
-  rows.forEach((row, index) => {
+  return rows.map((row, index) => {
     const id = getRowId(row, index);
-    const uniqueId = seenIds.has(id) ? `${id}-${index}` : id;
+    let uniqueId = id;
+    for (let attempt = index; seenIds.has(uniqueId); attempt++) uniqueId = `${id}-${attempt}`;
     seenIds.add(uniqueId);
-    idByRow.set(row, uniqueId);
+    return uniqueId;
   });
-  return idByRow;
 }
 
 export function ListPage<Row extends TableRow>({
@@ -67,17 +73,21 @@ export function ListPage<Row extends TableRow>({
   onBulkAction,
   getRowId = readDefaultRowId,
   getRowHref,
+  onCreate,
+  onExport,
+  onImport,
   renderViewControls,
 }: ListPageProps<Row>) {
   const { resource, columns } = config;
   const list = useListPageQuery(rows, config, initialQuery);
-  const { query, page, pageCount, pageRows, matchingRows, updateQuery, setFilter, replaceQuery, goToPage, clearAll } = list;
+  const { query, page, pageCount, pageIndexes, matchingCount, updateQuery, setFilter, replaceQuery, goToPage, clearAll } = list;
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const instanceId = useElementId("list-page");
   const tableRef = useRef<HTMLElementTagNameMap["s-table"]>(null);
   useWcEvent(tableRef, "nextpage", () => goToPage(page + 1));
   useWcEvent(tableRef, "previouspage", () => goToPage(page - 1));
 
-  const idByRow = useMemo(() => mapRowsToUniqueIds(rows, getRowId), [rows, getRowId]);
+  const rowIds = useMemo(() => makeRowIdsUnique(rows, getRowId), [rows, getRowId]);
   const filterOptions = useMemo(
     () => config.filters.map((filter) => getFilterOptions(filter, config, rows)),
     [config, rows],
@@ -89,8 +99,8 @@ export function ListPage<Row extends TableRow>({
   }, [query]);
 
   const isNothingYet = !isLoading && rows.length === 0;
-  const pageIds = pageRows.map((row) => idByRow.get(row) ?? "");
-  const areAllSelected = pageRows.length > 0 && selectedIds.length === pageRows.length;
+  const pageIds = pageIndexes.map((index) => rowIds[index]);
+  const areAllSelected = pageIndexes.length > 0 && selectedIds.length === pageIndexes.length;
   const hasSearch = config.searchKeys.length > 0;
   const shownFilters = config.filters.filter((_, index) => filterOptions[index].length > 0);
   const emptyDescription = resource.emptyDescription ?? `${toSentenceCase(resource.plural)} you create show up here`;
@@ -115,7 +125,6 @@ export function ListPage<Row extends TableRow>({
           filterOptions[index].length === 0 ? null : (
             <ChoiceFilter
               key={filter.key}
-              id={`filter-${index}`}
               label={filter.label}
               options={filterOptions[index]}
               values={getFilterValues(query, filter.key)}
@@ -131,21 +140,26 @@ export function ListPage<Row extends TableRow>({
 
   return (
     <s-page heading={toSentenceCase(resource.plural)} inlineSize="large">
-      <s-button slot="primary-action" variant="primary">
+      <s-button slot="primary-action" variant="primary" onClick={onCreate}>
         {`Create ${resource.singular}`}
       </s-button>
       {!isNothingYet && (
-        <s-button slot="secondary-actions" variant="secondary">
+        <s-button slot="secondary-actions" variant="secondary" onClick={onExport}>
           {`Export ${resource.plural}`}
         </s-button>
       )}
-      <s-button slot="secondary-actions" variant="secondary">
+      <s-button slot="secondary-actions" variant="secondary" onClick={onImport}>
         {`Import ${resource.plural}`}
       </s-button>
 
       <s-section padding={isNothingYet ? "base" : "none"} accessibilityLabel={toSentenceCase(resource.plural)}>
         {isNothingYet ? (
-          <EmptyNothingYet resource={resource} emptyDescription={emptyDescription} learnMoreHref={learnMoreHref} />
+          <EmptyNothingYet
+            resource={resource}
+            emptyDescription={emptyDescription}
+            learnMoreHref={learnMoreHref}
+            onCreate={onCreate}
+          />
         ) : (
           <div className="relative">
             {isLoading && <LoadingOverlay resource={resource} />}
@@ -161,7 +175,7 @@ export function ListPage<Row extends TableRow>({
                   config={config}
                   actions={bulkActions}
                   selectedCount={selectedIds.length}
-                  pageSize={pageRows.length}
+                  pageSize={pageIndexes.length}
                   onAction={runBulkAction}
                 />
               ) : (
@@ -192,19 +206,21 @@ export function ListPage<Row extends TableRow>({
               </s-table-header-row>
               <s-table-body>
                 {isLoading && <LoadingRows columnCount={columns.length} />}
-                {!isLoading && matchingRows.length === 0 && (
+                {!isLoading && matchingCount === 0 && (
                   <EmptyNoMatches resource={resource} isSearchOnly={!hasActiveFilters(query)} onClearAll={clearAll} />
                 )}
-                {pageRows.map((row) => {
-                  const id = idByRow.get(row) ?? "";
+                {pageIndexes.map((rowIndex) => {
+                  const row = rows[rowIndex];
+                  const id = rowIds[rowIndex];
+                  const checkboxId = `${instanceId}-row-${rowIndex}-checkbox`;
                   return (
-                    <s-table-row key={id} clickDelegate={`${id}-checkbox`}>
+                    <s-table-row key={id} clickDelegate={checkboxId}>
                       {columns.map((column, index) => (
                         <s-table-cell key={column.key}>
                           {index === 0 ? (
                             <s-stack direction="inline" gap="small" alignItems="center">
                               <Checkbox
-                                id={`${id}-checkbox`}
+                                id={checkboxId}
                                 label={`Select ${formatCellText(column, row)}`}
                                 checked={selectedIds.includes(id)}
                                 onToggle={() => toggleRow(id)}

@@ -83,12 +83,18 @@ export function useSaveBarForm<TValues extends FormValues>({
   const [invalidSaveCount, setInvalidSaveCount] = useState(0);
   const fieldElements = useRef(new Map<keyof TValues, HTMLElement>());
   const fieldRegistrars = useRef(new Map<keyof TValues, FieldRegistrar>());
+  // A ref, because a second click can arrive before the render that sets `isSaving`.
+  const isSaveRunning = useRef(false);
 
   const isDirty = !areValuesEqual(values, lastSavedValues);
   const allErrors = validate(values);
 
   useEffect(() => {
-    void (isDirty ? shopify.saveBar.show(saveBarId) : shopify.saveBar.hide(saveBarId));
+    const request = isDirty ? shopify.saveBar.show(saveBarId) : shopify.saveBar.hide(saveBarId);
+    // The save bar is the only way to save, so a refusal must not pass silently. There is no logger in app code.
+    Promise.resolve(request).catch((error: unknown) => {
+      console.error(`The save bar "${saveBarId}" could not be ${isDirty ? "shown" : "hidden"}.`, error);
+    });
   }, [isDirty, saveBarId]);
 
   const latestErrors = useRef(allErrors);
@@ -126,11 +132,13 @@ export function useSaveBarForm<TValues extends FormValues>({
   }, []);
 
   async function save(): Promise<void> {
+    if (isSaveRunning.current) return;
     if (Object.keys(allErrors).length > 0) {
       setHasTriedToSave(true);
       setInvalidSaveCount((count) => count + 1);
       return;
     }
+    isSaveRunning.current = true;
     setIsSaving(true);
     setHasSaveFailed(false);
     try {
@@ -140,6 +148,7 @@ export function useSaveBarForm<TValues extends FormValues>({
       // onSave owns the reason and its logging. The form only has to keep the values and the save bar.
       setHasSaveFailed(true);
     } finally {
+      isSaveRunning.current = false;
       setIsSaving(false);
     }
   }

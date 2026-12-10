@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 
-import { useWcEvent, useWcProperty } from "@/registry/extend-shopify/hooks/use-wc";
+import { useElementId, useWcEvent, useWcProperty } from "@/registry/extend-shopify/hooks/use-wc";
 
 import { type ViewControls } from "./list-page";
 import {
@@ -16,8 +16,6 @@ import {
   type SavedViewParameters,
 } from "./saved-views-query";
 
-const CREATE_VIEW_POPOVER_ID = "create-view-popover";
-
 type PopoverElement = HTMLElementTagNameMap["s-popover"] & { hideOverlay: () => void };
 
 export type SavedViewsProps = ViewControls & {
@@ -27,6 +25,7 @@ export type SavedViewsProps = ViewControls & {
 };
 
 export function SavedViews({ config, query, replaceQuery, views, onCreateView }: SavedViewsProps) {
+  const createViewPopoverId = useElementId("create-view-popover");
   const selectRef = useRef<HTMLElementTagNameMap["s-select"]>(null);
   const popoverRef = useRef<PopoverElement>(null);
   const nameFieldRef = useRef<HTMLElementTagNameMap["s-text-field"]>(null);
@@ -83,11 +82,11 @@ export function SavedViews({ config, query, replaceQuery, views, onCreateView }:
         ))}
       </s-select>
       {selectedViewId === CUSTOM_VIEW_ID && (
-        <s-button variant="tertiary" commandFor={CREATE_VIEW_POPOVER_ID}>
+        <s-button variant="tertiary" commandFor={createViewPopoverId}>
           Save as view
         </s-button>
       )}
-      <s-popover ref={popoverRef} id={CREATE_VIEW_POPOVER_ID} inlineSize="320px">
+      <s-popover ref={popoverRef} id={createViewPopoverId} inlineSize="320px">
         <s-box padding="base">
           <s-stack gap="base">
             <s-text-field
