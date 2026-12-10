@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 export type FormValue = string | boolean | string[];
 
@@ -17,6 +17,8 @@ export type SaveBarFormOptions<TValues extends FormValues> = {
   onSave: (values: TValues) => Promise<void>;
 };
 
+export type FieldRegistrar = (element: HTMLElement | null) => void;
+
 export type SaveBarForm<TValues extends FormValues> = {
   values: TValues;
   /** Only the errors of fields the merchant has left, or every error after a failed save. */
@@ -25,6 +27,8 @@ export type SaveBarForm<TValues extends FormValues> = {
   hasSaveFailed: boolean;
   setValue: <TName extends keyof TValues>(name: TName, value: TValues[TName]) => void;
   markTouched: (name: keyof TValues) => void;
+  /** Pass the result as `fieldRef` to a form field, so a failed validation can move focus to it. */
+  registerField: (name: keyof TValues) => FieldRegistrar;
   save: () => Promise<void>;
   discard: () => void;
 };
@@ -52,6 +56,12 @@ export function pickVisibleErrors<TValues extends FormValues>(
   return visibleErrors;
 }
 
+export function sortByDocumentOrder(elements: HTMLElement[]): HTMLElement[] {
+  return [...elements].sort((first, second) =>
+    first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
+  );
+}
+
 /**
  * Holds a settings or details form that saves through the App Bridge save bar. The save bar shows
  * while the values differ from the saved ones. It is the only way to save: there is no auto-save.
@@ -70,6 +80,9 @@ export function useSaveBarForm<TValues extends FormValues>({
   const [hasTriedToSave, setHasTriedToSave] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [hasSaveFailed, setHasSaveFailed] = useState(false);
+  const [invalidSaveCount, setInvalidSaveCount] = useState(0);
+  const fieldElements = useRef(new Map<keyof TValues, HTMLElement>());
+  const fieldRegistrars = useRef(new Map<keyof TValues, FieldRegistrar>());
 
   const isDirty = !areValuesEqual(values, lastSavedValues);
   const allErrors = validate(values);
@@ -77,6 +90,32 @@ export function useSaveBarForm<TValues extends FormValues>({
   useEffect(() => {
     void (isDirty ? shopify.saveBar.show(saveBarId) : shopify.saveBar.hide(saveBarId));
   }, [isDirty, saveBarId]);
+
+  const latestErrors = useRef(allErrors);
+  useEffect(() => {
+    latestErrors.current = allErrors;
+  });
+
+  // Runs after the render that shows the errors, so the field is already described by its error
+  // when it takes focus and a screen reader announces both together.
+  useEffect(() => {
+    if (invalidSaveCount === 0) return;
+    const invalidElements = [...fieldElements.current]
+      .filter(([name]) => latestErrors.current[name] !== undefined)
+      .map(([, element]) => element);
+    sortByDocumentOrder(invalidElements)[0]?.focus();
+  }, [invalidSaveCount]);
+
+  const registerField = useCallback((name: keyof TValues): FieldRegistrar => {
+    const existingRegistrar = fieldRegistrars.current.get(name);
+    if (existingRegistrar) return existingRegistrar;
+    const registrar: FieldRegistrar = (element) => {
+      if (element) fieldElements.current.set(name, element);
+      else fieldElements.current.delete(name);
+    };
+    fieldRegistrars.current.set(name, registrar);
+    return registrar;
+  }, []);
 
   const setValue = useCallback(<TName extends keyof TValues>(name: TName, value: TValues[TName]) => {
     setValues((current) => ({ ...current, [name]: value }));
@@ -89,6 +128,7 @@ export function useSaveBarForm<TValues extends FormValues>({
   async function save(): Promise<void> {
     if (Object.keys(allErrors).length > 0) {
       setHasTriedToSave(true);
+      setInvalidSaveCount((count) => count + 1);
       return;
     }
     setIsSaving(true);
@@ -118,6 +158,7 @@ export function useSaveBarForm<TValues extends FormValues>({
     hasSaveFailed,
     setValue,
     markTouched,
+    registerField,
     save,
     discard,
   };

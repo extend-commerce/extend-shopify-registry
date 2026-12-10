@@ -3,7 +3,13 @@ import { act, type ReactElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { areValuesEqual, pickVisibleErrors, useSaveBarForm, type SaveBarForm } from "./use-save-bar-form";
+import {
+  areValuesEqual,
+  pickVisibleErrors,
+  sortByDocumentOrder,
+  useSaveBarForm,
+  type SaveBarForm,
+} from "./use-save-bar-form";
 
 type Values = { name: string; isHidden: boolean; tags: string[] };
 
@@ -33,6 +39,19 @@ describe("pickVisibleErrors", () => {
   });
 });
 
+describe("sortByDocumentOrder", () => {
+  it("puts the element that comes first in the page first, whatever order they were given in", () => {
+    const first = document.createElement("input");
+    const second = document.createElement("input");
+    document.body.append(first, second);
+
+    expect(sortByDocumentOrder([second, first])).toEqual([first, second]);
+
+    first.remove();
+    second.remove();
+  });
+});
+
 type SaveBarStub = { show: ReturnType<typeof vi.fn>; hide: ReturnType<typeof vi.fn> };
 
 let saveBar: SaveBarStub;
@@ -44,6 +63,22 @@ let onSave: ReturnType<typeof vi.fn<(values: Values) => Promise<void>>>;
 function Probe(): ReactElement {
   form = useSaveBarForm({ saveBarId: "test-bar", savedValues: SAVED, validate, onSave });
   return <div />;
+}
+
+// Two registered fields that can both be invalid. The name field comes first in the page.
+function FieldsProbe(): ReactElement {
+  form = useSaveBarForm({
+    saveBarId: "test-bar",
+    savedValues: { ...SAVED, name: "" },
+    validate: (values) => ({ ...validate(values), ...(values.tags.length === 0 ? { tags: "Pick one" } : {}) }),
+    onSave,
+  });
+  return (
+    <div>
+      <input data-testid="name" ref={form.registerField("name")} />
+      <input data-testid="tags" ref={form.registerField("tags")} />
+    </div>
+  );
 }
 
 beforeEach(() => {
@@ -122,5 +157,28 @@ describe("useSaveBarForm", () => {
     act(() => form.discard());
 
     expect(form.values).toEqual(SAVED);
+  });
+
+  it("moves focus to the first invalid field in the page when saving fails validation", async () => {
+    document.body.append(container);
+    act(() => root.render(<FieldsProbe />));
+    act(() => form.setValue("tags", []));
+
+    await act(async () => form.save());
+
+    expect(document.activeElement).toBe(container.querySelector('[data-testid="name"]'));
+    container.remove();
+  });
+
+  it("does not move focus when the form is valid and saves", async () => {
+    document.body.append(container);
+    act(() => root.render(<FieldsProbe />));
+    act(() => form.setValue("name", "Europe wholesale"));
+    act(() => form.setValue("tags", ["a"]));
+
+    await act(async () => form.save());
+
+    expect(document.activeElement).toBe(document.body);
+    container.remove();
   });
 });

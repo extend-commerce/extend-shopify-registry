@@ -208,6 +208,33 @@ test.describe("errors under the field", () => {
   });
 });
 
+test.describe("a save that fails validation", () => {
+  test("moves focus to the first invalid field, and its error is the field's accessible description", async ({ page }) => {
+    await page.goto("/gallery/settings-page");
+    const frame = previewFrame(page);
+    const businessName = frame.getByRole("textbox", { name: "Business name" });
+
+    await businessName.fill("");
+    await frame.getByRole("textbox", { name: "Contact email" }).fill("");
+    await frame.getByRole("button", { name: "Save", exact: true }).click();
+
+    await expect(businessName).toBeFocused();
+    await expect(businessName).toHaveAccessibleDescription("Enter a business name");
+  });
+
+  test("skips a valid field and focuses the first one that is invalid", async ({ page }) => {
+    await page.goto("/gallery/settings-page");
+    const frame = previewFrame(page);
+    const email = frame.getByRole("textbox", { name: "Contact email" });
+
+    await email.fill("not-an-email");
+    await frame.getByRole("button", { name: "Save", exact: true }).click();
+
+    await expect(email).toBeFocused();
+    await expect(email).toHaveAccessibleDescription(/Enter an email address, like name@example.com/);
+  });
+});
+
 test.describe("connected accounts and tools", () => {
   test("Connect turns into a Disconnect action and a Connected badge", async ({ page }) => {
     await page.goto("/gallery/settings-page");

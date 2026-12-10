@@ -197,6 +197,33 @@ test.describe("errors under the field", () => {
   });
 });
 
+test.describe("a save that fails validation", () => {
+  test("moves focus to the first invalid field in the page, and its error is the field's accessible description", async ({ page }) => {
+    await page.goto("/gallery/detail-page");
+    const frame = previewFrame(page);
+    const name = frame.getByRole("textbox", { name: "Name" });
+
+    await name.fill("");
+    await changePercentOff(frame, "150");
+    await frame.getByRole("button", { name: "Save", exact: true }).click();
+
+    await expect(name).toBeFocused();
+    await expect(name).toHaveAccessibleDescription(/Enter a price list name/);
+  });
+
+  test("focuses a field lower down when it is the only invalid one", async ({ page }) => {
+    await page.goto("/gallery/detail-page");
+    const frame = previewFrame(page);
+    const percentOff = frame.getByRole("spinbutton", { name: "Percent off standard prices" });
+
+    await changePercentOff(frame, "150");
+    await frame.getByRole("button", { name: "Save", exact: true }).click();
+
+    await expect(percentOff).toBeFocused();
+    await expect(percentOff).toHaveAccessibleDescription(/Enter a percent from 0 to 100/);
+  });
+});
+
 test.describe("the customers section", () => {
   test("removing a customer updates the row and the count", async ({ page }) => {
     await page.goto("/gallery/detail-page");

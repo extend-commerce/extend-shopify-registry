@@ -64,7 +64,13 @@ function SettingsEditor({
       shopify.toast.show("Settings saved");
     },
   });
-  const fieldProps = { values: form.values, errors: form.errors, onChange: form.setValue, onBlur: form.markTouched };
+  const fieldProps = {
+    values: form.values,
+    errors: form.errors,
+    onChange: form.setValue,
+    onBlur: form.markTouched,
+    registerField: form.registerField,
+  };
 
   return (
     <PageShell>

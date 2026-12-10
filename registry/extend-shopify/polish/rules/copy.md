@@ -399,7 +399,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## WRD-06
 
 - Check: review
-- Rule: A failed load says what failed and offers a retry: `Products couldn't be loaded.` with a `Retry` button.
+- Rule: A failed load says what failed and offers a retry: `Products couldn’t be loaded` with a `Retry` button.
 - Reason: Drawn from Shopify's own examples in its App Home documentation. The live admin was not checked.
 - Source: [Migrate IndexFilters](https://shopify.dev/docs/apps/build/app-home/migrate-from-polaris-react/index-filters)
 
@@ -511,7 +511,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## WRD-22
 
 - Check: review
-- Rule: The empty state subheading says what is missing or what to do: `Try changing the filters or the search term.`
+- Rule: The empty state subheading says what is missing or what to do: `Try changing the filters or the search term`
 - Reason: Drawn from Shopify's own examples in its App Home documentation. The live admin was not checked.
 - Source: [Empty state](https://shopify.dev/docs/api/app-home/latest/web-components/feedback-and-status-indicators/empty-state)
 

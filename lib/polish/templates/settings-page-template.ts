@@ -10,7 +10,7 @@ export const SETTINGS_PAGE_TEMPLATE: TemplateEntry = {
     "Built from Shopify's Settings template: a small page, one section per group of settings with a heading and a subheading that says what it controls, a nested section for each connected account and each tool, and a footer help link.",
     "There is no Save button. The App Bridge save bar saves, and nothing saves on its own. Actions outside the form, like Connect and Export, act at once and are not part of the save bar.",
     "The save bar shows while the values differ from the saved ones. The page uses ui-save-bar and shopify.saveBar, not data-save-bar. With data-save-bar the bar hides when Save is clicked, even when the save then fails. Here a failed save keeps the values, keeps the bar and shows a critical banner with Retry.",
-    "Errors show under the field, in red, and only after the merchant leaves the field. Saving with an invalid value shows every error and does not save.",
+    "Errors show under the field, in red, and only after the merchant leaves the field. Saving with an invalid value shows every error, does not save, and moves focus to the first invalid field (give each validated field fieldRef={form.registerField(name)}). The error is the field's accessible description, so a screen reader reads it with the field.",
     "Show a toast when a save finishes, by calling shopify.toast.show in your onSave handler. Reset asks for confirmation in a modal.",
     "A connected account shows its status in the supplemental slot, and merchants can connect and disconnect at any time.",
     "The preferences section links to sub-pages. Its padding is none, with a padded box that holds the rows so they fill the card and keep room for focus rings.",

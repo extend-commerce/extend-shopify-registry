@@ -1,4 +1,4 @@
-import { type FieldErrors } from "@/registry/extend-shopify/hooks/use-save-bar-form";
+import { type FieldErrors, type FieldRegistrar } from "@/registry/extend-shopify/hooks/use-save-bar-form";
 import {
   MoneyField,
   NumberField,
@@ -25,9 +25,10 @@ type FieldSectionProps = {
   errors: FieldErrors<PriceListFields>;
   onChange: <TName extends keyof PriceListFields>(name: TName, value: PriceListFields[TName]) => void;
   onBlur: (name: keyof PriceListFields) => void;
+  registerField: (name: keyof PriceListFields) => FieldRegistrar;
 };
 
-export function DetailsSection({ values, errors, onChange, onBlur }: FieldSectionProps) {
+export function DetailsSection({ values, errors, onChange, onBlur, registerField }: FieldSectionProps) {
   return (
     <s-section heading="Price list details">
       <TextField
@@ -39,6 +40,7 @@ export function DetailsSection({ values, errors, onChange, onBlur }: FieldSectio
         error={errors.name}
         onValueChange={(name) => onChange("name", name)}
         onFieldBlur={() => onBlur("name")}
+        fieldRef={registerField("name")}
       />
       <TextAreaField
         label="Description"
@@ -51,7 +53,7 @@ export function DetailsSection({ values, errors, onChange, onBlur }: FieldSectio
   );
 }
 
-export function PricingSection({ values, errors, onChange, onBlur }: FieldSectionProps) {
+export function PricingSection({ values, errors, onChange, onBlur, registerField }: FieldSectionProps) {
   return (
     <s-section heading="Pricing" subheading="Choose how this price list changes your standard prices">
       <SelectField
@@ -73,6 +75,7 @@ export function PricingSection({ values, errors, onChange, onBlur }: FieldSectio
         error={errors.percentOff}
         onValueChange={(percentOff) => onChange("percentOff", percentOff)}
         onFieldBlur={() => onBlur("percentOff")}
+        fieldRef={registerField("percentOff")}
       />
       <MoneyField
         label="Minimum order amount"
@@ -83,6 +86,7 @@ export function PricingSection({ values, errors, onChange, onBlur }: FieldSectio
         error={errors.minimumOrder}
         onValueChange={(minimumOrder) => onChange("minimumOrder", minimumOrder)}
         onFieldBlur={() => onBlur("minimumOrder")}
+        fieldRef={registerField("minimumOrder")}
       />
       <SwitchField
         label="Hide compare-at prices"

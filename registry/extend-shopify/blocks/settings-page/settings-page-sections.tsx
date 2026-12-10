@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 
-import { type FieldErrors } from "@/registry/extend-shopify/hooks/use-save-bar-form";
+import { type FieldErrors, type FieldRegistrar } from "@/registry/extend-shopify/hooks/use-save-bar-form";
 import { ChoiceListField, SelectField, TextField } from "@/registry/extend-shopify/ui/form-fields";
 
 import {
@@ -16,10 +16,11 @@ type FieldSectionProps = {
   errors: FieldErrors<AppSettings>;
   onChange: <TName extends keyof AppSettings>(name: TName, value: AppSettings[TName]) => void;
   onBlur: (name: keyof AppSettings) => void;
+  registerField: (name: keyof AppSettings) => FieldRegistrar;
 };
 
 // Name each group with heading, and say what it controls with subheading, not a paragraph in the body.
-export function BusinessDetailsSection({ values, errors, onChange, onBlur }: FieldSectionProps) {
+export function BusinessDetailsSection({ values, errors, onChange, onBlur, registerField }: FieldSectionProps) {
   return (
     <s-section
       heading="Business details"
@@ -33,6 +34,7 @@ export function BusinessDetailsSection({ values, errors, onChange, onBlur }: Fie
         error={errors.businessName}
         onValueChange={(businessName) => onChange("businessName", businessName)}
         onFieldBlur={() => onBlur("businessName")}
+        fieldRef={registerField("businessName")}
       />
       <TextField
         label="Contact email"
@@ -43,6 +45,7 @@ export function BusinessDetailsSection({ values, errors, onChange, onBlur }: Fie
         error={errors.contactEmail}
         onValueChange={(contactEmail) => onChange("contactEmail", contactEmail)}
         onFieldBlur={() => onBlur("contactEmail")}
+        fieldRef={registerField("contactEmail")}
       />
       <TextField
         label="Phone"

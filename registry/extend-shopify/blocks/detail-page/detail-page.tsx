@@ -62,7 +62,13 @@ function PriceListEditor({
       shopify.toast.show("Price list saved");
     },
   });
-  const fieldProps = { values: form.values, errors: form.errors, onChange: form.setValue, onBlur: form.markTouched };
+  const fieldProps = {
+    values: form.values,
+    errors: form.errors,
+    onChange: form.setValue,
+    onBlur: form.markTouched,
+    registerField: form.registerField,
+  };
 
   return (
     <PageShell heading={priceList.fields.name} backHref={backHref}>
