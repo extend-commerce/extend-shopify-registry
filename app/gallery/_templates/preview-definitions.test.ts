@@ -1,0 +1,59 @@
+import { describe, expect, it } from "vitest";
+
+import { PREVIEW_DEFINITIONS, parseSelection, parseWidth, toSearchString } from "./preview-definitions";
+
+const listPage = PREVIEW_DEFINITIONS["list-page"];
+
+describe("parseSelection", () => {
+  it("falls back to the first state and the first choice of each option", () => {
+    expect(parseSelection(listPage, {})).toEqual({ state: "data", options: { views: "off" } });
+  });
+
+  it("reads a state and an option from the query", () => {
+    expect(parseSelection(listPage, { state: "no-matches", views: "on" })).toEqual({
+      state: "no-matches",
+      options: { views: "on" },
+    });
+  });
+
+  it("ignores a state that the template does not have", () => {
+    expect(parseSelection(listPage, { state: "exploding" }).state).toBe("data");
+  });
+
+  it("uses the first value when a parameter is repeated", () => {
+    expect(parseSelection(listPage, { state: ["loading", "empty"] }).state).toBe("loading");
+  });
+});
+
+describe("parseWidth", () => {
+  it("defaults to desktop", () => {
+    expect(parseWidth(undefined)).toBe("desktop");
+  });
+
+  it("reads mobile, and ignores a width it does not know", () => {
+    expect(parseWidth("mobile")).toBe("mobile");
+    expect(parseWidth("tablet")).toBe("desktop");
+  });
+});
+
+describe("toSearchString", () => {
+  it("writes the state and each option", () => {
+    expect(toSearchString({ state: "empty", options: { views: "on" } })).toBe("state=empty&views=on");
+  });
+
+  it("adds extra parameters after the selection", () => {
+    expect(toSearchString({ state: "data", options: {} }, { width: "mobile" })).toBe("state=data&width=mobile");
+  });
+});
+
+describe("the list page preview", () => {
+  it("offers the five states the ticket names", () => {
+    expect(listPage.states.map((state) => state.label)).toEqual([
+      "Data",
+      "Loading",
+      "Empty",
+      "No matches",
+      "Worst case",
+    ]);
+  });
+});

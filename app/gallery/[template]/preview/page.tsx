@@ -1,0 +1,30 @@
+import { notFound } from "next/navigation";
+
+import { PolarisReadyGate } from "../../_components/polaris-ready-gate";
+import { PolarisScript } from "../../_lib/polaris-script";
+import { PREVIEW_DEFINITIONS, parseSelection, type SearchParamValues } from "../../_templates/preview-definitions";
+import { TemplatePreview } from "../../_templates/preview-renderers";
+
+// The live preview, on its own page so the gallery can show it in an iframe: Shopify's components
+// answer to the viewport width, so only a real narrow viewport shows the mobile layout.
+export default async function TemplatePreviewPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ template: string }>;
+  searchParams: Promise<SearchParamValues>;
+}) {
+  const { template } = await params;
+  const definition = PREVIEW_DEFINITIONS[template];
+  if (!definition) notFound();
+  const selection = parseSelection(definition, await searchParams);
+
+  return (
+    <div className="min-h-svh bg-(--es-surface-tertiary)">
+      <PolarisScript />
+      <PolarisReadyGate>
+        <TemplatePreview name={template} selection={selection} />
+      </PolarisReadyGate>
+    </div>
+  );
+}

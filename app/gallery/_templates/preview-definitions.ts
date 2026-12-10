@@ -1,0 +1,64 @@
+export type PreviewChoice = { key: string; label: string };
+
+export type PreviewOption = { key: string; label: string; choices: PreviewChoice[] };
+
+export type PreviewDefinition = {
+  states: PreviewChoice[];
+  /** Extra switches beside the states, such as an optional part. The first choice is the default. */
+  options: PreviewOption[];
+};
+
+export type PreviewSelection = { state: string; options: Record<string, string> };
+
+export type SearchParamValues = Record<string, string | string[] | undefined>;
+
+export const PREVIEW_WIDTHS: PreviewChoice[] = [
+  { key: "desktop", label: "Desktop" },
+  { key: "mobile", label: "Mobile" },
+];
+
+// Register a template's states here, and its renderer in preview-renderers.tsx.
+export const PREVIEW_DEFINITIONS: Record<string, PreviewDefinition> = {
+  "list-page": {
+    states: [
+      { key: "data", label: "Data" },
+      { key: "loading", label: "Loading" },
+      { key: "empty", label: "Empty" },
+      { key: "no-matches", label: "No matches" },
+      { key: "worst-case", label: "Worst case" },
+    ],
+    options: [
+      {
+        key: "views",
+        label: "Saved views",
+        choices: [
+          { key: "off", label: "Off" },
+          { key: "on", label: "On" },
+        ],
+      },
+    ],
+  },
+};
+
+function pickChoice(choices: PreviewChoice[], value: string | string[] | undefined): string {
+  const requested = Array.isArray(value) ? value[0] : value;
+  return choices.find((choice) => choice.key === requested)?.key ?? choices[0].key;
+}
+
+export function parseWidth(value: string | string[] | undefined): string {
+  return pickChoice(PREVIEW_WIDTHS, value);
+}
+
+export function parseSelection(definition: PreviewDefinition, params: SearchParamValues): PreviewSelection {
+  return {
+    state: pickChoice(definition.states, params.state),
+    options: Object.fromEntries(
+      definition.options.map((option) => [option.key, pickChoice(option.choices, params[option.key])]),
+    ),
+  };
+}
+
+export function toSearchString(selection: PreviewSelection, extra: Record<string, string> = {}): string {
+  const params = new URLSearchParams({ state: selection.state, ...selection.options, ...extra });
+  return params.toString();
+}

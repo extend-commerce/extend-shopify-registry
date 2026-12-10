@@ -1,6 +1,7 @@
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 
 import { createPolishServer } from "./create-polish-server";
+import { getRequestOrigin } from "./request-origin";
 
 const METHOD_NOT_ALLOWED_BODY = {
   jsonrpc: "2.0",
@@ -22,6 +23,6 @@ export async function handleMcpRequest(request: Request): Promise<Response> {
     sessionIdGenerator: undefined,
     enableJsonResponse: true,
   });
-  await createPolishServer().connect(transport);
+  await createPolishServer({ galleryOrigin: getRequestOrigin(request) }).connect(transport);
   return transport.handleRequest(request);
 }

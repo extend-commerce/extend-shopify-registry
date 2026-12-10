@@ -15,6 +15,7 @@ export default defineConfig({
         test: {
           name: "unit",
           include: [
+            "app/**/*.test.{ts,tsx}",
             "lib/**/*.test.ts",
             "registry/**/*.test.{ts,tsx}",
             "scripts/**/*.test.mjs",

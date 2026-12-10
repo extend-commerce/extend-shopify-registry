@@ -12,7 +12,8 @@
     "registry:build": "shadcn build",
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
-    "test:mcp": "vitest run --project mcp"
+    "test:mcp": "vitest run --project mcp",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",
