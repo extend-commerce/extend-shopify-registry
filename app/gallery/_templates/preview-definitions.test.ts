@@ -57,3 +57,39 @@ describe("the list page preview", () => {
     ]);
   });
 });
+
+describe("the detail page preview", () => {
+  const detailPage = PREVIEW_DEFINITIONS["detail-page"];
+
+  it("offers the loading, error, empty and worst case states, and keeps the list page's nav item", () => {
+    expect(detailPage.states.map((state) => state.key)).toEqual([
+      "data",
+      "loading",
+      "load-error",
+      "no-customers",
+      "save-error",
+      "worst-case",
+    ]);
+    expect(detailPage.currentNavItem).toBeUndefined();
+  });
+
+  it("explains the two states that need the merchant to act", () => {
+    expect(detailPage.stateHints?.["load-error"]).toContain("Retry");
+    expect(detailPage.stateHints?.["save-error"]).toContain("Save");
+  });
+});
+
+describe("the settings page preview", () => {
+  const settingsPage = PREVIEW_DEFINITIONS["settings-page"];
+
+  it("offers the states that apply to a form with no rows, and highlights Settings in the frame", () => {
+    expect(settingsPage.states.map((state) => state.key)).toEqual([
+      "data",
+      "loading",
+      "load-error",
+      "save-error",
+      "worst-case",
+    ]);
+    expect(settingsPage.currentNavItem).toBe("Settings");
+  });
+});

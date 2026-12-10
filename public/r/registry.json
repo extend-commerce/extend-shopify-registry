@@ -245,6 +245,128 @@
           "target": "components/list-page/saved-views-query.ts"
         }
       ]
+    },
+    {
+      "name": "form-fields",
+      "type": "registry:ui",
+      "title": "Form fields",
+      "description": "Controlled wrappers for Shopify's form fields (text field, text area, number field, money field, select, switch, choice list). Each sets its value as a DOM property once the element is defined, listens for Shopify's own events, and shows an error under the field.",
+      "devDependencies": [
+        "@shopify/polaris-types@2.0.0"
+      ],
+      "registryDependencies": [
+        "@extend-shopify/use-wc"
+      ],
+      "files": [
+        {
+          "path": "registry/extend-shopify/ui/form-fields.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "save-bar-form",
+      "type": "registry:hook",
+      "title": "Save bar form",
+      "description": "A form hook and a SaveBar component for the App Bridge save bar: the bar shows while the values differ from the saved ones, errors show under a field once the merchant has left it, and a failed save keeps the values and the bar.",
+      "devDependencies": [
+        "@shopify/app-bridge-types@0.7.5"
+      ],
+      "files": [
+        {
+          "path": "registry/extend-shopify/hooks/use-save-bar-form.ts",
+          "type": "registry:hook"
+        },
+        {
+          "path": "registry/extend-shopify/ui/save-bar.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "docs": "The page must run inside the Shopify admin with App Bridge loaded, which embedded apps already do. If your JSX types don't know <ui-save-bar>, declare it as the one gap: see app-bridge-types.d.ts in this repo."
+    },
+    {
+      "name": "detail-page",
+      "type": "registry:block",
+      "title": "Detail page",
+      "description": "Shopify's Details template as a page: breadcrumb, Duplicate and Delete actions, editable sections in the main column, a customers table with count, search and pagination, and a summary and notes in the sidebar. Saves through the App Bridge save bar. Sample domain is a price list.",
+      "devDependencies": [
+        "@shopify/polaris-types@2.0.0"
+      ],
+      "registryDependencies": [
+        "@extend-shopify/use-wc",
+        "@extend-shopify/form-fields",
+        "@extend-shopify/save-bar-form"
+      ],
+      "files": [
+        {
+          "path": "registry/extend-shopify/blocks/detail-page/detail-page.tsx",
+          "type": "registry:component",
+          "target": "components/detail-page/detail-page.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/detail-page/detail-page-sections.tsx",
+          "type": "registry:component",
+          "target": "components/detail-page/detail-page-sections.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/detail-page/detail-page-states.tsx",
+          "type": "registry:component",
+          "target": "components/detail-page/detail-page-states.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/detail-page/customers-section.tsx",
+          "type": "registry:component",
+          "target": "components/detail-page/customers-section.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/detail-page/customer-query.ts",
+          "type": "registry:component",
+          "target": "components/detail-page/customer-query.ts"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/detail-page/price-list-detail.ts",
+          "type": "registry:component",
+          "target": "components/detail-page/price-list-detail.ts"
+        }
+      ],
+      "docs": "Load https://cdn.shopify.com/shopifycloud/polaris-2.js on the page (inside the Shopify admin it is already there). Replace the price list fields with your resource's, and call your backend in onSave."
+    },
+    {
+      "name": "settings-page",
+      "type": "registry:block",
+      "title": "Settings page",
+      "description": "Shopify's Settings template as a page: grouped sections with a heading and subheading, a connected account, preference links and tools, with a reset confirmation modal. Saves through the App Bridge save bar. Sample domain is a price list app.",
+      "devDependencies": [
+        "@shopify/polaris-types@2.0.0"
+      ],
+      "registryDependencies": [
+        "@extend-shopify/use-wc",
+        "@extend-shopify/form-fields",
+        "@extend-shopify/save-bar-form"
+      ],
+      "files": [
+        {
+          "path": "registry/extend-shopify/blocks/settings-page/settings-page.tsx",
+          "type": "registry:component",
+          "target": "components/settings-page/settings-page.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/settings-page/settings-page-sections.tsx",
+          "type": "registry:component",
+          "target": "components/settings-page/settings-page-sections.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/settings-page/settings-page-states.tsx",
+          "type": "registry:component",
+          "target": "components/settings-page/settings-page-states.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/settings-page/app-settings.ts",
+          "type": "registry:component",
+          "target": "components/settings-page/app-settings.ts"
+        }
+      ],
+      "docs": "Load https://cdn.shopify.com/shopifycloud/polaris-2.js on the page (inside the Shopify admin it is already there). Replace the settings with your app's, and call your backend in onSave."
     }
   ]
 }

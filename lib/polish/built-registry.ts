@@ -4,6 +4,7 @@ import bannedWordsItem from "@/public/r/polish-banned-words.json";
 import checklistsItem from "@/public/r/polish-checklists.json";
 import copyRulesItem from "@/public/r/polish-rules-copy.json";
 import designRulesItem from "@/public/r/polish-rules-design.json";
+import detailPageItem from "@/public/r/detail-page.json";
 import emptyStatesRulesItem from "@/public/r/polish-rules-empty-states.json";
 import errorsRulesItem from "@/public/r/polish-rules-errors.json";
 import formsRulesItem from "@/public/r/polish-rules-forms.json";
@@ -11,6 +12,7 @@ import layoutRulesItem from "@/public/r/polish-rules-layout.json";
 import listPageItem from "@/public/r/list-page.json";
 import listPageSavedViewsItem from "@/public/r/list-page-saved-views.json";
 import onboardingRulesItem from "@/public/r/polish-rules-onboarding.json";
+import settingsPageItem from "@/public/r/settings-page.json";
 import tablesRulesItem from "@/public/r/polish-rules-tables.json";
 
 import { type RuleTopic } from "./rules/schema";
@@ -61,6 +63,8 @@ export type BuiltCodeFile = { target: string; content: string };
 const CODE_ITEMS: Record<string, unknown> = {
   "list-page": listPageItem,
   "list-page-saved-views": listPageSavedViewsItem,
+  "detail-page": detailPageItem,
+  "settings-page": settingsPageItem,
 };
 
 function readCodeItem(codeSource: string): z.infer<typeof builtCodeItemSchema> {

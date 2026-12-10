@@ -6,8 +6,10 @@ import { ListPage } from "@/registry/extend-shopify/blocks/list-page/list-page";
 import { SavedViews } from "@/registry/extend-shopify/blocks/list-page/saved-views";
 import { type SavedView, type SavedViewParameters } from "@/registry/extend-shopify/blocks/list-page/saved-views-query";
 
+import { DetailPagePreview } from "./detail-page-preview";
 import { getListPageScene } from "./list-page-sample-data";
 import { type PreviewSelection } from "./preview-definitions";
+import { SettingsPagePreview } from "./settings-page-preview";
 
 const LEARN_MORE_URL = "https://help.shopify.com";
 
@@ -51,6 +53,8 @@ function ListPagePreview({ selection }: { selection: PreviewSelection }) {
 // Register a template's live preview here, and its states in preview-definitions.ts.
 const PREVIEW_RENDERERS: Record<string, (selection: PreviewSelection) => ReactNode> = {
   "list-page": (selection) => <ListPagePreview selection={selection} />,
+  "detail-page": (selection) => <DetailPagePreview selection={selection} />,
+  "settings-page": (selection) => <SettingsPagePreview selection={selection} />,
 };
 
 export function TemplatePreview({ name, selection }: { name: string; selection: PreviewSelection }) {

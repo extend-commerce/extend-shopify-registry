@@ -72,7 +72,7 @@ export function EmptyNoMatches({ isSearchOnly, onClearAll }: { isSearchOnly: boo
     <s-empty-state heading={isSearchOnly ? "No price lists match that search" : "No price lists match those filters"}>
       <s-icon slot="graphic" type="search" />
       <s-text slot="subheading">
-        {isSearchOnly ? "Try a different search term." : "Try changing the filters or the search term."}
+        {isSearchOnly ? "Try a different search term" : "Try changing the filters or the search term"}
       </s-text>
       <s-button slot="secondary-actions" variant="secondary" onClick={onClearAll}>
         {isSearchOnly ? "Clear search" : "Clear all filters"}

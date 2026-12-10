@@ -61,7 +61,11 @@ export function TemplateWorkbench({
           title={`${title} preview`}
           src={`/gallery/${name}/preview?${toSearchString(selection)}`}
           isMobile={width === "mobile"}
+          currentNavItem={definition.currentNavItem}
         />
+        {definition.stateHints?.[selection.state] && (
+          <p className="text-(color:--es-text-secondary)">{definition.stateHints[selection.state]}</p>
+        )}
       </section>
 
       <section aria-label="Code" className="flex flex-col gap-3 rounded-(--es-popover-radius) bg-(--es-surface) p-4 ring-1 ring-(color:--es-border)">
