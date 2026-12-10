@@ -8,6 +8,8 @@ import emptyStatesRulesItem from "@/public/r/polish-rules-empty-states.json";
 import errorsRulesItem from "@/public/r/polish-rules-errors.json";
 import formsRulesItem from "@/public/r/polish-rules-forms.json";
 import layoutRulesItem from "@/public/r/polish-rules-layout.json";
+import listPageItem from "@/public/r/list-page.json";
+import listPageSavedViewsItem from "@/public/r/list-page-saved-views.json";
 import onboardingRulesItem from "@/public/r/polish-rules-onboarding.json";
 import tablesRulesItem from "@/public/r/polish-rules-tables.json";
 
@@ -45,4 +47,32 @@ export function readBuiltChecklistsMarkdown(): string {
 
 export function readBuiltBannedWordsJson(): string {
   return readContent(bannedWordsItem);
+}
+
+const builtCodeItemSchema = z.object({
+  name: z.string(),
+  registryDependencies: z.array(z.string()).optional(),
+  files: z.array(z.object({ target: z.string(), content: z.string() })).min(1),
+});
+
+export type BuiltCodeFile = { target: string; content: string };
+
+// Keyed by registry item name. A template's `codeSource` and its optional parts' names are keys here.
+const CODE_ITEMS: Record<string, unknown> = {
+  "list-page": listPageItem,
+  "list-page-saved-views": listPageSavedViewsItem,
+};
+
+function readCodeItem(codeSource: string): z.infer<typeof builtCodeItemSchema> {
+  const item = CODE_ITEMS[codeSource];
+  if (item === undefined) throw new Error(`No built registry item named "${codeSource}"`);
+  return builtCodeItemSchema.parse(item);
+}
+
+export function readBuiltCodeFiles(codeSource: string): BuiltCodeFile[] {
+  return readCodeItem(codeSource).files;
+}
+
+export function readBuiltRegistryDependencies(codeSource: string): string[] {
+  return readCodeItem(codeSource).registryDependencies ?? [];
 }

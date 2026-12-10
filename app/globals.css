@@ -1,6 +1,15 @@
 @import "tailwindcss";
 @import "../registry/extend-shopify/ui/extend-shopify-tokens.css";
 
+/* Hover styles only where a mouse can hover, as the design rules ask (DES-09). */
+@custom-variant fine-hover {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      @slot;
+    }
+  }
+}
+
 body {
   font-family: var(--es-font-family);
   font-size: var(--es-font-size);

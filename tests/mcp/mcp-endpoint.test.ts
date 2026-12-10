@@ -30,10 +30,17 @@ afterAll(async () => {
 });
 
 describe("the Polish MCP endpoint, called the way an agent calls it", () => {
-  it("offers start_here, get_rules, check_copy and check_design", async () => {
+  it("offers all six Polish tools", async () => {
     const { tools } = await client.listTools();
 
-    expect(tools.map((tool) => tool.name)).toEqual(expect.arrayContaining(["check_copy", "check_design", "get_rules", "start_here"]));
+    expect(tools.map((tool) => tool.name).sort()).toEqual([
+      "check_copy",
+      "check_design",
+      "get_rules",
+      "get_template",
+      "list_templates",
+      "start_here",
+    ]);
   });
 
   it("start_here returns the workflow, the component order and the MCP split", async () => {
@@ -125,6 +132,51 @@ describe("the Polish MCP endpoint, called the way an agent calls it", () => {
 
     expect(isError).toBe(true);
     expect(text).toContain("role");
+  });
+
+  it("list_templates lists the list page with its gallery link on the server's own origin", async () => {
+    const { text, isError } = await callTool("list_templates");
+
+    expect(isError).toBe(false);
+    expect(text).toContain("## list-page");
+    expect(text).toContain(`- Gallery: ${new URL(inject("mcpUrl")).origin}/gallery/list-page`);
+  });
+
+  it("list_templates accepts the admin app page surface", async () => {
+    const { text, isError } = await callTool("list_templates", { surface: "admin app page" });
+
+    expect(isError).toBe(false);
+    expect(text).toContain("## list-page");
+  });
+
+  it("get_template returns the list page code, the components it needs and its rule IDs", async () => {
+    const { text, isError } = await callTool("get_template", { name: "list-page" });
+
+    expect(isError).toBe(false);
+    expect(text).toContain("export function ListPage(");
+    expect(text).toContain('from "@/hooks/use-wc"');
+    expect(text).toContain("- @extend-shopify/use-wc");
+    expect(text).toMatch(/## Rules it follows\n\n.*TAB-08/);
+    expect(text).toContain("## Sample copy");
+  });
+
+  it("get_template returns exactly the code `shadcn add` installs", async () => {
+    const { text } = await callTool("get_template", { name: "list-page" });
+    const builtItem: { files: { target: string; content: string }[] } = await (
+      await fetch(new URL("/r/list-page.json", inject("mcpUrl")))
+    ).json();
+
+    for (const file of builtItem.files) {
+      const installedContent = file.content.replaceAll("@/registry/extend-shopify/hooks/", "@/hooks/");
+      expect(text).toContain(installedContent.trimEnd());
+    }
+  });
+
+  it("get_template refuses a template it does not have and names the ones it has", async () => {
+    const { isError, text } = await callTool("get_template", { name: "checkout" });
+
+    expect(isError).toBe(true);
+    expect(text).toContain("list-page");
   });
 
   it("answers a GET with 405, because the server is stateless", async () => {

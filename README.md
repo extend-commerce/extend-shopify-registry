@@ -47,6 +47,8 @@ the admin, load the same stylesheet Shopify uses:
 | Item | Description |
 | --- | --- |
 | `combobox` | Composable combobox following the Base UI anatomy: search field with magnifier prefix, pinned action row, two-line options, disabled rows with suffix text, empty state, async filtering. Single-select. |
+| `list-page` | Shopify's resource index as a page template (price lists as the sample domain): table with search, filters, sort, chips, bulk actions, pagination, and the loading, empty and no-matches states. Needs `use-wc`. |
+| `list-page-saved-views` | Optional saved views for the list page, built the way Shopify's IndexFilters migration guide documents. |
 | `customer-picker` | Assembled block reproducing the admin customer picker (create-action row, customers with emails, disabled reasons). |
 | `use-wc` | Hooks for driving Shopify's `s-*` web components from React: `useWcProperty` sets `value`, `checked` and `values` as DOM properties once the element is defined, and `useWcEvent` listens for Shopify's own lowercase events such as `nextpage`. Install with `npx shadcn@latest add @extend-shopify/use-wc`. |
 
@@ -82,6 +84,8 @@ claude mcp add --transport http polish http://localhost:3000/mcp
 | Tool | What it returns |
 | --- | --- |
 | `start_here` | The workflow, the component order and which MCP does what. Call it first. |
+| `list_templates` | The page templates, each with when to use it and its gallery link. |
+| `get_template` | A template's code (the same files `shadcn add` installs), notes, sample copy, the registry components it needs, the IDs of the rules it follows and its kept exceptions. |
 | `get_rules` | Rules as markdown for a topic (`copy`, `design`, `layout`, `tables`, `forms`, `errors`, `empty states`, `onboarding`), or `checklists` for the 12 copy and 10 design questions. |
 | `check_copy` | Your UI strings, each with an optional role, in. Per string, every copy rule it breaks out, with the rule ID, a message and a fix hint. It also flags banned words and synonyms from an app word list. No AI model. |
 
@@ -92,6 +96,26 @@ installs the same markdown the MCP serves. Rule files live in
 `banned-words.json` in the same folder. Change a rule with a pull request,
 then run `pnpm registry:build` (`pnpm dev` and `pnpm build` do it for you).
 
+## Polish gallery
+
+The gallery is at `/gallery` on the same app. Each template has a page with a
+live preview in a plain frame, a desktop and mobile width switch, a state
+switch (data, loading, empty, no matches, worst case), the code with a copy
+button, a "Copy prompt for your agent" button, notes and the rules it follows.
+The preview is an iframe on `/gallery/<template>/preview`, because Shopify's
+components answer to the viewport width. It loads `polaris-2.js`.
+
+Templates are `registry:block` items. The list page is `list-page`, with
+`list-page-saved-views` as an optional second block for apps that can store
+views on a backend.
+
+To add a template:
+
+1. Add its block to `registry.json` and its code under `registry/extend-shopify/blocks/<name>/`.
+2. Write its entry in `lib/polish/templates/` and add it to `registered-templates.ts`.
+3. Import its built JSON in `lib/polish/built-registry.ts`.
+4. Add its states to `app/gallery/_templates/preview-definitions.ts` and its renderer to `preview-renderers.tsx`.
+
 ## Development
 
 ```bash
@@ -99,11 +123,16 @@ pnpm install
 pnpm dev              # docs site + demos + Polish MCP on localhost:3000
 pnpm registry:build   # rebuild public/r/*.json from registry.json
 pnpm test             # unit tests, plus MCP client tests against a dev server
+pnpm test:e2e         # Playwright tests of the gallery (needs network for polaris-2.js)
 ```
 
 Tests use [Vitest](https://vitest.dev). The `mcp` project starts its own dev
 server on a free port. Set `POLISH_MCP_URL` to test a server that is already
 running.
+
+The gallery tests use [Playwright](https://playwright.dev) and start a dev
+server on port 4318 (set `POLISH_E2E_PORT` to change it). Install the browser
+once with `pnpm exec playwright install chromium`.
 
 Not affiliated with Shopify. "Polaris" and the admin design belong to
 Shopify; this project only helps your app match them.

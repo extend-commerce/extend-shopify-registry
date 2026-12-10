@@ -179,6 +179,72 @@
           "type": "registry:hook"
         }
       ]
+    },
+    {
+      "name": "list-page",
+      "type": "registry:block",
+      "title": "List page",
+      "description": "Shopify's resource index as a page: s-page with one primary and two secondary actions, a table with search, status and currency filters, sort, filter chips, row selection with bulk actions, pagination, and the loading, empty and no-matches states. Sample domain is price lists.",
+      "devDependencies": [
+        "@shopify/polaris-types@2.0.0"
+      ],
+      "registryDependencies": [
+        "@extend-shopify/use-wc"
+      ],
+      "files": [
+        {
+          "path": "registry/extend-shopify/blocks/list-page/list-page.tsx",
+          "type": "registry:component",
+          "target": "components/list-page/list-page.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/list-page/list-page-cells.tsx",
+          "type": "registry:component",
+          "target": "components/list-page/list-page-cells.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/list-page/list-page-controls.tsx",
+          "type": "registry:component",
+          "target": "components/list-page/list-page-controls.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/list-page/price-list.ts",
+          "type": "registry:component",
+          "target": "components/list-page/price-list.ts"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/list-page/price-list-query.ts",
+          "type": "registry:component",
+          "target": "components/list-page/price-list-query.ts"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/list-page/use-price-list-query.ts",
+          "type": "registry:component",
+          "target": "components/list-page/use-price-list-query.ts"
+        }
+      ],
+      "docs": "Load https://cdn.shopify.com/shopifycloud/polaris-2.js on the page (inside the Shopify admin it is already there). Replace the price list fields with your resource's."
+    },
+    {
+      "name": "list-page-saved-views",
+      "type": "registry:block",
+      "title": "List page saved views",
+      "description": "Optional saved views for the list page, built the way Shopify's IndexFilters migration guide documents: a saved-view select, a Custom state once a filter changes, and a Save as view popover. Persist views through your backend.",
+      "registryDependencies": [
+        "@extend-shopify/list-page"
+      ],
+      "files": [
+        {
+          "path": "registry/extend-shopify/blocks/list-page/saved-views.tsx",
+          "type": "registry:component",
+          "target": "components/list-page/saved-views.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/list-page/saved-views-query.ts",
+          "type": "registry:component",
+          "target": "components/list-page/saved-views-query.ts"
+        }
+      ]
     }
   ]
 }
