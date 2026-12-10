@@ -1,6 +1,6 @@
 # How Shopify words loading, search, filters, empty results and pagination
 
-Researched 2026-12-10 for ticket #13, from Shopify's App Home and app design docs only. No store or admin was opened. These are copy rule candidates, not approved rules. Source tags are listed at the bottom.
+Researched 2026-12-10 for ticket #13, from Shopify's docs only. No admin was opened. These are candidates, not approved rules.
 
 ## Loading
 
@@ -8,7 +8,6 @@ Researched 2026-12-10 for ticket #13, from Shopify's App Home and app design doc
 - Pair a section spinner with visible text. `Loading products`. [Spinner]
 - Inline saves use a present participle. `Saving`. [Spinner]
 - A loading button names the work. `Saving product`, `Updating 247 variants`. [Button]
-- Show a spinner only for waits over 500 ms. [Spinner]
 - A failed load says what failed and offers a retry. `Products couldn't be loaded.` plus `Retry`. [Index filters]
 - Success toasts are past tense, with a count for many. `2 puzzles deleted`, `Customer archived`, `View saved`. [Index table, Resource list, Index filters]
 - Error toasts say what couldn't happen. `Products couldn't be archived`. [Index table migration]
@@ -19,7 +18,6 @@ Researched 2026-12-10 for ticket #13, from Shopify's App Home and app design doc
 - A placeholder repeats the scope. `Searching all puzzles`. Other docs use `Search products`, `Search items`, `Filter customers`. [Index table, Search field, Resource list]
 - The docs disagree on verb form. Pick one, such as `Search {plural noun}`.
 - No trailing ellipsis in placeholders. `Search files`, not `Start typing to search for files…`. [Grammar]
-- A lone search field can be labeled `Search`. [Filters]
 - The search field example error is `No results found`. The empty state doc prefers a full empty state. [Search field, Empty state]
 
 ## Filters
@@ -31,10 +29,8 @@ Researched 2026-12-10 for ticket #13, from Shopify's App Home and app design doc
 - The no-filter option starts with "Any". `Any status`. [Index filters]
 - Sort labels are `Sort by`, `Order by`. Options: `Recently updated`, `Title, A–Z`. An icon-only sort button is labeled `Sort`. [Index filters, Index table]
 - Saved views: `Save as view`, `View name`, `Save view`, `All products`, `Custom`. Error: `Enter a view name`. [Index filters]
-- Menu options are short nouns, not `Filter product type`. [Grammar]
 - Show a result count. `Showing 2 customers`, `12 products`. [Resource list, Index filters]
 - Selection counts: `2 of 3 selected`, `3 selected on this page`. [Index table, Index table migration]
-- Row checkboxes name the row. `Select Mountain View`, `Select all puzzles`. [Index table]
 
 ## Empty results
 
