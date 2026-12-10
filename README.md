@@ -7,6 +7,19 @@ current admin design (the `<s-*>` web components era), and distributed as a
 
 **Docs & live demo:** https://extend-shopify-registry.vercel.app
 
+## Polish
+
+Polish helps coding agents build Shopify admin pages that look and read like
+the admin. Agents are fast, but they have no taste: they invent layouts Shopify
+already solved and write marketing copy where the admin speaks plainly. Polish
+gives them Shopify's design and copy rules, plus ours, and checks that tell an
+agent exactly which rule its work breaks. An agent reaches Polish through an MCP
+server that runs from this repo.
+
+To use it in an app repo, follow the [setup guide](docs/polish-setup.md). The
+[glossary](GLOSSARY.md) defines the terms. The tools are listed under
+[Polish MCP](#polish-mcp) below.
+
 ## Installation
 
 Requires a React project with [shadcn initialized](https://ui.shadcn.com/docs/installation)
@@ -83,6 +96,7 @@ claude mcp add --transport http polish http://localhost:3000/mcp
 | --- | --- |
 | `start_here` | The workflow, the component order and which MCP does what. Call it first. |
 | `get_rules` | Rules as markdown for a topic (`copy`, `design`, `layout`, `tables`, `forms`, `errors`, `empty states`, `onboarding`), or `checklists` for the 12 copy and 10 design questions. |
+| `check_design` | Your JSX, TSX or CSS text in. Every design rule it breaks out, with the rule ID, line, column, message and fix hint. No AI model. |
 | `check_copy` | Your UI strings, each with an optional role, in. Per string, every copy rule it breaks out, with the rule ID, a message and a fix hint. It also flags banned words and synonyms from an app word list. No AI model. |
 
 The rules are `registry:file` items, so `npx shadcn add @extend-shopify/polish-rules-copy`
