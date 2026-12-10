@@ -1,6 +1,7 @@
 import { type BannedWord } from "../rules/banned-words";
 import { type AppWordList } from "./app-word-list";
 import { MASK, type ScrubbedText } from "./scrub-text";
+import { findCandidateEntries, getSynonymIndex, buildSynonymPattern, type SynonymEntry, type SynonymIndex } from "./synonym-index";
 import { matchCapitalisation } from "./text-parts";
 import { type RuleViolation } from "./types";
 
@@ -62,24 +63,35 @@ export function findBannedWords(text: ScrubbedText, bannedWords: BannedWord[]): 
   );
 }
 
-function buildSynonymPattern(synonym: string): RegExp {
-  const words = escapeForRegExp(synonym.trim()).replace(/\s+/g, "\\s+");
-  return new RegExp(`(?<![A-Za-z])${words}(?:s|es)?(?![A-Za-z])`, "gi");
+function getPreferredPattern(index: SynonymIndex, termIndex: number, preferred: string): RegExp {
+  const existing = index.preferredPatterns.get(termIndex);
+  if (existing) return existing;
+  const pattern = buildSynonymPattern(preferred);
+  index.preferredPatterns.set(termIndex, pattern);
+  return pattern;
+}
+
+function getSynonymPattern(entry: SynonymEntry): RegExp {
+  entry.pattern ??= buildSynonymPattern(entry.synonym);
+  return entry.pattern;
 }
 
 export function findAppWordSynonyms(text: ScrubbedText, appWordList: AppWordList | undefined): RuleViolation[] {
   if (!appWordList) return [];
+  const index = getSynonymIndex(appWordList);
   const violations: RuleViolation[] = [];
-  for (const { preferred, synonyms } of appWordList.terms) {
-    const withoutPreferredTerm = text.withoutNames.replace(buildSynonymPattern(preferred), MASK);
-    for (const synonym of synonyms) {
-      if (synonym.toLowerCase() === preferred.toLowerCase()) continue;
-      for (const match of withoutPreferredTerm.matchAll(buildSynonymPattern(synonym))) {
-        violations.push({
-          message: `"${match[0]}" is a synonym. The app word list prefers "${preferred}".`,
-          fixHint: `Write "${matchCapitalisation(match[0], preferred)}". Use one term per concept across the app.`,
-        });
-      }
+  const maskedByTerm = new Map<number, string>();
+  for (const entry of findCandidateEntries(index, text.withoutNames)) {
+    const { preferred } = appWordList.terms[entry.termIndex];
+    const withoutPreferredTerm =
+      maskedByTerm.get(entry.termIndex) ??
+      text.withoutNames.replace(getPreferredPattern(index, entry.termIndex, preferred), MASK);
+    maskedByTerm.set(entry.termIndex, withoutPreferredTerm);
+    for (const match of withoutPreferredTerm.matchAll(getSynonymPattern(entry))) {
+      violations.push({
+        message: `"${match[0]}" is a synonym. The app word list prefers "${preferred}".`,
+        fixHint: `Write "${matchCapitalisation(match[0], preferred)}". Use one term per concept across the app.`,
+      });
     }
   }
   return violations;
