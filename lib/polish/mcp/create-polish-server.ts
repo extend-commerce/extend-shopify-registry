@@ -1,6 +1,8 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 
+import { checkDesign, DESIGN_LANGUAGES } from "../check-design/check-design";
+import { renderDesignFlags } from "../check-design/render-design-flags";
 import { GET_RULES_TOPICS, getRules } from "../get-rules";
 import { renderStartHere } from "../start-here";
 
@@ -30,6 +32,20 @@ export function createPolishServer(): McpServer {
       inputSchema: { topic: z.enum(GET_RULES_TOPICS) },
     },
     ({ topic }) => textResult(getRules(topic)),
+  );
+
+  server.registerTool(
+    "check_design",
+    {
+      title: "Check design",
+      description:
+        "Check JSX, TSX or CSS text against the design lint rules. Returns each flag with rule ID, line, column, message and fix hint. Fix every flag, or justify it in the PR. Flags transition all, ease-in, scale(0) entrances, backdrop-filter, raw colours, ungated hover, page-load animation and durations outside 100 to 250 ms. Reads CSS, Tailwind v4 classes, style objects and CSS-in-JS text. Does not follow imports, variables or motion libraries.",
+      inputSchema: {
+        code: z.string().min(1).max(500_000),
+        language: z.enum(DESIGN_LANGUAGES).optional(),
+      },
+    },
+    ({ code, language }) => textResult(renderDesignFlags(checkDesign({ code, language }))),
   );
 
   return server;
