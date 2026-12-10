@@ -6,6 +6,7 @@ import { ListPage } from "@/registry/extend-shopify/blocks/list-page/list-page";
 import { createDefaultQuery, type ListQuery } from "@/registry/extend-shopify/blocks/list-page/list-page-query";
 import { PRICE_LIST_BULK_ACTIONS, PRICE_LIST_CONFIG } from "@/registry/extend-shopify/blocks/list-page/price-list";
 import { SavedViews } from "@/registry/extend-shopify/blocks/list-page/saved-views";
+import { readCellValue, type TableRow } from "@/registry/extend-shopify/blocks/list-page/table-columns";
 import { type SavedView, type SavedViewParameters } from "@/registry/extend-shopify/blocks/list-page/saved-views-query";
 
 import { DetailPagePreview } from "./detail-page-preview";
@@ -19,6 +20,11 @@ import { type PreviewSelection } from "./preview-definitions";
 import { SettingsPagePreview } from "./settings-page-preview";
 
 const LEARN_MORE_URL = "https://help.shopify.com";
+
+// A real app points this at the row's detail page. A hash keeps the preview frame where it is.
+function getPreviewRowHref(row: TableRow): string {
+  return `#${String(readCellValue(row, "id") ?? "row")}`;
+}
 
 const DEMO_VIEWS: SavedView[] = [
   {
@@ -50,6 +56,7 @@ function ListPagePreview({ selection }: { selection: PreviewSelection }) {
       initialQuery={scene.initialQuery}
       learnMoreHref={LEARN_MORE_URL}
       bulkActions={PRICE_LIST_BULK_ACTIONS}
+      getRowHref={getPreviewRowHref}
       renderViewControls={
         selection.options.views === "on"
           ? (controls) => <SavedViews {...controls} views={views} onCreateView={createView} />
@@ -84,6 +91,7 @@ function PastedListPagePreview({ selection }: { selection: PreviewSelection }) {
       isLoading={scene.isLoading}
       initialQuery={scene.initialQuery}
       bulkActions={PASTED_BULK_ACTIONS}
+      getRowHref={getPreviewRowHref}
     />
   );
 }
