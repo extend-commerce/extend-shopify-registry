@@ -44,6 +44,11 @@ describe("dates", () => {
 
   it("does not read impossible or numeric-only dates as dates", () => {
     expect(formatOf(["2024-13-45"])).toBe("text");
+    expect(formatOf(["2024-02-31"])).toBe("text");
+    expect(formatOf(["2023-02-29"])).toBe("text");
+    expect(formatOf(["2024-04-31T10:00:00Z"])).toBe("text");
+    expect(formatOf(["2024-12-11T25:00:00Z"])).toBe("text");
+    expect(formatOf(["2024-02-29"])).toBe("date");
     expect(formatOf(["12/11/2024"])).toBe("text");
   });
 
@@ -62,6 +67,25 @@ describe("numbers", () => {
   it("keeps numbers as text when the key is an identifier, so no comma is added", () => {
     expect(columnFor([{ order_id: 1234567 }], "order_id").format).toBe("text");
     expect(columnFor([{ sku: 1234567 }], "sku").format).toBe("text");
+  });
+
+  it.each([
+    ["orderNumber", 1001],
+    ["order_no", 1001],
+    ["year", 2024],
+    ["zipCode", 90210],
+    ["postal_code", 12345],
+    ["trackingNumber", 1234567],
+    ["barcode", 1234567890],
+    ["phoneNumber", 5551234567],
+  ])("keeps %s as text, so %d gets no thousands separator", (key, value) => {
+    expect(columnFor([{ [key]: value }, { [key]: value + 1 }], key).format).toBe("text");
+  });
+
+  it("still reads a quantity or a price as a number", () => {
+    expect(columnFor([{ quantity: 1500 }], "quantity").format).toBe("number");
+    expect(columnFor([{ yearlyTotal: 2024.5 }], "yearlyTotal").format).toBe("number");
+    expect(columnFor([{ year: 2024.5 }], "year").format).toBe("number");
   });
 
   it("does not read numbers mixed with text as numbers", () => {
@@ -204,6 +228,20 @@ describe("status", () => {
     const column = columnFor([{ status: "__proto__" }], "status");
 
     expect(Object.keys(column.statusTones ?? {})).toEqual(["__proto__"]);
+  });
+});
+
+describe("fields named like Object.prototype members", () => {
+  it("keeps fields called constructor and toString as columns", () => {
+    const columns = inferColumns([{ constructor: "Acme", toString: "x", nested: { constructor: "y" } }]);
+
+    expect(columns.map((column) => column.key)).toEqual(["constructor", "toString", "nested.constructor"]);
+  });
+
+  it("does not read a missing constructor field as a value from the prototype", () => {
+    const columns = inferColumns([{ constructor: "Acme" }, { name: "B" }]);
+
+    expect(columns.find((column) => column.key === "constructor")?.format).toBe("text");
   });
 });
 

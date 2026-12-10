@@ -1,7 +1,7 @@
 import { isEmptyValue, getAlignment, type Alignment, type TableColumn, type TableRow } from "@/registry/extend-shopify/blocks/list-page/table-columns";
 import { toSentenceCase } from "@/registry/extend-shopify/blocks/list-page/format-cell-value";
 
-import { flattenRow } from "./flatten-row";
+import { flattenRow, readFlatValue } from "./flatten-row";
 import { inferColumnFormat } from "./infer-column-format";
 import { findCurrencyKey, isMoneyAmountField } from "./money-detection";
 import { getStatusTones } from "./status-detection";
@@ -39,7 +39,7 @@ export function buildColumn(
 export function inferColumns(rows: readonly TableRow[]): InferredColumn[] {
   const flatRows = rows.map(flattenRow);
   const nonEmptyValuesByKey = new Map(
-    collectKeys(flatRows).map((key) => [key, flatRows.map((row) => row[key]).filter((value) => !isEmptyValue(value))]),
+    collectKeys(flatRows).map((key) => [key, flatRows.map((row) => readFlatValue(row, key)).filter((value) => !isEmptyValue(value))]),
   );
 
   const columns = [...nonEmptyValuesByKey].map(([key, values]) => {

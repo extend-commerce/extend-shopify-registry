@@ -13,12 +13,20 @@ export const NOT_SET = "Not set";
 
 const ACRONYMS: Record<string, string> = { id: "ID", sku: "SKU", url: "URL" };
 
-const dateFormatter = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-  timeZone: "UTC",
-});
+const DATE_PATTERN =
+  /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
+const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+const dateFormatters = new Map<string, Intl.DateTimeFormat>();
+
+function getDateFormatter(timeZone: string | undefined): Intl.DateTimeFormat {
+  const cacheKey = timeZone ?? "";
+  const cached = dateFormatters.get(cacheKey);
+  if (cached) return cached;
+  const formatter = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone });
+  dateFormatters.set(cacheKey, formatter);
+  return formatter;
+}
 
 const numberFormatter = new Intl.NumberFormat("en-US");
 const plainAmountFormatter = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -52,10 +60,26 @@ export function toSentenceCase(text: string): string {
     .join(" ");
 }
 
-export function formatDate(value: unknown): string {
+/** An ISO 8601 date or date-time that is a real day, like 2024-12-11 or 2024-12-11T10:30:00Z. 2024-02-31 is not. */
+export function isIsoDate(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  const parts = DATE_PATTERN.exec(value);
+  if (!parts || Number.isNaN(Date.parse(value))) return false;
+  const [year, month, day, hour, minute, second] = parts.slice(1).map((part) => (part === undefined ? 0 : Number(part)));
+  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  return month >= 1 && month <= 12 && day >= 1 && day <= daysInMonth && hour <= 23 && minute <= 59 && second <= 59;
+}
+
+/**
+ * A date without a time is a calendar day, so it shows as that day everywhere.
+ * A date-time is an instant, so it shows on the day it falls in the viewer's time zone.
+ * `timeZone` is for tests and for apps that show a store's time zone. Leave it out to use the viewer's.
+ */
+export function formatDate(value: unknown, timeZone?: string): string {
   if (typeof value !== "string") return formatText(value);
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : dateFormatter.format(date);
+  if (!isIsoDate(value)) return value;
+  const isDateOnly = DATE_ONLY_PATTERN.test(value);
+  return getDateFormatter(isDateOnly ? "UTC" : timeZone).format(new Date(value));
 }
 
 function toAmount(value: unknown): number | undefined {

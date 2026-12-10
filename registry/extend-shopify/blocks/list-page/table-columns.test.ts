@@ -37,6 +37,13 @@ describe("readCellValue", () => {
     expect(readCellValue({ a: { b: { c: 1 } } }, "a.b.c")).toBe(1);
   });
 
+  it("reads a field named like an Object.prototype member, and not one the row lacks", () => {
+    expect(readCellValue({ constructor: "Acme" }, "constructor")).toBe("Acme");
+    expect(readCellValue({ name: "A" }, "constructor")).toBeUndefined();
+    expect(readCellValue({ customer: { toString: "x" } }, "customer.toString")).toBe("x");
+    expect(readCellValue({ customer: { name: "A" } }, "customer.constructor")).toBeUndefined();
+  });
+
   it("returns undefined when the path breaks", () => {
     expect(readCellValue({ a: 1 }, "a.b")).toBeUndefined();
     expect(readCellValue({}, "a.b")).toBeUndefined();

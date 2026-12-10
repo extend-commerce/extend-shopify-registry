@@ -61,10 +61,10 @@ export function isEmptyValue(value: unknown): boolean {
 
 /** Reads a field by its key. A key that is a field of the row itself wins, then the key is read as a path. */
 export function readCellValue(row: TableRow, key: string): unknown {
-  if (key in row) return row[key];
+  if (Object.hasOwn(row, key)) return row[key];
   let current: unknown = row;
   for (const segment of key.split(".")) {
-    if (!isPlainObject(current)) return undefined;
+    if (!isPlainObject(current) || !Object.hasOwn(current, segment)) return undefined;
     current = current[segment];
   }
   return current;
