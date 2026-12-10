@@ -1,0 +1,14 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "use-wc",
+  "type": "registry:hook",
+  "title": "Web component hooks",
+  "description": "React hooks for Shopify's s-* web components: set value, checked and values as DOM properties once the element is defined, and listen for Shopify's own lowercase events such as nextpage.",
+  "files": [
+    {
+      "path": "registry/extend-shopify/hooks/use-wc.ts",
+      "content": "import { useEffect, useRef, type RefObject } from \"react\";\n\n// React 19 maps `onFoo` props on custom elements to a \"Foo\" event, but the s-*\n// elements fire lowercase names (\"nextpage\", \"change\"), so listen directly.\nexport function useWcEvent<TElement extends HTMLElement>(\n  ref: RefObject<TElement | null>,\n  eventName: string,\n  handler: (event: Event) => void,\n): void {\n  const handlerRef = useRef(handler);\n  useEffect(() => {\n    handlerRef.current = handler;\n  });\n\n  useEffect(() => {\n    const element = ref.current;\n    if (!element) return;\n    const listener = (event: Event) => handlerRef.current(event);\n    element.addEventListener(eventName, listener);\n    return () => element.removeEventListener(eventName, listener);\n  }, [ref, eventName]);\n}\n\n// Polaris elements break when React hands them `value`, `checked` or `values`\n// before they upgrade (the script loads after hydration), so set those\n// properties once the element is defined.\nexport function useWcProperty<TElement extends HTMLElement>(\n  ref: RefObject<TElement | null>,\n  tagName: string,\n  propertyName: string,\n  value: unknown,\n): void {\n  useEffect(() => {\n    let isCancelled = false;\n    customElements.whenDefined(tagName).then(() => {\n      if (!isCancelled && ref.current) Reflect.set(ref.current, propertyName, value);\n    });\n    return () => {\n      isCancelled = true;\n    };\n  }, [ref, tagName, propertyName, value]);\n}\n",
+      "type": "registry:hook"
+    }
+  ]
+}

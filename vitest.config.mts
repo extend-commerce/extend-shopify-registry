@@ -6,11 +6,20 @@ const rootDirectory = fileURLToPath(new URL(".", import.meta.url));
 
 export default defineConfig({
   resolve: { alias: { "@": rootDirectory } },
+  // tsconfig keeps `jsx: preserve` for Next, so tell the test transform to compile it.
+  oxc: { jsx: { runtime: "automatic" } },
   test: {
     projects: [
       {
         extends: true,
-        test: { name: "unit", include: ["lib/**/*.test.ts"] },
+        test: {
+          name: "unit",
+          include: [
+            "lib/**/*.test.ts",
+            "registry/**/*.test.{ts,tsx}",
+            "scripts/**/*.test.mjs",
+          ],
+        },
       },
       {
         extends: true,

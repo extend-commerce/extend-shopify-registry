@@ -44,7 +44,9 @@
     "pngjs": "^7.0.0",
     "tailwindcss": "^4.1.11",
     "typescript": "^5.9.2",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "@shopify/polaris-types": "2.0.0",
+    "jsdom": "^31.1.0"
   },
   "pnpm": {
     "overrides": {

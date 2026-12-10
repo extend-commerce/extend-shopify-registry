@@ -8,7 +8,10 @@
       "type": "registry:component",
       "title": "Combobox",
       "description": "Polaris-styled combobox built on Base UI: search field with magnifier prefix, action row, two-line options, disabled rows with suffix text, loading/empty states, async filtering.",
-      "dependencies": ["@base-ui/react", "@shopify/polaris-icons"],
+      "dependencies": [
+        "@base-ui/react",
+        "@shopify/polaris-icons"
+      ],
       "files": [
         {
           "path": "registry/extend-shopify/ui/combobox.tsx",
@@ -25,7 +28,9 @@
       "type": "registry:block",
       "title": "Customer Picker",
       "description": "Example block reproducing the Shopify admin customer picker: create-action row, customers with emails, disabled rows with reasons.",
-      "registryDependencies": ["@extend-shopify/combobox"],
+      "registryDependencies": [
+        "@extend-shopify/combobox"
+      ],
       "files": [
         {
           "path": "registry/extend-shopify/blocks/customer-picker/customer-picker.tsx",
@@ -160,6 +165,18 @@
           "path": "registry/extend-shopify/polish/banned-words.json",
           "type": "registry:file",
           "target": "~/polish/banned-words.json"
+        }
+      ]
+    },
+    {
+      "name": "use-wc",
+      "type": "registry:hook",
+      "title": "Web component hooks",
+      "description": "React hooks for Shopify's s-* web components: set value, checked and values as DOM properties once the element is defined, and listen for Shopify's own lowercase events such as nextpage.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/hooks/use-wc.ts",
+          "type": "registry:hook"
         }
       ]
     }
