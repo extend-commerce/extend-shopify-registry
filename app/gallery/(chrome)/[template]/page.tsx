@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { readTemplateCode } from "@/lib/polish/get-template";
+import { readInstalledFiles, readTemplateCode } from "@/lib/polish/get-template";
 import { buildAgentPrompt, findTemplate } from "@/lib/polish/templates/catalogue";
 import { REGISTERED_TEMPLATES } from "@/lib/polish/templates/registered-templates";
 import { readRuleSummaries } from "@/lib/polish/templates/rule-summaries";
@@ -35,6 +35,7 @@ export default async function TemplatePage({
       partFiles.map((file) => ({ ...file, partTitle: part.title })),
     ),
   ];
+  const tableFiles = entry.tableCodeSource ? readInstalledFiles(entry.tableCodeSource) : undefined;
   const rules = readRuleSummaries(entry.ruleIds);
 
   return (
@@ -55,6 +56,7 @@ export default async function TemplatePage({
         title={entry.title}
         agentPrompt={buildAgentPrompt(entry)}
         files={files}
+        tableFiles={tableFiles}
         initialSelection={parseSelection(definition, query)}
         initialWidth={parseWidth(query.width)}
       />

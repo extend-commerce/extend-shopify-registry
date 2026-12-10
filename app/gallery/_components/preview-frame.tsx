@@ -1,9 +1,21 @@
+import { type RefObject } from "react";
+
 const NAV_ITEMS = ["Home", "Price lists", "Settings"];
 const CURRENT_NAV_ITEM = "Price lists";
 
 // A plain frame around the preview: an app name and a nav, like the places an embedded app sits in.
 // It is deliberately not a copy of Shopify's admin, and nothing in it is interactive.
-export function PreviewFrame({ src, isMobile, title }: { src: string; isMobile: boolean; title: string }) {
+export function PreviewFrame({
+  src,
+  isMobile,
+  title,
+  iframeRef,
+}: {
+  src: string;
+  isMobile: boolean;
+  title: string;
+  iframeRef?: RefObject<HTMLIFrameElement | null>;
+}) {
   return (
     <div
       data-testid="preview-frame"
@@ -37,6 +49,7 @@ export function PreviewFrame({ src, isMobile, title }: { src: string; isMobile: 
           </ul>
         )}
         <iframe
+          ref={iframeRef}
           title={title}
           src={src}
           data-testid="preview-iframe"

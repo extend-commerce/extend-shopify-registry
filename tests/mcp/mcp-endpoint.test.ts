@@ -30,12 +30,13 @@ afterAll(async () => {
 });
 
 describe("the Polish MCP endpoint, called the way an agent calls it", () => {
-  it("offers all six Polish tools", async () => {
+  it("offers all seven Polish tools", async () => {
     const { tools } = await client.listTools();
 
     expect(tools.map((tool) => tool.name).sort()).toEqual([
       "check_copy",
       "check_design",
+      "fill_table",
       "get_rules",
       "get_template",
       "list_templates",
@@ -177,6 +178,66 @@ describe("the Polish MCP endpoint, called the way an agent calls it", () => {
 
     expect(isError).toBe(true);
     expect(text).toContain("list-page");
+  });
+
+  describe("fill_table", () => {
+    const rows = [
+      { name: "#1001", createdAt: "2024-12-11T10:30:00Z", customer: { name: "Ada" }, total: { amount: "20.00", currencyCode: "USD" }, status: "PAID", items: [1, 2], quantity: 3 },
+      { name: "#1002", createdAt: "2024-12-09", customer: { name: "Grace" }, total: { amount: "5.00", currencyCode: "USD" }, status: "PENDING", items: [], quantity: 10 },
+    ];
+
+    it("returns the table with the inferred columns and their formats", async () => {
+      const { text, isError } = await callTool("fill_table", { template: "list-page", rows });
+
+      expect(isError).toBe(false);
+      expect(text).toContain("| `customer.name` | Customer name | text | start |");
+      expect(text).toContain("| `createdAt` | Created at | date | start |");
+      expect(text).toContain("| `total` | Total | money | end |");
+      expect(text).toContain("| `status` | Status | status | start | PAID: success, PENDING: warning |");
+      expect(text).toContain("| `items` | Items | count | end |");
+      expect(text).toContain("| `quantity` | Quantity | number | end |");
+      expect(text).toContain("export function ListPageTable(");
+    });
+
+    it("returns exactly the table code `shadcn add` installs", async () => {
+      const { text } = await callTool("fill_table", { template: "list-page", rows });
+      const builtItem: { files: { content: string }[] } = await (
+        await fetch(new URL("/r/list-page-table.json", inject("mcpUrl")))
+      ).json();
+
+      for (const file of builtItem.files) {
+        const installedContent = file.content.replaceAll("@/registry/extend-shopify/hooks/", "@/hooks/");
+        expect(text).toContain(installedContent.trimEnd());
+      }
+    });
+
+    it("changes a column when asked", async () => {
+      const { text } = await callTool("fill_table", {
+        template: "list-page",
+        rows,
+        columns: [{ key: "name", label: "Order" }, { key: "quantity", isHidden: true }],
+      });
+
+      expect(text).toContain('{ key: "name", label: "Order", format: "text" },');
+      expect(text).not.toContain('key: "quantity"');
+    });
+
+    it("refuses more than 1,000 rows with a message that says the limit", async () => {
+      const { isError, text } = await callTool("fill_table", {
+        template: "list-page",
+        rows: Array.from({ length: 1001 }, (_, index) => ({ index })),
+      });
+
+      expect(isError).toBe(true);
+      expect(text).toContain("The list has 1,001 rows. The most Polish reads is 1,000.");
+    });
+
+    it("refuses a template it does not have and names the ones it has", async () => {
+      const { isError, text } = await callTool("fill_table", { template: "checkout", rows });
+
+      expect(isError).toBe(true);
+      expect(text).toContain("list-page");
+    });
   });
 
   it("answers a GET with 405, because the server is stateless", async () => {

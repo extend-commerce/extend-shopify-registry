@@ -245,6 +245,36 @@
           "target": "components/list-page/saved-views-query.ts"
         }
       ]
+    },
+    {
+      "name": "list-page-table",
+      "type": "registry:block",
+      "title": "List page table",
+      "description": "The list page's table for any columns: s-table with listSlot headers, numbers and money aligned right, status badges, dates, counts, truncated text, \"Not set\" for empty values, pagination, and loading and empty states. Columns come from a short config that Polish's fill_table writes from sample JSON.",
+      "devDependencies": [
+        "@shopify/polaris-types@2.0.0"
+      ],
+      "registryDependencies": [
+        "@extend-shopify/use-wc"
+      ],
+      "files": [
+        {
+          "path": "registry/extend-shopify/blocks/list-page-table/list-page-table.tsx",
+          "type": "registry:component",
+          "target": "components/list-page-table/list-page-table.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/list-page-table/format-cell-value.ts",
+          "type": "registry:component",
+          "target": "components/list-page-table/format-cell-value.ts"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/list-page-table/table-columns.ts",
+          "type": "registry:component",
+          "target": "components/list-page-table/table-columns.ts"
+        }
+      ],
+      "docs": "Load https://cdn.shopify.com/shopifycloud/polaris-2.js on the page (inside the Shopify admin it is already there). Pass your rows as they come from your API, and a columns config that matches them."
     }
   ]
 }

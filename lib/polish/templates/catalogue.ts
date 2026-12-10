@@ -39,6 +39,8 @@ export type TemplateEntry = {
   /** Name of the registry:block item that holds the template's code. */
   codeSource: string;
   optionalParts: TemplatePart[];
+  /** Name of the registry:block item that shows any columns, when the template takes custom data through fill_table. */
+  tableCodeSource?: string;
 };
 
 export function listTemplates(entries: readonly TemplateEntry[], surface?: TemplateSurface): TemplateEntry[] {

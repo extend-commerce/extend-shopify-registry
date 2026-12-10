@@ -16,6 +16,7 @@ export const LIST_PAGE_TEMPLATE: TemplateEntry = {
     "Load polaris-2.js on the page. Inside the Shopify admin it is already loaded.",
     "Saved views are optional. Add them only when your app can store a view on your backend, because a view that lives only in the browser disappears on another device.",
     "Swap the price list fields for your resource's. Keep the states: loading, nothing yet, no matches, and rows.",
+    "To see your own columns, send sample rows of your data to fill_table. It returns the table with real columns, formatted by Polish's rules.",
   ],
   sampleCopy: [
     { role: "heading", text: "Price lists" },
@@ -118,6 +119,7 @@ export const LIST_PAGE_TEMPLATE: TemplateEntry = {
   registryDependencies: ["@extend-shopify/use-wc"],
   galleryPath: "/gallery/list-page",
   codeSource: "list-page",
+  tableCodeSource: "list-page-table",
   optionalParts: [
     {
       codeSource: "list-page-saved-views",

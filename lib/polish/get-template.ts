@@ -10,7 +10,7 @@ import {
 } from "./templates/catalogue";
 import { renderTemplate, renderTemplateList, type TemplateCode } from "./templates/render-template";
 
-function readInstalledFiles(codeSource: string): BuiltCodeFile[] {
+export function readInstalledFiles(codeSource: string): BuiltCodeFile[] {
   return readBuiltCodeFiles(codeSource).map((file) => ({ ...file, content: toInstalledImports(file.content) }));
 }
 

@@ -3,9 +3,11 @@
 import { useState, type ReactNode } from "react";
 
 import { ListPage } from "@/registry/extend-shopify/blocks/list-page/list-page";
+import { ListPageTable } from "@/registry/extend-shopify/blocks/list-page-table/list-page-table";
 import { SavedViews } from "@/registry/extend-shopify/blocks/list-page/saved-views";
 import { type SavedView, type SavedViewParameters } from "@/registry/extend-shopify/blocks/list-page/saved-views-query";
 
+import { useReceivedTableDataset } from "../_lib/use-received-table-dataset";
 import { getListPageScene } from "./list-page-sample-data";
 import { type PreviewSelection } from "./preview-definitions";
 
@@ -48,12 +50,38 @@ function ListPagePreview({ selection }: { selection: PreviewSelection }) {
   );
 }
 
+// The same table the fill_table tool returns, with the columns and rows pasted in the gallery page.
+// It waits for them: they arrive by postMessage, never in the address or from a server.
+function PastedTablePreview({ selection }: { selection: PreviewSelection }) {
+  const dataset = useReceivedTableDataset();
+  if (!dataset) return null;
+  return (
+    <s-page heading="Your data" inlineSize="large">
+      <ListPageTable
+        columns={dataset.columns}
+        rows={selection.state === "empty" ? [] : dataset.rows}
+        resourceName="rows"
+        isLoading={selection.state === "loading"}
+      />
+    </s-page>
+  );
+}
+
 // Register a template's live preview here, and its states in preview-definitions.ts.
 const PREVIEW_RENDERERS: Record<string, (selection: PreviewSelection) => ReactNode> = {
   "list-page": (selection) => <ListPagePreview selection={selection} />,
 };
 
-export function TemplatePreview({ name, selection }: { name: string; selection: PreviewSelection }) {
+export function TemplatePreview({
+  name,
+  selection,
+  isPasted,
+}: {
+  name: string;
+  selection: PreviewSelection;
+  isPasted: boolean;
+}) {
+  if (isPasted) return <PastedTablePreview selection={selection} />;
   const render = PREVIEW_RENDERERS[name];
   return render ? render(selection) : null;
 }
