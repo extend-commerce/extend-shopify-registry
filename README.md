@@ -64,6 +64,8 @@ the admin, load the same stylesheet Shopify uses:
 | `list-page-saved-views` | Optional saved views for the list page, built the way Shopify's IndexFilters migration guide documents. |
 | `detail-page` | Shopify's Details template as a page template (a price list, with invented data): breadcrumb, Duplicate and Delete, editable sections in the main column, summary and notes in the sidebar, a customers table with search and paging, and the loading, load error, no customers and save error states. Needs `use-wc`, `form-fields` and `save-bar-form`. |
 | `settings-page` | Shopify's Settings template as a page template: business details, notifications, a connected account, preferences and tools, with the load and save error states. Needs `use-wc`, `form-fields` and `save-bar-form`. |
+| `empty-state` | Shopify's empty state as three pages: nothing created yet (graphic, subheading, Learn more, create action), a feature that needs setup, and a table that a search or filter has emptied. Use it for pages that are not list pages. The list page has these built in. |
+| `onboarding` | Shopify's Setup guide composition on a home page: at most five steps that mark themselves complete, a progress bar and count, dismiss and bring back, and one quiet confirmation with a way to remove the guide once every step is done. Needs `use-wc`. |
 | `form-fields` | Controlled text, number, money, select, switch and choice list fields for `s-*` forms, with an error shown under the field after blur. |
 | `save-bar-form` | The App Bridge save bar for a form: `useSaveBarForm` shows the bar when values change, keeps it when a save fails, and `SaveBar` renders it. |
 | `customer-picker` | Assembled block reproducing the admin customer picker (create-action row, customers with emails, disabled reasons). |
@@ -129,7 +131,8 @@ views on a backend. The detail page is `detail-page` and the settings page is
 `settings-page`. Both use the App Bridge save bar (`ui-save-bar` and
 `shopify.saveBar`), which only exists inside the Shopify admin, so the gallery
 installs a clearly labelled stand-in for it (`app/gallery/_lib/app-bridge-stand-in.ts`).
-The templates themselves call the real API.
+The templates themselves call the real API. The empty state is `empty-state`
+and the setup guide on a home page is `onboarding`.
 
 A test (`lib/polish/templates/template-checks.test.ts`) runs `check_copy` over
 every string the template code shows (read from the code itself, so it can't

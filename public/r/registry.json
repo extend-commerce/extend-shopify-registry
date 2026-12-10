@@ -382,6 +382,78 @@
         }
       ],
       "docs": "Load https://cdn.shopify.com/shopifycloud/polaris-2.js on the page (inside the Shopify admin it is already there). Replace the settings with your app's, and call your backend in onSave."
+    },
+    {
+      "name": "empty-state",
+      "type": "registry:block",
+      "title": "Empty state",
+      "description": "Shopify's empty state as pages: nothing created yet (graphic, subheading, Learn more, primary create action), a feature that needs setup, and a table that a search or filter has emptied. The heading names the cause, the action names the next step, and each case has its own copy. Sample domain is a price list app.",
+      "devDependencies": [
+        "@shopify/polaris-types@2.0.0"
+      ],
+      "files": [
+        {
+          "path": "registry/extend-shopify/blocks/empty-state/empty-state-pages.tsx",
+          "type": "registry:component",
+          "target": "components/empty-state/empty-state-pages.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/empty-state/empty-states.tsx",
+          "type": "registry:component",
+          "target": "components/empty-state/empty-states.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/empty-state/empty-state-text.ts",
+          "type": "registry:component",
+          "target": "components/empty-state/empty-state-text.ts"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/empty-state/empty-state-types.ts",
+          "type": "registry:component",
+          "target": "components/empty-state/empty-state-types.ts"
+        }
+      ],
+      "docs": "Load https://cdn.shopify.com/shopifycloud/polaris-2.js on the page (inside the Shopify admin it is already there). Replace the price list wording with your resource's, and make the primary action do the real task. The list page template already has these empty states built in."
+    },
+    {
+      "name": "onboarding",
+      "type": "registry:block",
+      "title": "Onboarding",
+      "description": "Shopify's Setup guide composition on a home page: at most five steps, each with a heading, a short description and an action that goes to the right page. Steps mark themselves complete from your data, a progress bar and count show how far along the merchant is, the guide can be dismissed and brought back, and it can be removed once every step is done. Sample domain is a price list app.",
+      "devDependencies": [
+        "@shopify/polaris-types@2.0.0"
+      ],
+      "registryDependencies": [
+        "@extend-shopify/use-wc"
+      ],
+      "files": [
+        {
+          "path": "registry/extend-shopify/blocks/onboarding/onboarding-page.tsx",
+          "type": "registry:component",
+          "target": "components/onboarding/onboarding-page.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/onboarding/setup-guide.tsx",
+          "type": "registry:component",
+          "target": "components/onboarding/setup-guide.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/onboarding/setup-guide-steps.tsx",
+          "type": "registry:component",
+          "target": "components/onboarding/setup-guide-steps.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/onboarding/setup-guide-states.tsx",
+          "type": "registry:component",
+          "target": "components/onboarding/setup-guide-states.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/onboarding/setup-guide-model.ts",
+          "type": "registry:component",
+          "target": "components/onboarding/setup-guide-model.ts"
+        }
+      ],
+      "docs": "Load https://cdn.shopify.com/shopifycloud/polaris-2.js on the page (inside the Shopify admin it is already there). Work completedStepIds out from your app's data, and keep the guide's status on your backend."
     }
   ]
 }

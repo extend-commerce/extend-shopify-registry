@@ -77,6 +77,38 @@ export const PREVIEW_DEFINITIONS: Record<string, PreviewDefinition> = {
       "save-error": "Change a field and press Save in the save bar. The preview makes every save fail.",
     },
   },
+  "empty-state": {
+    navLabel: "Price lists",
+    states: [
+      { key: "nothing-yet", label: "Nothing yet" },
+      { key: "setup-needed", label: "Setup needed" },
+      { key: "no-matches", label: "No matches" },
+      { key: "search-no-matches", label: "Search, no matches" },
+      { key: "worst-case", label: "Worst case" },
+    ],
+    options: [],
+    stateHints: {
+      "no-matches": "The empty state sits in the table body, below the header row. It has no create action, only a way to change the filter.",
+    },
+  },
+  onboarding: {
+    navLabel: "Price lists",
+    states: [
+      { key: "fresh", label: "Fresh" },
+      { key: "in-progress", label: "In progress" },
+      { key: "all-done", label: "All done" },
+      { key: "dismissed", label: "Dismissed" },
+      { key: "loading", label: "Loading" },
+      { key: "worst-case", label: "Worst case" },
+    ],
+    currentNavItem: "Home",
+    options: [],
+    stateHints: {
+      fresh: "Tick a step to play it completing. In your app, a step completes when its work is done.",
+      "all-done": "Press Remove guide to remove it. The rest of the home page stays.",
+      dismissed: "Press Show setup guide to bring the guide back.",
+    },
+  },
 };
 
 function pickChoice(choices: PreviewChoice[], value: string | string[] | undefined): string {

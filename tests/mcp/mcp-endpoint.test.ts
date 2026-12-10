@@ -154,6 +154,17 @@ describe("the Polish MCP endpoint, called the way an agent calls it", () => {
     expect(text).toContain(`- Gallery: ${origin}/gallery/settings-page`);
   });
 
+  it("list_templates lists the empty state and onboarding templates with their gallery links", async () => {
+    const { text, isError } = await callTool("list_templates");
+    const origin = new URL(inject("mcpUrl")).origin;
+
+    expect(isError).toBe(false);
+    expect(text).toContain("## empty-state");
+    expect(text).toContain(`- Gallery: ${origin}/gallery/empty-state`);
+    expect(text).toContain("## onboarding");
+    expect(text).toContain(`- Gallery: ${origin}/gallery/onboarding`);
+  });
+
   it("list_templates accepts the admin app page surface", async () => {
     const { text, isError } = await callTool("list_templates", { surface: "admin app page" });
 
@@ -194,7 +205,29 @@ describe("the Polish MCP endpoint, called the way an agent calls it", () => {
     expect(text).toMatch(/## Rules it follows\n\n.*FRM-01/);
   });
 
-  for (const name of ["list-page", "detail-page", "settings-page"]) {
+  it("get_template returns the empty state code, and says when to use the list page's own instead", async () => {
+    const { text, isError } = await callTool("get_template", { name: "empty-state" });
+
+    expect(isError).toBe(false);
+    expect(text).toContain("export function NothingYetPage(");
+    expect(text).toContain("export function SetupNeededPage(");
+    expect(text).toContain("export function NoMatchesPage(");
+    expect(text).toContain("Use the list page's built-in empty state when the page is a list page");
+    expect(text).toMatch(/## Rules it follows\n\n.*EMP-04/);
+  });
+
+  it("get_template returns the onboarding code, the hook it needs and its rule IDs", async () => {
+    const { text, isError } = await callTool("get_template", { name: "onboarding" });
+
+    expect(isError).toBe(false);
+    expect(text).toContain("export function OnboardingPage(");
+    expect(text).toContain("export function SetupGuide(");
+    expect(text).toContain('from "@/hooks/use-wc"');
+    expect(text).toContain("- @extend-shopify/use-wc");
+    expect(text).toMatch(/## Rules it follows\n\n.*ONB-01/);
+  });
+
+  for (const name of ["list-page", "detail-page", "settings-page", "empty-state", "onboarding"]) {
     it(`get_template returns exactly the code \`shadcn add\` installs for ${name}`, async () => {
       const { text } = await callTool("get_template", { name });
       const builtItem: { files: { target: string; content: string }[] } = await (
@@ -217,6 +250,8 @@ describe("the Polish MCP endpoint, called the way an agent calls it", () => {
     expect(text).toContain("list-page");
     expect(text).toContain("detail-page");
     expect(text).toContain("settings-page");
+    expect(text).toContain("empty-state");
+    expect(text).toContain("onboarding");
   });
 
   describe("fill_table", () => {
