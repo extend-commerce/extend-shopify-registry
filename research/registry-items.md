@@ -1,7 +1,5 @@
 # Can the registry carry Polish templates and rules?
 
-Date: 2026-12-10. Ticket: #5.
-
 ## Answer
 
 Yes, for the files. Not enough, for the agent.
@@ -12,7 +10,7 @@ Yes, for the files. Not enough, for the agent.
 
 ## Item types that fit
 
-Types come from the schema (https://ui.shadcn.com/schema/registry-item.json) and the docs (https://ui.shadcn.com/docs/registry/registry-item-json). There is no markdown, rules or skill type. The full list is: base, block, component, font, hook, item, lib, page, file, style, theme, ui.
+Types come from the schema (https://ui.shadcn.com/schema/registry-item.json) and the docs (https://ui.shadcn.com/docs/registry/registry-item-json). There is no markdown, rules or skill type.
 
 | Polish thing | Type | Why |
 | --- | --- | --- |
@@ -40,7 +38,7 @@ Scratch registry, shadcn CLI 4.24.1, served over a local HTTP server and install
 
 A `registry:page` file is only written for Next.js (app or pages router), React Router and Laravel projects. In any other project the CLI skips it with no error and no message. I saw this: in a plain project, `add` reported success and wrote nothing. After I added a `next.config.js` it wrote the file.
 
-Source: `resolveFilePath` and its page mapper in `@shadcn/registry` 0.3.1, the library inside shadcn 4.24.1.
+Source: `resolveFilePath` in `@shadcn/registry` 0.3.1 (inside shadcn 4.24.1).
 
 Unverified: whether a Shopify app template is detected as React Router. Check on a real app before relying on `registry:page`.
 
@@ -64,17 +62,15 @@ What an agent sees for our test items:
 
 The shadcn MCP is a package finder. Polish needs more:
 
-- Rules by topic and by page type, with `meta`/`categories` filtering. shadcn's MCP drops those fields.
-- Real markdown output, not code fences, and one call that returns a template with its rules.
+- Rules by topic and page type, using `meta` and `categories`. shadcn's MCP drops those fields.
+- Plain markdown, and one call that returns a template with its rules.
 - Approval state: show only approved templates and rules.
 - The self-check list for copy, and the "Shopify `s-*` first, then registry, then Tailwind" order.
-- Any lookup that does not need a `components.json` in the agent's folder.
 
-The Polish MCP can read the same built JSON (or `registry.json`) as its data, so there is still one source.
+The Polish MCP can read the same built JSON, so there is still one source.
 
 ## Not verified
 
 - Shopify app template detection for `registry:page` (above).
 - Import rewriting differences for `registry:file` versus `registry:block` (read from source only).
 - Any size limit on registry items. None found in the docs.
-- Whether future shadcn versions add a rules or skill type. Today's docs list none.
