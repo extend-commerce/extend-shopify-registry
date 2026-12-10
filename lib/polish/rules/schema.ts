@@ -1,0 +1,44 @@
+import { z } from "zod";
+
+export const RULE_TOPICS = [
+  "copy",
+  "design",
+  "layout",
+  "tables",
+  "forms",
+  "errors",
+  "empty states",
+  "onboarding",
+] as const;
+
+export type RuleTopic = (typeof RULE_TOPICS)[number];
+
+export const CHECK_TYPES = ["lint", "review", "measure"] as const;
+
+export type CheckType = (typeof CHECK_TYPES)[number];
+
+export const ruleSchema = z.object({
+  id: z.string().regex(/^[A-Z]{3}-\d{2}$/),
+  topic: z.enum(RULE_TOPICS),
+  check: z.enum(CHECK_TYPES),
+  text: z.string().min(1),
+  reason: z.string().min(1),
+  sources: z
+    .array(z.object({ label: z.string().min(1), url: z.string().url() }))
+    .min(1),
+});
+
+export type Rule = z.infer<typeof ruleSchema>;
+
+export type RulesFile = {
+  intro: string;
+  rules: Rule[];
+};
+
+export function getTopicTitle(topic: RuleTopic): string {
+  return `${topic[0].toUpperCase()}${topic.slice(1)} rules`;
+}
+
+export function getRulesItemName(topic: RuleTopic): string {
+  return `polish-rules-${topic.replace(" ", "-")}`;
+}

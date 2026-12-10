@@ -32,6 +32,136 @@
           "type": "registry:component"
         }
       ]
+    },
+    {
+      "name": "polish-rules-copy",
+      "type": "registry:file",
+      "title": "Copy rules",
+      "description": "Polish copy rules as markdown. Each rule has an ID, check type, reason and source.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/polish/rules/copy.md",
+          "type": "registry:file",
+          "target": "~/polish/rules/copy.md"
+        }
+      ]
+    },
+    {
+      "name": "polish-rules-design",
+      "type": "registry:file",
+      "title": "Design rules",
+      "description": "Polish design rules as markdown. Each rule has an ID, check type, reason and source.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/polish/rules/design.md",
+          "type": "registry:file",
+          "target": "~/polish/rules/design.md"
+        }
+      ]
+    },
+    {
+      "name": "polish-rules-layout",
+      "type": "registry:file",
+      "title": "Layout rules",
+      "description": "Polish layout rules as markdown. Each rule has an ID, check type, reason and source.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/polish/rules/layout.md",
+          "type": "registry:file",
+          "target": "~/polish/rules/layout.md"
+        }
+      ]
+    },
+    {
+      "name": "polish-rules-tables",
+      "type": "registry:file",
+      "title": "Tables rules",
+      "description": "Polish tables rules as markdown. Each rule has an ID, check type, reason and source.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/polish/rules/tables.md",
+          "type": "registry:file",
+          "target": "~/polish/rules/tables.md"
+        }
+      ]
+    },
+    {
+      "name": "polish-rules-forms",
+      "type": "registry:file",
+      "title": "Forms rules",
+      "description": "Polish forms rules as markdown. Each rule has an ID, check type, reason and source.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/polish/rules/forms.md",
+          "type": "registry:file",
+          "target": "~/polish/rules/forms.md"
+        }
+      ]
+    },
+    {
+      "name": "polish-rules-errors",
+      "type": "registry:file",
+      "title": "Errors rules",
+      "description": "Polish errors rules as markdown. Each rule has an ID, check type, reason and source.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/polish/rules/errors.md",
+          "type": "registry:file",
+          "target": "~/polish/rules/errors.md"
+        }
+      ]
+    },
+    {
+      "name": "polish-rules-empty-states",
+      "type": "registry:file",
+      "title": "Empty states rules",
+      "description": "Polish empty states rules as markdown. Each rule has an ID, check type, reason and source.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/polish/rules/empty-states.md",
+          "type": "registry:file",
+          "target": "~/polish/rules/empty-states.md"
+        }
+      ]
+    },
+    {
+      "name": "polish-rules-onboarding",
+      "type": "registry:file",
+      "title": "Onboarding rules",
+      "description": "Polish onboarding rules as markdown. Each rule has an ID, check type, reason and source.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/polish/rules/onboarding.md",
+          "type": "registry:file",
+          "target": "~/polish/rules/onboarding.md"
+        }
+      ]
+    },
+    {
+      "name": "polish-checklists",
+      "type": "registry:file",
+      "title": "Polish checklists",
+      "description": "The 12 copy questions and the 10 design questions an agent answers before handing work back.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/polish/checklists.md",
+          "type": "registry:file",
+          "target": "~/polish/checklists.md"
+        }
+      ]
+    },
+    {
+      "name": "polish-banned-words",
+      "type": "registry:file",
+      "title": "Polish banned word list",
+      "description": "Words and phrases that AI copy leans on, each with a suggested replacement. Grows by pull request.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/polish/banned-words.json",
+          "type": "registry:file",
+          "target": "~/polish/banned-words.json"
+        }
+      ]
     }
   ]
 }

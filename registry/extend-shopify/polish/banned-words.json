@@ -1,0 +1,26 @@
+{
+  "words": [
+    { "term": "seamlessly", "replacement": "Remove it. Say what happens." },
+    { "term": "effortlessly", "replacement": "Remove it. Say what happens." },
+    { "term": "unlock", "replacement": "use, turn on or get" },
+    { "term": "elevate", "replacement": "improve" },
+    { "term": "streamline", "replacement": "simplify" },
+    { "term": "supercharge", "replacement": "speed up or improve" },
+    { "term": "empower", "replacement": "let or help" },
+    { "term": "robust", "replacement": "Remove it, or say what it handles." },
+    { "term": "leverage", "replacement": "use" },
+    { "term": "Oops", "replacement": "Say what happened and how to fix it." },
+    {
+      "term": "Something went wrong",
+      "replacement": "Say what went wrong and how to fix it.",
+      "note": "Banned only when no reason follows."
+    },
+    { "term": "successfully", "replacement": "Remove it. Write the result: Product saved." },
+    {
+      "term": "emoji",
+      "kind": "emoji",
+      "replacement": "Use words, or a Polaris icon.",
+      "note": "Any emoji character."
+    }
+  ]
+}

@@ -67,13 +67,40 @@ the admin, load the same stylesheet Shopify uses:
   renders the real Shopify web components next to ours; computed styles for
   the field, input, and label are identical.
 
+## Polish MCP
+
+Polish gives coding agents Shopify's design and copy rules. It is an MCP server
+on the same Next.js app, over Streamable HTTP, at `/mcp`. Run `pnpm dev`, then
+connect an agent to `http://localhost:3000/mcp`:
+
+```bash
+claude mcp add --transport http polish http://localhost:3000/mcp
+```
+
+| Tool | What it returns |
+| --- | --- |
+| `start_here` | The workflow, the component order and which MCP does what. Call it first. |
+| `get_rules` | Rules as markdown for a topic (`copy`, `design`, `layout`, `tables`, `forms`, `errors`, `empty states`, `onboarding`), or `checklists` for the 12 copy and 10 design questions. |
+
+The rules are `registry:file` items, so `npx shadcn add @extend-shopify/polish-rules-copy`
+installs the same markdown the MCP serves. Rule files live in
+`registry/extend-shopify/polish/`. Each rule has an ID, a check type (`lint`,
+`review` or `measure`), a reason and its source. The banned word list is
+`banned-words.json` in the same folder. Change a rule with a pull request,
+then run `pnpm registry:build` (`pnpm dev` and `pnpm build` do it for you).
+
 ## Development
 
 ```bash
 pnpm install
-pnpm dev              # docs site + demos on localhost:3000
+pnpm dev              # docs site + demos + Polish MCP on localhost:3000
 pnpm registry:build   # rebuild public/r/*.json from registry.json
+pnpm test             # unit tests, plus MCP client tests against a dev server
 ```
+
+Tests use [Vitest](https://vitest.dev). The `mcp` project starts its own dev
+server on a free port. Set `POLISH_MCP_URL` to test a server that is already
+running.
 
 Not affiliated with Shopify. "Polaris" and the admin design belong to
 Shopify; this project only helps your app match them.
