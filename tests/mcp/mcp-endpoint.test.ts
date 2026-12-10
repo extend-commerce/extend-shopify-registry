@@ -30,10 +30,10 @@ afterAll(async () => {
 });
 
 describe("the Polish MCP endpoint, called the way an agent calls it", () => {
-  it("offers start_here and get_rules", async () => {
+  it("offers start_here, get_rules and check_copy", async () => {
     const { tools } = await client.listTools();
 
-    expect(tools.map((tool) => tool.name).sort()).toEqual(["get_rules", "start_here"]);
+    expect(tools.map((tool) => tool.name).sort()).toEqual(["check_copy", "get_rules", "start_here"]);
   });
 
   it("start_here returns the workflow, the component order and the MCP split", async () => {
@@ -79,6 +79,33 @@ describe("the Polish MCP endpoint, called the way an agent calls it", () => {
 
     expect(isError).toBe(true);
     expect(text).toContain("topic");
+  });
+
+  it("check_copy returns, per string, the rule ID, message and fix hint of every rule broken", async () => {
+    const { text, isError } = await callTool("check_copy", {
+      strings: [
+        { text: "Create Purchase Order", role: "heading" },
+        { text: "Seamlessly add a rate card", role: "button" },
+        { text: "Search orders", role: "placeholder" },
+      ],
+      appWordList: { terms: [{ preferred: "price list", synonyms: ["rate card"] }] },
+    });
+
+    expect(isError).toBe(false);
+    expect(text).toContain("2 of 3 strings have problems");
+    expect(text).toContain('## 1. heading "Create Purchase Order"');
+    expect(text).toContain("- GRM-02:");
+    expect(text).toContain("BANNED-WORD");
+    expect(text).toContain("- CON-03:");
+    expect(text).toContain("  Fix: ");
+    expect(text).toContain("No problems in string 3.");
+  });
+
+  it("check_copy refuses a role it does not know", async () => {
+    const { isError, text } = await callTool("check_copy", { strings: [{ text: "Save", role: "banner" }] });
+
+    expect(isError).toBe(true);
+    expect(text).toContain("role");
   });
 
   it("answers a GET with 405, because the server is stateless", async () => {

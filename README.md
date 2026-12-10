@@ -81,6 +81,7 @@ claude mcp add --transport http polish http://localhost:3000/mcp
 | --- | --- |
 | `start_here` | The workflow, the component order and which MCP does what. Call it first. |
 | `get_rules` | Rules as markdown for a topic (`copy`, `design`, `layout`, `tables`, `forms`, `errors`, `empty states`, `onboarding`), or `checklists` for the 12 copy and 10 design questions. |
+| `check_copy` | Your UI strings, each with an optional role, in. Per string, every copy rule it breaks out, with the rule ID, a message and a fix hint. It also flags banned words and synonyms from an app word list. No AI model. |
 
 The rules are `registry:file` items, so `npx shadcn add @extend-shopify/polish-rules-copy`
 installs the same markdown the MCP serves. Rule files live in

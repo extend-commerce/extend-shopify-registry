@@ -1,8 +1,14 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 
+import { checkCopy } from "../check-copy";
+import { appWordListSchema } from "../copy-check/app-word-list";
+import { COPY_ROLES } from "../copy-check/types";
 import { GET_RULES_TOPICS, getRules } from "../get-rules";
 import { renderStartHere } from "../start-here";
+
+const MAXIMUM_STRING_LENGTH = 2000;
+const MAXIMUM_STRING_COUNT = 1000;
 
 function textResult(text: string): { content: { type: "text"; text: string }[] } {
   return { content: [{ type: "text", text }] };
@@ -30,6 +36,28 @@ export function createPolishServer(): McpServer {
       inputSchema: { topic: z.enum(GET_RULES_TOPICS) },
     },
     ({ topic }) => textResult(getRules(topic)),
+  );
+
+  server.registerTool(
+    "check_copy",
+    {
+      title: "Check copy",
+      description:
+        "Check the UI strings of one screen against Shopify's copy rules, the banned word list and the app word list. Send every string with its role. Use role button for buttons and links. Returns each rule broken, with its ID, a message and a fix hint. Fix every flag, or write the reason in the pull request.",
+      inputSchema: {
+        strings: z
+          .array(
+            z.object({
+              text: z.string().min(1).max(MAXIMUM_STRING_LENGTH),
+              role: z.enum(COPY_ROLES).optional(),
+            }),
+          )
+          .min(1)
+          .max(MAXIMUM_STRING_COUNT),
+        appWordList: appWordListSchema.optional(),
+      },
+    },
+    ({ strings, appWordList }) => textResult(checkCopy({ strings, appWordList })),
   );
 
   return server;
