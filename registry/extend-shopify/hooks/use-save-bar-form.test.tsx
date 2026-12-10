@@ -151,6 +151,40 @@ describe("useSaveBarForm", () => {
     expect(form.values.name).toBe("Europe wholesale");
   });
 
+  it("saves once when Save is clicked twice before the first save ends", async () => {
+    let finishSave: () => void = () => undefined;
+    onSave.mockImplementationOnce(() => new Promise<void>((resolve) => (finishSave = resolve)));
+    act(() => form.setValue("name", "Europe wholesale"));
+
+    await act(async () => {
+      void form.save();
+      void form.save();
+    });
+    await act(async () => finishSave());
+
+    expect(onSave).toHaveBeenCalledTimes(1);
+  });
+
+  it("saves again after a failed save", async () => {
+    onSave.mockRejectedValueOnce(new Error("Network down"));
+    act(() => form.setValue("name", "Europe wholesale"));
+
+    await act(async () => form.save());
+    await act(async () => form.save());
+
+    expect(onSave).toHaveBeenCalledTimes(2);
+  });
+
+  it("reports a save bar that refuses to show, instead of leaving the rejection unhandled", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    saveBar.show.mockRejectedValueOnce(new Error("No save bar"));
+
+    await act(async () => form.setValue("name", "Europe wholesale"));
+
+    expect(consoleError).toHaveBeenCalledWith(expect.stringContaining("could not be shown"), expect.any(Error));
+    consoleError.mockRestore();
+  });
+
   it("puts the saved values back when the merchant discards", () => {
     act(() => form.setValue("name", "Europe wholesale"));
 

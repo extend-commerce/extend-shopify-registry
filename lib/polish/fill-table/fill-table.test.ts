@@ -226,3 +226,35 @@ describe("fillTable errors", () => {
     );
   });
 });
+
+describe("fillTable with keys and values that look like markdown", () => {
+  const rows = [
+    { "a|b": "one", "line\nbreak": "two", status: "ok|fine" },
+    { "a|b": "three", "line\nbreak": "four", status: "ok|fine" },
+  ];
+
+  function readColumnRows(report: string): string[] {
+    const table = report.slice(report.indexOf("| Key |"), report.indexOf("Change a label"));
+    return table.split("\n").filter((line) => line.startsWith("|"));
+  }
+
+  it("keeps every column on one table line with the same number of cells", () => {
+    const lines = readColumnRows(fillTable({ template: "list-page", rows }, ORIGIN));
+
+    expect(lines).toHaveLength(5);
+    for (const line of lines) expect(line.split(/(?<!\\)\|/).length).toBe(7);
+  });
+
+  it("escapes a pipe in a key, a label and a note", () => {
+    const report = fillTable({ template: "list-page", rows }, ORIGIN);
+
+    expect(report).toContain("| `a\\|b` | A\\|b |");
+    expect(report).toContain("ok\\|fine");
+  });
+
+  it("turns a line break in a key into a space", () => {
+    const report = fillTable({ template: "list-page", rows }, ORIGIN);
+
+    expect(report).toContain("| `line break` |");
+  });
+});

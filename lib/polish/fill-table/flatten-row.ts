@@ -11,13 +11,18 @@ import {
  * same key, the first one wins.
  */
 export function flattenRow(row: TableRow): TableRow {
-  const flat: TableRow = {};
+  const flat = new Map<string, unknown>();
   for (const [key, value] of Object.entries(row)) {
     const isNested = isPlainObject(value) && !isMoneyValue(value) && Object.keys(value).length > 0;
     const entries = isNested ? Object.entries(value).map(([child, childValue]) => [`${key}.${child}`, childValue] as const) : [[key, value] as const];
     for (const [flatKey, flatValue] of entries) {
-      if (!(flatKey in flat)) flat[flatKey] = flatValue;
+      if (!flat.has(flatKey)) flat.set(flatKey, flatValue);
     }
   }
-  return flat;
+  return Object.fromEntries(flat);
+}
+
+/** A flattened row's value for a column key. A key the row lacks is undefined, even when it names an Object.prototype member. */
+export function readFlatValue(flatRow: TableRow, key: string): unknown {
+  return Object.hasOwn(flatRow, key) ? flatRow[key] : undefined;
 }

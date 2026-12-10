@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 
 import { type ListPageConfig } from "./list-page-types";
-import { applyQuery, createDefaultQuery, getPageCount, getPageRows, type ListQuery } from "./list-page-query";
+import { createDefaultQuery, findMatchingRowIndexes, getPageCount, getPageRows, type ListQuery } from "./list-page-query";
 import { type TableRow } from "./table-columns";
 
 export type ListQueryChange = Partial<Pick<ListQuery, "search" | "sort">> & { filters?: Record<string, string[]> };
@@ -9,10 +9,11 @@ export type ListQueryChange = Partial<Pick<ListQuery, "search" | "sort">> & { fi
 export function useListPageQuery<Row extends TableRow>(rows: Row[], config: ListPageConfig, initialQuery?: ListQuery) {
   const [query, setQuery] = useState<ListQuery>(() => initialQuery ?? createDefaultQuery(config));
 
-  const matchingRows = useMemo(() => applyQuery(rows, query, config), [rows, query, config]);
-  const pageCount = getPageCount(matchingRows.length);
+  // Positions in `rows`, so a row object that appears twice is still two rows.
+  const matchingIndexes = useMemo(() => findMatchingRowIndexes(rows, query, config), [rows, query, config]);
+  const pageCount = getPageCount(matchingIndexes.length);
   const page = Math.min(query.page, pageCount);
-  const pageRows = useMemo(() => getPageRows(matchingRows, page), [matchingRows, page]);
+  const pageIndexes = useMemo(() => getPageRows(matchingIndexes, page), [matchingIndexes, page]);
 
   // A new search, filter or sort sends the merchant back to page one.
   function updateQuery(change: ListQueryChange): void {
@@ -35,5 +36,5 @@ export function useListPageQuery<Row extends TableRow>(rows: Row[], config: List
     setQuery((current) => ({ ...current, search: "", filters: {}, page: 1 }));
   }
 
-  return { query, page, pageCount, pageRows, matchingRows, updateQuery, setFilter, replaceQuery, goToPage, clearAll };
+  return { query, page, pageCount, pageIndexes, matchingCount: matchingIndexes.length, updateQuery, setFilter, replaceQuery, goToPage, clearAll };
 }

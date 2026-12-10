@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   assertStepLimit,
   canResumeGuide,
+  limitSteps,
   summarizeProgress,
   type SetupStep,
 } from "./setup-guide-model";
@@ -35,6 +36,16 @@ describe("assertStepLimit", () => {
     const steps = [...makeSteps(2), { ...makeSteps(1)[0] }];
 
     expect(() => assertStepLimit(steps)).toThrow(/step-1/);
+  });
+});
+
+describe("limitSteps", () => {
+  it("keeps the first five of six steps", () => {
+    expect(limitSteps(makeSteps(6)).map((step) => step.id)).toEqual(["step-1", "step-2", "step-3", "step-4", "step-5"]);
+  });
+
+  it("keeps a guide of five or fewer as it is", () => {
+    expect(limitSteps(makeSteps(3))).toHaveLength(3);
   });
 });
 

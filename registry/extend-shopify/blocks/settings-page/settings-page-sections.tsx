@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 
 import { type FieldErrors, type FieldRegistrar } from "@/registry/extend-shopify/hooks/use-save-bar-form";
+import { useElementId } from "@/registry/extend-shopify/hooks/use-wc";
 import { ChoiceListField, SelectField, TextField } from "@/registry/extend-shopify/ui/form-fields";
 
 import {
@@ -72,6 +73,7 @@ export function NotificationsSection({
   onChange,
   learnMoreHref,
 }: Pick<FieldSectionProps, "values" | "onChange"> & { learnMoreHref?: string }) {
+  const helpTooltipId = useElementId("notifications-help-tooltip");
   return (
     <s-section
       heading="Notifications"
@@ -86,9 +88,9 @@ export function NotificationsSection({
             href={learnMoreHref}
             target="_blank"
             accessibilityLabel="Learn more about notifications"
-            interestFor="notifications-help-tooltip"
+            interestFor={helpTooltipId}
           />
-          <s-tooltip slot="accessory" id="notifications-help-tooltip">
+          <s-tooltip slot="accessory" id={helpTooltipId}>
             Learn more about notifications
           </s-tooltip>
         </>

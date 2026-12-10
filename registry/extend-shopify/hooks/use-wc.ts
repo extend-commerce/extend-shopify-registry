@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useId, useRef, type RefObject } from "react";
 
 // React 19 maps `onFoo` props on custom elements to a "Foo" event, but the s-*
 // elements fire lowercase names ("nextpage", "change"), so listen directly.
@@ -39,4 +39,12 @@ export function useWcProperty<TElement extends HTMLElement>(
       isCancelled = true;
     };
   }, [ref, tagName, propertyName, value]);
+}
+
+/**
+ * An element id that is unique per component instance, for `commandFor`, `interestFor` and
+ * `clickDelegate`. A fixed id breaks when a page holds two of the component.
+ */
+export function useElementId(name: string): string {
+  return `${name}-${useId().replace(/[^A-Za-z0-9_-]/g, "")}`;
 }

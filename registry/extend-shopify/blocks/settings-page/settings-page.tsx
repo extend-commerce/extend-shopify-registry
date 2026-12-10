@@ -2,6 +2,7 @@
 
 import { type ReactNode } from "react";
 
+import { useElementId } from "@/registry/extend-shopify/hooks/use-wc";
 import { useSaveBarForm } from "@/registry/extend-shopify/hooks/use-save-bar-form";
 import { SaveBar } from "@/registry/extend-shopify/ui/save-bar";
 
@@ -16,9 +17,6 @@ import {
   ResetModal,
   ToolsSection,
 } from "./settings-page-sections";
-
-const SAVE_BAR_ID = "settings-save-bar";
-const RESET_MODAL_ID = "reset-settings-modal";
 
 export type SettingsPageProps = {
   /** The form starts from these. Change the page's `key` when other settings load, so it starts over. Null while they load, or when they could not be loaded. */
@@ -55,8 +53,10 @@ function SettingsEditor({
   onResetSettings,
   onExportSettings,
 }: SettingsPageProps & { settings: AppSettings }) {
+  const saveBarId = useElementId("settings-save-bar");
+  const resetModalId = useElementId("reset-settings-modal");
   const form = useSaveBarForm({
-    saveBarId: SAVE_BAR_ID,
+    saveBarId,
     savedValues: settings,
     validate: validateAppSettings,
     onSave: async (values) => {
@@ -74,7 +74,7 @@ function SettingsEditor({
 
   return (
     <PageShell>
-      <SaveBar id={SAVE_BAR_ID} isSaving={form.isSaving} onSave={form.save} onDiscard={form.discard} />
+      <SaveBar id={saveBarId} isSaving={form.isSaving} onSave={form.save} onDiscard={form.discard} />
       {form.hasSaveFailed && <SaveErrorBanner onRetry={form.save} />}
       <BusinessDetailsSection {...fieldProps} />
       <NotificationsSection values={form.values} onChange={form.setValue} learnMoreHref={learnMoreHref} />
@@ -84,10 +84,10 @@ function SettingsEditor({
         onDisconnect={() => onDisconnectAccount?.()}
       />
       <PreferencesSection links={preferenceLinks} />
-      <ToolsSection resetModalId={RESET_MODAL_ID} onExport={() => onExportSettings?.()} />
+      <ToolsSection resetModalId={resetModalId} onExport={() => onExportSettings?.()} />
       {learnMoreHref && <FooterHelp learnMoreHref={learnMoreHref} />}
       <ResetModal
-        id={RESET_MODAL_ID}
+        id={resetModalId}
         onReset={() => {
           onResetSettings?.();
           shopify.toast.show("Settings reset");

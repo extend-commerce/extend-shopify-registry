@@ -5,36 +5,73 @@ import { type CopyCheck, type RuleViolation } from "./types";
 
 type Span = { text: string; isWholeString: boolean };
 
-const BOLD_PATTERNS = [
-  /\*\*([^*\n]+)\*\*/g,
-  /__([^_\n]+)__/g,
-  /<(?:b|strong)\b[^>]*>([\s\S]*?)<\/(?:b|strong)>/gi,
-];
+const BOLD_PATTERNS = [/\*\*([^*\n]+)\*\*/g, /__([^_\n]+)__/g];
 
-const LINK_PATTERNS = [/\[([^\]\n]+)\]\([^)\n]*\)/g, /<(a|s-link|Link)\b[^>]*>([\s\S]*?)<\/\1>/gi];
+// Brackets and parentheses are left out of the text and the address so that an unclosed "[a](" cannot rescan the line.
+const MARKDOWN_LINK_PATTERN = /\[([^\][\n]+)\]\([^()\n]*\)/g;
+
+const BOLD_TAG_OPENING = /<(?:b|strong)\b/gi;
+const BOLD_TAG_CLOSING = /<\/(?:b|strong)>/gi;
+const LINK_TAG_OPENING = /<(a|s-link|Link)\b/gi;
 
 const MAXIMUM_BOLD_SPANS = 2;
 const MINIMUM_WORDS_IN_A_LINK_SENTENCE = 5;
 
-function findSpans(original: string, patterns: RegExp[], textGroup: number): Span[] {
+type TagPair = { text: string; matchedText: string };
+
+function findNextAfter(pattern: RegExp, text: string, from: number): RegExpExecArray | null {
+  pattern.lastIndex = from;
+  return pattern.exec(text);
+}
+
+/**
+ * Finds `<tag ...>text</tag>` pairs without a lazy `[\s\S]*?`, which rescans the rest of
+ * the string for every unclosed tag. Once one search finds no close, no later tag can find one.
+ */
+function findTagPairs(original: string, opening: RegExp, getClosing: (openingMatch: RegExpExecArray) => RegExp): TagPair[] {
+  const pairs: TagPair[] = [];
+  let position = 0;
+  for (;;) {
+    const open = findNextAfter(opening, original, position);
+    if (!open) break;
+    const openEnd = original.indexOf(">", open.index + open[0].length);
+    if (openEnd === -1) break;
+    const close = findNextAfter(getClosing(open), original, openEnd + 1);
+    if (!close) break;
+    const end = close.index + close[0].length;
+    pairs.push({ text: original.slice(openEnd + 1, close.index), matchedText: original.slice(open.index, end) });
+    position = end;
+  }
+  return pairs;
+}
+
+function findBoldTagPairs(original: string): TagPair[] {
+  return findTagPairs(original, BOLD_TAG_OPENING, () => BOLD_TAG_CLOSING);
+}
+
+function findLinkTagPairs(original: string): TagPair[] {
+  return findTagPairs(original, LINK_TAG_OPENING, (open) => new RegExp(`</${open[1]}>`, "gi"));
+}
+
+function findPatternPairs(original: string, pattern: RegExp, textGroup: number): TagPair[] {
+  return [...original.matchAll(pattern)].map((match) => ({ text: match[textGroup] ?? "", matchedText: match[0] }));
+}
+
+function toSpans(original: string, pairs: TagPair[]): Span[] {
   const trimmed = original.trim();
-  return patterns.flatMap((pattern) =>
-    [...original.matchAll(pattern)].map((match) => ({
-      text: match[textGroup] ?? "",
-      isWholeString: match[0] === trimmed,
-    })),
-  );
+  return pairs.map((pair) => ({ text: pair.text, isWholeString: pair.matchedText === trimmed }));
 }
 
 function findBoldSpans(original: string): Span[] {
-  return BOLD_PATTERNS.flatMap((pattern) => findSpans(original, [pattern], 1));
+  const pairs = [
+    ...BOLD_PATTERNS.flatMap((pattern) => findPatternPairs(original, pattern, 1)),
+    ...findBoldTagPairs(original),
+  ];
+  return toSpans(original, pairs);
 }
 
 function findLinks(original: string): Span[] {
-  return [
-    ...findSpans(original, [LINK_PATTERNS[0]], 1),
-    ...findSpans(original, [LINK_PATTERNS[1]], 2),
-  ];
+  return toSpans(original, [...findPatternPairs(original, MARKDOWN_LINK_PATTERN, 1), ...findLinkTagPairs(original)]);
 }
 
 function isMerchantInput(boldText: string): boolean {

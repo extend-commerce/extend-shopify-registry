@@ -6,7 +6,7 @@ import {
   type TableRow,
 } from "@/registry/extend-shopify/blocks/list-page/table-columns";
 
-import { flattenRow } from "./flatten-row";
+import { flattenRow, readFlatValue } from "./flatten-row";
 import { buildColumn, type InferredColumn } from "./infer-columns";
 
 export const columnOverrideSchema = z.object({
@@ -27,7 +27,7 @@ function applyOverride(column: InferredColumn, override: ColumnOverride, flatRow
   const isHidden = override.isHidden ?? column.isHidden;
   if (!override.format || override.format === column.format) return { ...column, label, isHidden };
   // A new format rebuilds the column, so a status gets its tones and a money column loses a stale currency key.
-  const values = flatRows.map((row) => row[column.key]);
+  const values = flatRows.map((row) => readFlatValue(row, column.key));
   const rebuilt = buildColumn(column.key, override.format, values, column.currencyKey);
   return { ...rebuilt, label, alignment: getAlignment(override.format), isHidden };
 }
@@ -43,8 +43,27 @@ export function applyColumnOverrides(
     throw new Error(`The columns override names "${unknownKey.key}", which is not a column. The columns are: ${listKeys(columns)}.`);
   }
   const flatRows = rows.map(flattenRow);
-  return columns.map((column) => {
+  const overridden = columns.map((column) => {
     const override = overrides.find((candidate) => candidate.key === column.key);
     return override ? applyOverride(column, override, flatRows) : column;
   });
+  return showOrphanedCurrencyColumns(columns, overridden, overrides);
+}
+
+/** A currency column hides only because an amount shows it. When no amount does any more, it shows again unless the override hid it. */
+function showOrphanedCurrencyColumns(
+  before: readonly InferredColumn[],
+  after: readonly InferredColumn[],
+  overrides: readonly ColumnOverride[],
+): InferredColumn[] {
+  const keysInUse = getCurrencyKeys(after);
+  const orphanedKeys = [...getCurrencyKeys(before)].filter((key) => !keysInUse.has(key));
+  return after.map((column) => {
+    const hasOverrideForVisibility = overrides.some((override) => override.key === column.key && override.isHidden !== undefined);
+    return orphanedKeys.includes(column.key) && !hasOverrideForVisibility ? { ...column, isHidden: false } : column;
+  });
+}
+
+function getCurrencyKeys(columns: readonly InferredColumn[]): Set<string> {
+  return new Set(columns.flatMap((column) => (column.currencyKey ? [column.currencyKey] : [])));
 }

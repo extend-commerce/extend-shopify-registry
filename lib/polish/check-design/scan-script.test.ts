@@ -53,3 +53,16 @@ describe("scanScript", () => {
     expect(textsOf('const a = "say \\"hi\\""; const b = "b";')).toEqual(['say \\"hi\\"', "b"]);
   });
 });
+
+describe("scanScript on large input", () => {
+  it("scans 30,000 template literals in well under a second", () => {
+    const source = "const a = `x ${y} z`;\n".repeat(30_000);
+
+    const startedAt = performance.now();
+    const { literals } = scanScript(source);
+    const elapsedMilliseconds = performance.now() - startedAt;
+
+    expect(literals).toHaveLength(30_000);
+    expect(elapsedMilliseconds).toBeLessThan(500);
+  });
+});

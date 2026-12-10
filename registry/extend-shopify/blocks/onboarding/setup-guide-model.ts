@@ -22,16 +22,21 @@ export type SetupProgress = {
   label: string;
 };
 
-const MAX_SETUP_STEPS = 5;
+export const MAX_SETUP_STEPS = 5;
 
-/** Throws when the guide breaks the step limit (Built for Shopify 4.2.2) or repeats an id. */
+export function describeStepLimitBroken(stepCount: number): string {
+  return `A setup guide has at most ${MAX_SETUP_STEPS} steps (Built for Shopify 4.2.2). Got ${stepCount}. Cut the steps that aren't needed to start using the app.`;
+}
+
+/** The steps the guide shows. A sixth step is dropped, so a merchant's page never breaks over it. */
+export function limitSteps(steps: readonly SetupStep[]): readonly SetupStep[] {
+  return steps.slice(0, MAX_SETUP_STEPS);
+}
+
+/** Throws when the guide has no steps, breaks the step limit (Built for Shopify 4.2.2) or repeats an id. */
 export function assertStepLimit(steps: readonly SetupStep[]): void {
   if (steps.length === 0) throw new Error("A setup guide needs at least one step.");
-  if (steps.length > MAX_SETUP_STEPS) {
-    throw new Error(
-      `A setup guide has at most ${MAX_SETUP_STEPS} steps (Built for Shopify 4.2.2). Got ${steps.length}. Cut the steps that aren't needed to start using the app.`,
-    );
-  }
+  if (steps.length > MAX_SETUP_STEPS) throw new Error(describeStepLimitBroken(steps.length));
   const ids = new Set<string>();
   for (const step of steps) {
     if (ids.has(step.id)) throw new Error(`Two setup steps share the id "${step.id}".`);

@@ -4,7 +4,7 @@ import { type ReactNode } from "react";
 
 import { SetupGuide, type SetupGuideProps } from "./setup-guide";
 import { LoadingSection } from "./setup-guide-states";
-import { assertStepLimit, canResumeGuide, summarizeProgress, type GuideStatus } from "./setup-guide-model";
+import { assertStepLimit, canResumeGuide, limitSteps, summarizeProgress, type GuideStatus } from "./setup-guide-model";
 
 export type OnboardingPageProps = SetupGuideProps & {
   /** Keep this on your backend, so a dismissed guide stays hidden on another device. */
@@ -17,8 +17,9 @@ export type OnboardingPageProps = SetupGuideProps & {
 };
 
 export function OnboardingPage({ status, isLoading = false, onResume, children, ...guideProps }: OnboardingPageProps) {
-  assertStepLimit(guideProps.steps);
-  const progress = summarizeProgress(guideProps.steps, guideProps.completedStepIds);
+  const shownSteps = limitSteps(guideProps.steps);
+  assertStepLimit(shownSteps);
+  const progress = summarizeProgress(shownSteps, guideProps.completedStepIds);
 
   return (
     <s-page heading="Home" inlineSize="large">

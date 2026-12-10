@@ -21,8 +21,23 @@ describe("formatDate", () => {
     expect(formatDate("2024-12-11")).toBe("Dec 11, 2024");
   });
 
-  it("drops the time of a date-time and reads it in UTC", () => {
-    expect(formatDate("2024-12-11T23:30:00Z")).toBe("Dec 11, 2024");
+  it("drops the time of a date-time", () => {
+    expect(formatDate("2024-12-11T23:30:00Z", "UTC")).toBe("Dec 11, 2024");
+  });
+
+  it("shows a date-time on the day it is in the viewer's time zone", () => {
+    expect(formatDate("2024-12-11T23:30:00-05:00", "America/New_York")).toBe("Dec 11, 2024");
+    expect(formatDate("2024-12-11T23:30:00-05:00", "UTC")).toBe("Dec 12, 2024");
+    expect(formatDate("2024-12-11T23:30:00Z", "Asia/Karachi")).toBe("Dec 12, 2024");
+  });
+
+  it("shows a date without a time as that calendar day in every time zone", () => {
+    expect(formatDate("2024-12-11", "America/Los_Angeles")).toBe("Dec 11, 2024");
+    expect(formatDate("2024-12-11", "Pacific/Auckland")).toBe("Dec 11, 2024");
+  });
+
+  it("shows an impossible date as it is", () => {
+    expect(formatDate("2024-02-31", "UTC")).toBe("2024-02-31");
   });
 
   it("shows text that is not a date as it is", () => {

@@ -18,16 +18,34 @@ export type FillTableReport = {
   files: RenderedCodeFile[];
 };
 
+// Keys and values come from the merchant's data. A pipe would end a table cell and a line break would end the row.
+function toSingleLine(text: string): string {
+  return text.replace(/\s*[\r\n]+\s*/g, " ");
+}
+
+function escapeTableCell(text: string): string {
+  return toSingleLine(text).replaceAll("|", "\\|");
+}
+
+// A backtick inside the text needs a longer fence around it.
+function toCodeSpan(text: string): string {
+  const singleLine = toSingleLine(text);
+  const longestRun = Math.max(0, ...(singleLine.match(/`+/g) ?? []).map((run) => run.length));
+  const fence = "`".repeat(longestRun + 1);
+  return longestRun === 0 ? `${fence}${singleLine}${fence}` : `${fence} ${singleLine} ${fence}`;
+}
+
 function describeColumn(column: InferredColumn, columns: readonly InferredColumn[]): string {
   const notes: string[] = [];
-  if (column.currencyKey) notes.push(`amount, the currency code comes from \`${column.currencyKey}\``);
+  if (column.currencyKey) notes.push(`amount, the currency code comes from ${toCodeSpan(column.currencyKey)}`);
   const amountColumn = columns.find((candidate) => candidate.currencyKey === column.key);
-  if (column.isHidden && amountColumn) notes.push(`hidden, it shows after the amount in \`${amountColumn.key}\``);
+  if (column.isHidden && amountColumn) notes.push(`hidden, it shows after the amount in ${toCodeSpan(amountColumn.key)}`);
   else if (column.isHidden) notes.push("hidden");
   if (column.statusTones) {
     notes.push(Object.entries(column.statusTones).map(([value, tone]) => `${value}: ${tone}`).join(", "));
   }
-  return `| \`${column.key}\` | ${column.label} | ${column.format} | ${column.alignment} | ${notes.join("; ")} |`;
+  const cells = [toCodeSpan(column.key), column.label, column.format, column.alignment, notes.join("; ")];
+  return `| ${cells.map(escapeTableCell).join(" | ")} |`;
 }
 
 function renderCodeFile(file: RenderedCodeFile): string {
@@ -41,7 +59,7 @@ function renderBullets(items: readonly string[], emptyText: string): string[] {
 
 function renderResourceLine(report: FillTableReport): string {
   const { singular, plural } = report.config.resource;
-  if (!report.isDefaultResource) return `Resource: "${singular}" and "${plural}". They word the heading, the actions, the search and the empty states.`;
+  if (!report.isDefaultResource) return `Resource: "${toSingleLine(singular)}" and "${toSingleLine(plural)}". They word the heading, the actions, the search and the empty states.`;
   return `Resource: no name was given, so the page says "${singular}" and "${plural}" (Create ${singular}, Export ${plural}, Search ${plural}). Call fill_table again with \`resource: { "singular": "order", "plural": "orders" }\` to name it.`;
 }
 
@@ -74,7 +92,7 @@ function renderWarnings(columns: readonly InferredColumn[]): string[] {
 export function renderFillTable(report: FillTableReport): string {
   const { entry, config, columns } = report;
   const shownCount = config.columns.length;
-  const searchColumns = config.searchKeys.map((key) => config.columns.find((column) => column.key === key)?.label ?? key);
+  const searchColumns = config.searchKeys.map((key) => toSingleLine(config.columns.find((column) => column.key === key)?.label ?? key));
   return [
     `# ${entry.title} with your columns`,
     "",
@@ -97,13 +115,13 @@ export function renderFillTable(report: FillTableReport): string {
     "",
     "Filters:",
     ...renderBullets(
-      config.filters.map((filter) => `${filter.label} (${filter.kind}, reads \`${filter.key}\`)`),
+      config.filters.map((filter) => `${toSingleLine(filter.label)} (${filter.kind}, reads ${toCodeSpan(filter.key)})`),
       "- None. No column is a status or holds a currency code.",
     ),
     "",
     "Sort options:",
     ...renderBullets(
-      config.sorts.map((option) => `${option.label}${option.id === config.defaultSortId ? " (the default)" : ""}`),
+      config.sorts.map((option) => `${toSingleLine(option.label)}${option.id === config.defaultSortId ? " (the default)" : ""}`),
       "- None.",
     ),
     "",

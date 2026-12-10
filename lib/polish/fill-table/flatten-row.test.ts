@@ -33,6 +33,19 @@ describe("flattenRow", () => {
     expect(flattenRow({ "customer.name": "Grace", customer: { name: "Ada" } })).toEqual({ "customer.name": "Grace" });
   });
 
+  it("keeps fields named like Object.prototype members", () => {
+    const flat = flattenRow({ constructor: "Acme", toString: "x", customer: { hasOwnProperty: 1 } });
+
+    expect(Object.keys(flat)).toEqual(["constructor", "toString", "customer.hasOwnProperty"]);
+    expect(flat.constructor).toBe("Acme");
+  });
+
+  it("keeps a __proto__ field as plain data", () => {
+    const flat = flattenRow(JSON.parse('{"__proto__": {"a": 1}, "b": 2}'));
+
+    expect(Object.keys(flat)).toEqual(["__proto__.a", "b"]);
+  });
+
   it("does not change the row it is given", () => {
     const row = { customer: { name: "Ada" } };
 

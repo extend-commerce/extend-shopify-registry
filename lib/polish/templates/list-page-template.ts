@@ -11,6 +11,7 @@ export const LIST_PAGE_TEMPLATE: TemplateEntry = {
     "One primary page action and two secondary actions that name their object (\"Export price lists\"). Export is hidden while there is nothing to export.",
     "The table has no built-in search, sort or filters. The template builds them in the filters slot. While rows are selected, the slot shows the count and bulk actions.",
     "Deleting asks for confirmation in a modal. Show a toast when a bulk action finishes, by calling shopify.toast.show in your onBulkAction handler.",
+    "The three page actions are yours to wire. Pass onCreate, onExport and onImport, and the buttons call them. Without a handler a button does nothing. The first column is a link only when you pass getRowHref. Without it the name is plain text.",
     "Pagination uses the table's own controls. There is no \"Showing x to y\" line.",
     "Set value, checked and values through the use-wc hook. React renders before Shopify's script defines the elements, so passing them as JSX props leaves the elements broken.",
     "Load polaris-2.js on the page. Inside the Shopify admin it is already loaded.",

@@ -72,13 +72,18 @@ function compareValues(first: number | string, second: number | string): number 
   return String(first).localeCompare(String(second));
 }
 
-function sortRows<Row extends TableRow>(rows: Row[], option: SortOption | undefined, config: ListPageConfig): Row[] {
+function sortRowIndexes(
+  rows: readonly TableRow[],
+  indexes: number[],
+  option: SortOption | undefined,
+  config: ListPageConfig,
+): number[] {
   const column = config.columns.find((candidate) => candidate.key === option?.key);
-  if (!option || !column) return rows;
+  if (!option || !column) return indexes;
   const direction = option.direction === "asc" ? 1 : -1;
-  return [...rows].sort((first, second) => {
-    const firstValue = getSortValue(column, first);
-    const secondValue = getSortValue(column, second);
+  return [...indexes].sort((firstIndex, secondIndex) => {
+    const firstValue = getSortValue(column, rows[firstIndex]);
+    const secondValue = getSortValue(column, rows[secondIndex]);
     if (firstValue === null || secondValue === null) {
       return firstValue === secondValue ? 0 : firstValue === null ? 1 : -1;
     }
@@ -86,12 +91,22 @@ function sortRows<Row extends TableRow>(rows: Row[], option: SortOption | undefi
   });
 }
 
-export function applyQuery<Row extends TableRow>(rows: Row[], query: ListQuery, config: ListPageConfig): Row[] {
+/**
+ * The positions in `rows` of the rows the query shows, in the order it shows them.
+ * Positions, not row objects, so the same object listed twice stays two rows.
+ */
+export function findMatchingRowIndexes(rows: readonly TableRow[], query: ListQuery, config: ListPageConfig): number[] {
   const search = query.search.trim().toLowerCase();
-  const matching = rows
-    .filter((row) => !search || getSearchText(row, config.searchKeys).includes(search))
-    .filter((row) => config.filters.every((filter) => matchesFilter(row, filter, getFilterValues(query, filter.key))));
-  return sortRows(matching, config.sorts.find((option) => option.id === query.sort), config);
+  const matching = rows.flatMap((row, index) => {
+    const isSearchMatch = !search || getSearchText(row, config.searchKeys).includes(search);
+    const isFilterMatch = config.filters.every((filter) => matchesFilter(row, filter, getFilterValues(query, filter.key)));
+    return isSearchMatch && isFilterMatch ? [index] : [];
+  });
+  return sortRowIndexes(rows, matching, config.sorts.find((option) => option.id === query.sort), config);
+}
+
+export function applyQuery<Row extends TableRow>(rows: Row[], query: ListQuery, config: ListPageConfig): Row[] {
+  return findMatchingRowIndexes(rows, query, config).map((index) => rows[index]);
 }
 
 export function getPageCount(matchingCount: number): number {

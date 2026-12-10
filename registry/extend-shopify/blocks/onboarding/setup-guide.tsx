@@ -1,13 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { CompleteSection } from "./setup-guide-states";
 import { ProgressBar, SetupStepRow } from "./setup-guide-steps";
-import { assertStepLimit, summarizeProgress, type SetupStep } from "./setup-guide-model";
+import {
+  assertStepLimit,
+  describeStepLimitBroken,
+  limitSteps,
+  MAX_SETUP_STEPS,
+  summarizeProgress,
+  type SetupStep,
+} from "./setup-guide-model";
 
 export type SetupGuideProps = {
-  /** One to five steps (Built for Shopify 4.2.2). */
+  /** One to five steps (Built for Shopify 4.2.2). The guide shows the first five, and warns in development about the rest. */
   steps: readonly SetupStep[];
   /** The ids of the steps that are done. Work this out from your app's data, so a step marks itself complete. */
   completedStepIds: readonly string[];
@@ -21,9 +28,16 @@ export type SetupGuideProps = {
   onRemove: () => void;
 };
 
-export function SetupGuide({ steps, completedStepIds, subheading, onToggleStep, onDismiss, onRemove }: SetupGuideProps) {
+export function SetupGuide({ steps: givenSteps, completedStepIds, subheading, onToggleStep, onDismiss, onRemove }: SetupGuideProps) {
+  const steps = limitSteps(givenSteps);
   assertStepLimit(steps);
   const progress = summarizeProgress(steps, completedStepIds);
+  const givenStepCount = givenSteps.length;
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "production" && givenStepCount > MAX_SETUP_STEPS) {
+      console.warn(describeStepLimitBroken(givenStepCount));
+    }
+  }, [givenStepCount]);
   // A step the merchant opened or closed by hand keeps that. Every other step is open only while it is the next one to do.
   const [openedByHand, setOpenedByHand] = useState<Record<string, boolean>>({});
 

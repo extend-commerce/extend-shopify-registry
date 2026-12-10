@@ -5,10 +5,6 @@ import { readCellValue, type BadgeTone, type TableColumn, type TableRow } from "
 
 const NEUTRAL_TONE: BadgeTone = "neutral";
 
-function keepOnPage(event: Event): void {
-  event.preventDefault();
-}
-
 function StatusBadge({ column, row }: { column: TableColumn; row: TableRow }) {
   const value = readCellValue(row, column.key);
   const key = String(value);
@@ -18,13 +14,12 @@ function StatusBadge({ column, row }: { column: TableColumn; row: TableRow }) {
 
 // Long text truncates on purpose (DES-12). The cap is narrower on phones so a badge beside the name keeps its place.
 // The full text stays available on hover and to screen readers.
+// Without an href the name is plain text: a link to nowhere would trap keyboard focus and mislead screen readers.
 function PrimaryCell({ column, row, href }: { column: TableColumn; row: TableRow; href?: string }) {
   const text = formatCellText(column, row);
   return (
     <div className="max-w-48 truncate sm:max-w-md" title={text}>
-      <s-link href={href ?? "#"} onClick={href ? undefined : keepOnPage}>
-        {text}
-      </s-link>
+      {href ? <s-link href={href}>{text}</s-link> : text}
     </div>
   );
 }
@@ -81,10 +76,12 @@ export function EmptyNothingYet({
   resource,
   emptyDescription,
   learnMoreHref,
+  onCreate,
 }: {
   resource: Resource;
   emptyDescription: string;
   learnMoreHref?: string;
+  onCreate?: () => void;
 }) {
   return (
     <s-empty-state heading={`Create your first ${resource.singular}`}>
@@ -100,7 +97,7 @@ export function EmptyNothingYet({
           Learn more
         </s-button>
       )}
-      <s-button slot="primary-action" variant="primary">
+      <s-button slot="primary-action" variant="primary" onClick={onCreate}>
         {`Create ${resource.singular}`}
       </s-button>
     </s-empty-state>

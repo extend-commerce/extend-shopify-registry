@@ -342,4 +342,35 @@ describe("the Polish MCP endpoint, called the way an agent calls it", () => {
 
     expect(response.status).toBe(405);
   });
+
+  describe("origin checks on the running server", () => {
+    const initializeBody = JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "initialize",
+      params: { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "origin-test", version: "0.0.0" } },
+    });
+
+    function post(headers: Record<string, string>): Promise<Response> {
+      return fetch(inject("mcpUrl"), {
+        method: "POST",
+        headers: { "content-type": "application/json", accept: "application/json, text/event-stream", ...headers },
+        body: initializeBody,
+      });
+    }
+
+    it("rejects a browser page from a foreign Origin", async () => {
+      expect((await post({ origin: "https://evil.example.com" })).status).toBe(403);
+    });
+
+    it("answers a page served from localhost on the server's own port", async () => {
+      const { port } = new URL(inject("mcpUrl"));
+
+      expect((await post({ origin: `http://localhost:${port}` })).status).toBe(200);
+    });
+
+    it("answers a request with no Origin, like an agent", async () => {
+      expect((await post({})).status).toBe(200);
+    });
+  });
 });
