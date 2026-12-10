@@ -32,6 +32,18 @@
           "type": "registry:component"
         }
       ]
+    },
+    {
+      "name": "use-wc",
+      "type": "registry:hook",
+      "title": "Web component hooks",
+      "description": "React hooks for Shopify's s-* web components: set value, checked and values as DOM properties once the element is defined, and listen for Shopify's own lowercase events such as nextpage.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/hooks/use-wc.ts",
+          "type": "registry:hook"
+        }
+      ]
     }
   ]
 }

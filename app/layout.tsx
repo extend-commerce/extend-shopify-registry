@@ -15,10 +15,10 @@ export default function RootLayout({
   return (
     <html lang="en">
       <head>
-        {/* Same InterVariable stylesheet the Shopify admin loads */}
+        {/* Same ShopifyInter stylesheet the Shopify admin loads */}
         <link
           rel="stylesheet"
-          href="https://cdn.shopify.com/static/fonts/inter/v4/styles.css"
+          href="https://cdn.shopify.com/static/fonts/shopifyinter/v0/styles.css"
         />
       </head>
       <body>{children}</body>

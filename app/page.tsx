@@ -137,7 +137,7 @@ export default function Home() {
           >
             shadcn registry
           </a>
-          . Design tokens are extracted from Shopify&apos;s own polaris.js
+          . Design tokens are extracted from Shopify&apos;s own polaris-2.js
           bundle.{" "}
           <Link
             className="text-(color:--es-text-link) hover:underline"
@@ -193,13 +193,13 @@ export default function Home() {
 
       <Section title="Font">
         <p>
-          Inside the Shopify admin (App Home), InterVariable is already loaded
+          Inside the Shopify admin (App Home), ShopifyInter is already loaded
           and everything matches out of the box. Outside the admin, load the
           same stylesheet Shopify uses:
         </p>
         <CodeBlock
           lang="html"
-          code={`<link rel="stylesheet" href="https://cdn.shopify.com/static/fonts/inter/v4/styles.css" />`}
+          code={`<link rel="stylesheet" href="https://cdn.shopify.com/static/fonts/shopifyinter/v0/styles.css" />`}
         />
       </Section>
 
@@ -259,7 +259,7 @@ export default function Home() {
               {PARTS.map(([name, description]) => (
                 <tr
                   key={name}
-                  className="border-b border-(color:--es-border-subdued) bg-(--es-surface) last:border-b-0"
+                  className="border-b border-(color:--es-border-secondary) bg-(--es-surface) last:border-b-0"
                 >
                   <td className="whitespace-nowrap px-3 py-2 align-top">
                     <code className="text-[0.75rem]">{name}</code>
@@ -290,8 +290,8 @@ export default function Home() {
           Components style themselves with{" "}
           <code className="text-[0.75rem]">--es-*</code> CSS variables from{" "}
           <code className="text-[0.75rem]">extend-shopify-tokens.css</code>.
-          The 100 semantic color tokens are extracted programmatically from
-          Shopify&apos;s polaris.js bundle by{" "}
+          The semantic color tokens are extracted programmatically from
+          Shopify&apos;s polaris-2.js bundle by{" "}
           <code className="text-[0.75rem]">scripts/extract-tokens.mjs</code>;
           structural metrics (heights, radii, the elevation shadow, the focus
           ring) are verified against live-rendered native components. When

@@ -1,20 +1,21 @@
 /**
- * Extracts Shopify admin design tokens from the polaris.js web-components
- * bundle (https://cdn.shopify.com/shopifycloud/polaris.js) and emits
+ * Extracts Shopify admin design tokens from the Polaris 2.x web-components
+ * bundle (https://cdn.shopify.com/shopifycloud/polaris-2.js) and emits
  * registry/extend-shopify/ui/extend-shopify-tokens.css.
  *
- * The bundle's CSS references every semantic token as
- * `var(--t-<name>-<buildhash>, <fallback>)` — the fallbacks ARE the real
- * token values, so we mine those. Structural metrics (heights, paddings,
- * radii, shadows) were verified against live-rendered components and are
- * kept as reviewed constants below; re-verify them when Shopify ships a
- * visibly different admin.
+ * The bundle declares every semantic color as `--p-color-<name>-<buildhash>`
+ * in a base theme block and a default "admin-next" block (see
+ * extract-tokens-core.mjs). We merge those two the way the browser does. Structural
+ * metrics (heights, paddings, radii, shadows) were verified against
+ * live-rendered components and are kept as reviewed constants below;
+ * re-verify them when Shopify ships a visibly different admin.
  *
- * Usage: node scripts/extract-tokens.mjs [path-to-cached-polaris.js]
+ * Usage: node scripts/extract-tokens.mjs [path-to-cached-polaris-2.js]
  */
 import { writeFile, readFile } from "node:fs/promises";
+import { extractColorTokens } from "./extract-tokens-core.mjs";
 
-const BUNDLE_URL = "https://cdn.shopify.com/shopifycloud/polaris.js";
+const BUNDLE_URL = "https://cdn.shopify.com/shopifycloud/polaris-2.js";
 const OUT_PATH = new URL(
   "../registry/extend-shopify/ui/extend-shopify-tokens.css",
   import.meta.url
@@ -24,69 +25,57 @@ const src = process.argv[2]
   ? await readFile(process.argv[2], "utf8")
   : await (await fetch(BUNDLE_URL)).text();
 
-// --- semantic color tokens: var(--t-<name>-<hash>, <fallback>) ---
-const tokens = new Map();
-const re = /var\(\s*(--t-[a-z0-9-]+?)-\d+\s*,/g;
-let m;
-while ((m = re.exec(src))) {
-  let i = re.lastIndex,
-    depth = 1,
-    val = "";
-  while (i < src.length && depth > 0) {
-    const c = src[i];
-    if (c === "(") depth++;
-    else if (c === ")" && --depth === 0) break;
-    val += c;
-    i++;
-  }
-  val = val.replace(/\\n/g, " ").trim().replace(/\s+/g, " ");
-  // nested var() fallbacks reference other hashed tokens; rewrite to --es-
-  val = val.replace(/var\(\s*--t-([a-z0-9-]+?)-\d+\s*,\s*/g, "var(--es-$1, ");
-  const name = m[1].replace(/^--t-/, "");
-  if (!tokens.has(name)) tokens.set(name, val);
-}
-if (tokens.size < 50) {
-  throw new Error(
-    `Only ${tokens.size} tokens extracted — bundle format may have changed`
-  );
-}
+const { tokens } = extractColorTokens(src);
 
-// --- reviewed constants (computed-style verified, 2026-07-22) ---
+// --- reviewed constants (computed-style verified against polaris-2.js, 2026-12-11) ---
+// Values are those of Shopify's default "admin-next" theme. Radii have a
+// circular base value and a larger one for browsers that support
+// `corner-shape: superellipse`, as the bundle's own @supports block does.
 const constants = `
   /* Typography (desktop: min-width 48rem or fine pointer) */
-  --es-font-family: "Inter", -apple-system, BlinkMacSystemFont, "San Francisco",
-    "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --es-font-family: "ShopifyInter", "Inter", "Noto Sans Arabic", "Noto Sans Hebrew",
+    ui-sans-serif, system-ui, sans-serif;
   --es-font-size: 0.8125rem; /* 13px */
   --es-line-height: 1.25rem; /* 20px */
-  --es-font-weight: 450;
-  --es-font-weight-medium: 550;
-  --es-font-weight-bold: 650;
-  --es-letter-spacing: 0rem;
+  --es-font-weight: 400;
+  --es-font-weight-medium: 500;
+  --es-font-weight-bold: 600;
+  --es-letter-spacing: -0.01em; /* -0.13px at 13px */
   --es-font-size-small: 0.75rem; /* 12px */
   --es-line-height-small: 1rem;
 
   /* Input field (s-text-field / s-search-field) */
-  --es-input-height: 2rem; /* 32px */
+  --es-input-height: 1.875rem; /* 30px */
   --es-input-padding-inline: 0.75rem; /* 12px */
   --es-input-gap: 0.5rem; /* 8px */
   --es-input-radius: 0.5rem; /* 8px */
-  --es-input-border-width: 0.04125rem; /* 0.66px hairline */
-  --es-input-border-width-active: 0.0625rem; /* 1px when focused */
-  --es-focus-ring-width: 0.125rem; /* 2px */
+  --es-shadow-input: 0 0.125rem 0.1875rem -0.0625rem rgba(0, 0, 0, 0.04),
+    0 0.1875rem 0.25rem -0.09375rem #0000000a, 0 0 0 0.0625rem #00000021;
+  --es-shadow-input-focus: 0 0.125rem 0.1875rem -0.0625rem rgba(0, 0, 0, 0.04),
+    0 0.1875rem 0.25rem -0.09375rem #0000000a,
+    0 0.25rem 0.3125rem -0.125rem #0000000a,
+    0 0 0 0.0625rem var(--es-border-focus), 0 0 0 0.1875rem #3573f60f,
+    0 0.25rem 1.25rem 0.125rem #3573f60f, inset 0 0 0.5rem 0.0625rem #3573f60d;
+  --es-focus-ring-width: 0.125rem; /* 2px, buttons and rows */
   --es-focus-ring-offset: 0.0625rem; /* 1px */
+  --es-corner-shape: normal;
 
   /* Overlay surfaces (s-popover) */
   --es-popover-radius: 0.75rem; /* 12px */
-  --es-shadow-popover: 0 0.5rem 1.5rem -0.5rem rgba(0, 0, 0, 0.28),
-    0 0.5rem 1rem -0.25rem rgba(0, 0, 0, 0.05),
-    0 0.1875rem 0.375rem 0 rgba(0, 0, 0, 0.05),
-    0 0.125rem 0.25rem 0 rgba(0, 0, 0, 0.05),
-    0 0.0625rem 0.125rem 0 rgba(0, 0, 0, 0.05),
-    0 0 0 0.0625rem rgba(0, 0, 0, 0.06);
+  --es-shadow-popover: 0 0.125rem 0.125rem -0.0625rem rgba(0, 0, 0, 0.06),
+    0 0.1875rem 0.25rem -0.125rem #0000000f,
+    0 0.375rem 0.5rem -0.1875rem #0000000f,
+    0 0.75rem 1rem -0.25rem #0000000f, 0 0 0 0.0625rem #00000014;
 
   /* Icon */
   --es-icon-size: 1.25rem; /* 20px */
 `;
+
+const superellipseConstants = `
+    --es-corner-shape: superellipse(1.333);
+    --es-input-radius: 0.75rem; /* 12px */
+    --es-popover-radius: 1rem; /* 16px */
+  `;
 
 const lines = [...tokens.entries()]
   .sort(([a], [b]) => a.localeCompare(b))
@@ -95,16 +84,20 @@ const lines = [...tokens.entries()]
 
 const css = `/* GENERATED by scripts/extract-tokens.mjs — do not edit by hand.
  * Semantic values mined from ${BUNDLE_URL}
- * Structural constants verified against live-rendered components.
+ * Structural constants verified against live-rendered polaris-2.js components.
  *
- * Font: Shopify admin uses InterVariable. Inside App Home it is provided by
+ * Font: Shopify admin uses ShopifyInter. Inside App Home it is provided by
  * the platform. Outside the admin, load:
- *   https://cdn.shopify.com/static/fonts/inter/v4/styles.css
+ *   https://cdn.shopify.com/static/fonts/shopifyinter/v0/styles.css
  */
 :root {
 ${constants}
   /* Semantic tokens (${tokens.size}) */
 ${lines}
+}
+
+@supports (corner-shape: superellipse(4)) {
+  :root {${superellipseConstants}}
 }
 `;
 

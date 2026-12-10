@@ -35,11 +35,11 @@ token layer) and the `@base-ui/react` + `@shopify/polaris-icons` dependencies.
 
 ### Font
 
-Inside the Shopify admin (App Home) InterVariable is already loaded. Outside
+Inside the Shopify admin (App Home) ShopifyInter is already loaded. Outside
 the admin, load the same stylesheet Shopify uses:
 
 ```html
-<link rel="stylesheet" href="https://cdn.shopify.com/static/fonts/inter/v4/styles.css" />
+<link rel="stylesheet" href="https://cdn.shopify.com/static/fonts/shopifyinter/v0/styles.css" />
 ```
 
 ## Components
@@ -48,13 +48,15 @@ the admin, load the same stylesheet Shopify uses:
 | --- | --- |
 | `combobox` | Composable combobox following the Base UI anatomy: search field with magnifier prefix, pinned action row, two-line options, disabled rows with suffix text, empty state, async filtering. Single-select. |
 | `customer-picker` | Assembled block reproducing the admin customer picker (create-action row, customers with emails, disabled reasons). |
+| `use-wc` | Hooks for driving Shopify's `s-*` web components from React: `useWcProperty` sets `value`, `checked` and `values` as DOM properties once the element is defined, and `useWcEvent` listens for Shopify's own lowercase events such as `nextpage`. Install with `npx shadcn@latest add @extend-shopify/use-wc`. |
 
 ## How fidelity works
 
 - `scripts/extract-tokens.mjs` mines the semantic design tokens straight from
-  Shopify's `polaris.js` CDN bundle (the real values live in its CSS `var()`
-  fallbacks) and emits `registry/extend-shopify/ui/extend-shopify-tokens.css`
-  as `--es-*` variables. Re-run it when Shopify ships a design change:
+  Shopify's `polaris-2.js` CDN bundle (the semantic colors are declared as
+  `--p-color-*` custom properties in its default "admin-next" theme) and
+  emits `registry/extend-shopify/ui/extend-shopify-tokens.css` as `--es-*`
+  variables. Re-run it when Shopify ships a design change:
 
   ```bash
   node scripts/extract-tokens.mjs
