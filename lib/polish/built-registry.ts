@@ -5,12 +5,14 @@ import checklistsItem from "@/public/r/polish-checklists.json";
 import copyRulesItem from "@/public/r/polish-rules-copy.json";
 import designRulesItem from "@/public/r/polish-rules-design.json";
 import detailPageItem from "@/public/r/detail-page.json";
+import emptyStateItem from "@/public/r/empty-state.json";
 import emptyStatesRulesItem from "@/public/r/polish-rules-empty-states.json";
 import errorsRulesItem from "@/public/r/polish-rules-errors.json";
 import formsRulesItem from "@/public/r/polish-rules-forms.json";
 import layoutRulesItem from "@/public/r/polish-rules-layout.json";
 import listPageItem from "@/public/r/list-page.json";
 import listPageSavedViewsItem from "@/public/r/list-page-saved-views.json";
+import onboardingItem from "@/public/r/onboarding.json";
 import onboardingRulesItem from "@/public/r/polish-rules-onboarding.json";
 import settingsPageItem from "@/public/r/settings-page.json";
 import tablesRulesItem from "@/public/r/polish-rules-tables.json";
@@ -65,6 +67,8 @@ const CODE_ITEMS: Record<string, unknown> = {
   "list-page-saved-views": listPageSavedViewsItem,
   "detail-page": detailPageItem,
   "settings-page": settingsPageItem,
+  "empty-state": emptyStateItem,
+  onboarding: onboardingItem,
 };
 
 function readCodeItem(codeSource: string): z.infer<typeof builtCodeItemSchema> {

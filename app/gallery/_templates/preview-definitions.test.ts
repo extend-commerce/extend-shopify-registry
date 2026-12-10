@@ -93,3 +93,42 @@ describe("the settings page preview", () => {
     expect(settingsPage.currentNavItem).toBe("Settings");
   });
 });
+
+describe("the empty state preview", () => {
+  const emptyState = PREVIEW_DEFINITIONS["empty-state"];
+
+  it("offers the three cases, a search that matched nothing, and the worst case", () => {
+    expect(emptyState.states.map((state) => state.key)).toEqual([
+      "nothing-yet",
+      "setup-needed",
+      "no-matches",
+      "search-no-matches",
+      "worst-case",
+    ]);
+  });
+
+  it("opens on nothing yet", () => {
+    expect(parseSelection(emptyState, {}).state).toBe("nothing-yet");
+  });
+});
+
+describe("the onboarding preview", () => {
+  const onboarding = PREVIEW_DEFINITIONS.onboarding;
+
+  it("offers fresh, in progress, all done, dismissed and loading, plus the worst case, and highlights Home", () => {
+    expect(onboarding.states.map((state) => state.key)).toEqual([
+      "fresh",
+      "in-progress",
+      "all-done",
+      "dismissed",
+      "loading",
+      "worst-case",
+    ]);
+    expect(onboarding.currentNavItem).toBe("Home");
+  });
+
+  it("tells the engineer what to press to see the states that need a click", () => {
+    expect(onboarding.stateHints?.["all-done"]).toContain("Remove guide");
+    expect(onboarding.stateHints?.dismissed).toContain("Show setup guide");
+  });
+});

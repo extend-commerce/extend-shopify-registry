@@ -74,3 +74,34 @@ describe("getTemplateText for the pages with a save bar", () => {
     expect(text).toContain("- @extend-shopify/save-bar-form");
   });
 });
+
+describe("the empty state and onboarding templates", () => {
+  it("lists both with their gallery links", () => {
+    const text = getListTemplatesText(ORIGIN);
+
+    expect(text).toContain("## empty-state");
+    expect(text).toContain("- Gallery: http://polish.test/gallery/empty-state");
+    expect(text).toContain("## onboarding");
+    expect(text).toContain("- Gallery: http://polish.test/gallery/onboarding");
+  });
+
+  it("tells an agent when to use the empty state template and when the list page's own is enough", () => {
+    const text = getTemplateText("empty-state", ORIGIN);
+
+    expect(text).toContain("export function NothingYetPage(");
+    expect(text).toContain("export function NoMatchesPage(");
+    expect(text).toContain("The list page already has the nothing yet and no matches states built in");
+    expect(text).toMatch(/## Rules it follows\n\n.*EMP-02/);
+    expect(text).toContain("npx shadcn@latest add @extend-shopify/empty-state");
+  });
+
+  it("gives the onboarding code, the hook it needs and the step limit rule", () => {
+    const text = getTemplateText("onboarding", ORIGIN);
+
+    expect(text).toContain("export function OnboardingPage(");
+    expect(text).toContain('from "@/hooks/use-wc"');
+    expect(text).not.toContain("@/registry/extend-shopify");
+    expect(text).toContain("- @extend-shopify/use-wc");
+    expect(text).toMatch(/## Rules it follows\n\n.*ONB-01/);
+  });
+});

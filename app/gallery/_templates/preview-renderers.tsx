@@ -9,10 +9,12 @@ import { SavedViews } from "@/registry/extend-shopify/blocks/list-page/saved-vie
 import { type SavedView, type SavedViewParameters } from "@/registry/extend-shopify/blocks/list-page/saved-views-query";
 
 import { DetailPagePreview } from "./detail-page-preview";
+import { EmptyStatePreview } from "./empty-state-preview";
 import { type TableDataset } from "../_lib/table-data-messages";
 import { useReceivedTableDataset } from "../_lib/use-received-table-dataset";
 import { findNoMatchesQuery } from "./no-matches-query";
 import { getListPageScene } from "./list-page-sample-data";
+import { OnboardingPreview } from "./onboarding-preview";
 import { type PreviewSelection } from "./preview-definitions";
 import { SettingsPagePreview } from "./settings-page-preview";
 
@@ -91,6 +93,8 @@ const PREVIEW_RENDERERS: Record<string, (selection: PreviewSelection) => ReactNo
   "list-page": (selection) => <ListPagePreview selection={selection} />,
   "detail-page": (selection) => <DetailPagePreview selection={selection} />,
   "settings-page": (selection) => <SettingsPagePreview selection={selection} />,
+  "empty-state": (selection) => <EmptyStatePreview selection={selection} />,
+  onboarding: (selection) => <OnboardingPreview selection={selection} />,
 };
 
 export function TemplatePreview({
