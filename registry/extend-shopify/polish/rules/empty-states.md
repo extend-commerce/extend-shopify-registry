@@ -66,3 +66,35 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 - Rule: For a non-empty status message, use a banner, not an empty state.
 - Reason: Shopify's empty state component documentation says so. Read the source for the original wording.
 - Source: [Empty state component documentation](https://shopify.dev/docs/api/app-home/latest/web-components/feedback-and-status-indicators/empty-state)
+
+## POS-FDB-16
+
+- Check: review
+- Surfaces: pos
+- Rule: Use s-empty-state for no results, an empty list, first use and no data. The heading and subheading say what is missing and what to do, and the primary-action slot holds the fix.
+- Reason: Shopify's Empty state page says so. Read the source for the original wording.
+- Source: [Empty state](https://shopify.dev/docs/api/pos-ui-extensions/latest/web-components/layout-and-structure/empty-state)
+
+## POS-FDB-17
+
+- Check: lint
+- Surfaces: pos
+- Rule: Draw the empty state graphic with an s-icon of type alert-circle, search, info or circle-info. Nothing else.
+- Reason: Shopify's Empty state page says so. Read the source for the original wording.
+- Source: [Empty state](https://shopify.dev/docs/api/pos-ui-extensions/latest/web-components/layout-and-structure/empty-state)
+
+## POS-FDB-18
+
+- Check: review
+- Surfaces: pos
+- Rule: Write different empty copy for "nothing here yet" and "the filter matched nothing".
+- Reason: Shopify's Empty state page says so. Read the source for the original wording.
+- Source: [Empty state](https://shopify.dev/docs/api/pos-ui-extensions/latest/web-components/layout-and-structure/empty-state)
+
+## POS-FDB-22
+
+- Check: review
+- Surfaces: pos
+- Rule: Use s-empty-state for an empty or error view. Do not build one by hand from a stack, an icon and a button.
+- Reason: Shopify says nothing on this as one rule. This is Polish's call, taken from Shopify's Empty state page.
+- Source: [Empty state](https://shopify.dev/docs/api/pos-ui-extensions/latest/web-components/layout-and-structure/empty-state)
