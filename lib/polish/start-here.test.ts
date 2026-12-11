@@ -32,4 +32,15 @@ describe("renderStartHere", () => {
   it("says that every flag is fixed or justified in the pull request", () => {
     expect(renderStartHere()).toContain("Every flag must be fixed or justified in the pull request");
   });
+
+  it("says there is no POS workflow yet, and never answers with an empty page", () => {
+    const text = renderStartHere("pos");
+
+    expect(text).toContain("No workflow for the pos surface yet.");
+    expect(text).not.toContain("## Workflow");
+  });
+
+  it("answers for admin when asked for admin", () => {
+    expect(renderStartHere("admin")).toBe(renderStartHere());
+  });
 });

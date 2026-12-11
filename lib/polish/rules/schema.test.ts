@@ -1,0 +1,16 @@
+import { describe, expect, it } from "vitest";
+
+import { RULE_ID_PATTERN } from "./schema";
+
+describe("RULE_ID_PATTERN", () => {
+  it.each(["GRM-02", "TAB-10", "POS-TGT-01", "POS-CPY-11"])("accepts %s", (id) => {
+    expect(RULE_ID_PATTERN.test(id)).toBe(true);
+  });
+
+  it.each(["GRM-2", "grm-02", "POS-TG-01", "POS-GRM-1", "XPOS-TGT-01", "POS-TGT-01x", "BANNED-WORD", "POS-POS-TGT-01"])(
+    "rejects %s",
+    (id) => {
+      expect(RULE_ID_PATTERN.test(id)).toBe(false);
+    },
+  );
+});

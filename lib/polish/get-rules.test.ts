@@ -45,4 +45,19 @@ describe("getRules", () => {
     expect(markdown).toContain("## Design checklist");
     expect(markdown).toContain("10. Do our custom pieces look like they belong next to Shopify's components?");
   });
+
+  it("answers for admin when asked for admin", () => {
+    expect(getRules("forms", "admin")).toBe(getRules("forms"));
+    expect(getRules("checklists", "admin")).toBe(getRules("checklists"));
+  });
+
+  it("says there are no POS rules in a topic yet, and that no topic has any", () => {
+    const markdown = getRules("copy", "pos");
+
+    expect(markdown).toBe('There are no pos rules for the topic "copy". Topics with pos rules: none yet.\n');
+  });
+
+  it("says there are no POS checklists yet", () => {
+    expect(getRules("checklists", "pos")).toContain('There are no pos rules for the topic "checklists".');
+  });
 });

@@ -6,6 +6,7 @@ import {
   describeUnknownTemplate,
   findTemplate,
   listTemplates,
+  SURFACE_LABELS,
   type TemplateEntry,
 } from "./catalogue";
 
@@ -13,7 +14,7 @@ function makeEntry(name: string): TemplateEntry {
   return {
     name,
     title: name,
-    surface: "admin app page",
+    surface: "admin",
     whenToUse: "When testing.",
     notes: [],
     sampleCopy: [],
@@ -44,7 +45,11 @@ describe("listTemplates", () => {
   });
 
   it("lists the templates of the surface asked for", () => {
-    expect(listTemplates(entries, "admin app page")).toHaveLength(2);
+    expect(listTemplates(entries, "admin")).toHaveLength(2);
+  });
+
+  it("lists nothing for a surface with no templates", () => {
+    expect(listTemplates(entries, "pos")).toEqual([]);
   });
 });
 
@@ -70,5 +75,11 @@ describe("buildAgentPrompt", () => {
 describe("buildInstallCommand", () => {
   it("installs from the extend-shopify registry", () => {
     expect(buildInstallCommand("list-page")).toBe("npx shadcn@latest add @extend-shopify/list-page");
+  });
+});
+
+describe("SURFACE_LABELS", () => {
+  it("prints admin templates with the label they always had", () => {
+    expect(SURFACE_LABELS.admin).toBe("admin app page");
   });
 });

@@ -18,6 +18,7 @@ import settingsPageItem from "@/public/r/settings-page.json";
 import tablesRulesItem from "@/public/r/polish-rules-tables.json";
 
 import { type RuleTopic } from "./rules/schema";
+import { type Surface } from "./surface";
 
 const builtItemSchema = z.object({
   name: z.string(),
@@ -45,8 +46,19 @@ export function readBuiltRulesMarkdown(topic: RuleTopic): string {
   return readContent(RULES_ITEMS[topic]);
 }
 
-export function readBuiltChecklistsMarkdown(): string {
-  return readContent(checklistsItem);
+// One checklists item per surface. A surface with no item has no checklists yet.
+const CHECKLISTS_ITEMS: Partial<Record<Surface, unknown>> = {
+  admin: checklistsItem,
+};
+
+export function hasBuiltChecklists(surface: Surface): boolean {
+  return CHECKLISTS_ITEMS[surface] !== undefined;
+}
+
+export function readBuiltChecklistsMarkdown(surface: Surface = "admin"): string {
+  const item = CHECKLISTS_ITEMS[surface];
+  if (item === undefined) throw new Error(`There are no built checklists for the ${surface} surface`);
+  return readContent(item);
 }
 
 export function readBuiltBannedWordsJson(): string {

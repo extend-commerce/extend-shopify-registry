@@ -6,8 +6,8 @@ import {
   findTemplate,
   listTemplates,
   type TemplateEntry,
-  type TemplateSurface,
 } from "./templates/catalogue";
+import { describeMissingForSurface, type Surface } from "./surface";
 import { renderTemplate, renderTemplateList, type TemplateCode } from "./templates/render-template";
 
 export function readInstalledFiles(codeSource: string): BuiltCodeFile[] {
@@ -21,8 +21,10 @@ export function readTemplateCode(entry: TemplateEntry): TemplateCode {
   };
 }
 
-export function getListTemplatesText(galleryOrigin: string, surface?: TemplateSurface): string {
-  return renderTemplateList(listTemplates(REGISTERED_TEMPLATES, surface), galleryOrigin);
+export function getListTemplatesText(galleryOrigin: string, surface: Surface = "admin"): string {
+  const entries = listTemplates(REGISTERED_TEMPLATES, surface);
+  if (entries.length === 0) return describeMissingForSurface("templates", surface);
+  return renderTemplateList(entries, galleryOrigin);
 }
 
 /** Throws when the name is not a registered template, so the MCP answers with an error. */

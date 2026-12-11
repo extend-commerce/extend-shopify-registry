@@ -1,12 +1,10 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
-import { z } from "zod";
 
 import { ADMIN_ANSWER_CASES } from "./admin-answer-cases";
+import { connectPolishClient, type PolishClient } from "./polish-client";
 
 const FIXTURE_DIRECTORY = fileURLToPath(new URL("../fixtures/admin-answers/", import.meta.url));
 const ORIGIN_PLACEHOLDER = "<origin>";
@@ -15,17 +13,12 @@ const ORIGIN_PLACEHOLDER = "<origin>";
 const OTHER_SURFACES_SECTION = '\n## Other surfaces\n\nPOS: call start_here with surface "pos".\n';
 const OMITTED_SURFACE_FOOTER = '\nNo surface given, so this is the admin answer. For POS, pass surface "pos".\n';
 
-const toolResultSchema = z.object({
-  content: z.array(z.object({ type: z.literal("text"), text: z.string() })).min(1),
-  isError: z.boolean().optional(),
-});
-
-let client: Client;
+let client: PolishClient;
 
 async function readAnswer(tool: string, args: Record<string, unknown>): Promise<string> {
-  const result = toolResultSchema.parse(await client.callTool({ name: tool, arguments: args }));
-  expect(result.isError).not.toBe(true);
-  return result.content[0].text;
+  const { isError, text } = await client.callTool(tool, args);
+  expect(isError).toBe(false);
+  return text;
 }
 
 function removeOptionalSuffix(text: string, suffix: string): string {
@@ -39,8 +32,7 @@ function toAdminBody(answer: string, origin: string): string {
 }
 
 beforeAll(async () => {
-  client = new Client({ name: "polish-admin-pin-client", version: "0.0.0" });
-  await client.connect(new StreamableHTTPClientTransport(new URL(inject("mcpUrl"))));
+  client = await connectPolishClient(inject("mcpUrl"));
 });
 
 afterAll(async () => {

@@ -21,6 +21,19 @@ describe("getListTemplatesText", () => {
   });
 });
 
+describe("getListTemplatesText for a surface", () => {
+  it("lists the admin templates for admin and for no surface alike", () => {
+    expect(getListTemplatesText(ORIGIN, "admin")).toBe(getListTemplatesText(ORIGIN));
+  });
+
+  it("says there are no templates for POS yet, and never answers with an empty page", () => {
+    const text = getListTemplatesText(ORIGIN, "pos");
+
+    expect(text).toContain("No templates for the pos surface yet.");
+    expect(text).not.toContain("## list-page");
+  });
+});
+
 describe("getTemplateText", () => {
   const text = getTemplateText("list-page", ORIGIN);
 
