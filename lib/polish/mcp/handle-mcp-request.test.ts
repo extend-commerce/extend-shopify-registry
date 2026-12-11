@@ -54,6 +54,36 @@ describe("handleMcpRequest origin checks", () => {
 
     expect(response.status).toBe(200);
   });
+
+  it("accepts the deployment's own Vercel host with no configuration", async () => {
+    const environment = { VERCEL_URL: "polish-abc123.vercel.app" };
+
+    const response = await handleMcpRequest(
+      buildPost({ host: "polish-abc123.vercel.app", origin: "https://polish-abc123.vercel.app" }),
+      environment,
+    );
+
+    expect(response.status).toBe(200);
+  });
+
+  it("still rejects a foreign host on a Vercel deployment", async () => {
+    const environment = { VERCEL_URL: "polish-abc123.vercel.app" };
+
+    const response = await handleMcpRequest(buildPost({ host: "rebind.example.com" }), environment);
+
+    expect(response.status).toBe(403);
+  });
+
+  it("still rejects a foreign Origin on a Vercel deployment", async () => {
+    const environment = { VERCEL_URL: "polish-abc123.vercel.app" };
+
+    const response = await handleMcpRequest(
+      buildPost({ host: "polish-abc123.vercel.app", origin: "https://evil.example.com" }),
+      environment,
+    );
+
+    expect(response.status).toBe(403);
+  });
 });
 
 describe("handleMcpRequest body limit", () => {

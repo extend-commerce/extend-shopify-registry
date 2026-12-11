@@ -18,7 +18,7 @@ export function SegmentedControl({
   onChange: (value: string) => void;
 }) {
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex max-w-full flex-wrap items-center gap-x-2 gap-y-1">
       <span className="text-(color:--es-text-secondary)">{label}</span>
       <ToggleGroup
         aria-label={label}
@@ -26,7 +26,7 @@ export function SegmentedControl({
         onValueChange={([chosen]) => {
           if (chosen) onChange(chosen);
         }}
-        className="inline-flex gap-0.5 rounded-(--es-input-radius) bg-(--es-surface-tertiary) p-0.5"
+        className="inline-flex max-w-full flex-wrap gap-0.5 rounded-(--es-input-radius) bg-(--es-surface-tertiary) p-0.5"
       >
         {choices.map((choice) => (
           <Toggle
