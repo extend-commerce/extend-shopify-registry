@@ -51,10 +51,39 @@ describe("getRules", () => {
     expect(getRules("checklists", "admin")).toBe(getRules("checklists"));
   });
 
-  it("says there are no POS rules in a topic yet, and that no topic has any", () => {
+  it("says there are no POS rules in a topic without any, and names the topics that have some", () => {
+    expect(getRules("layout", "pos")).toBe(
+      'There are no pos rules for the topic "layout". Topics with pos rules: copy, design.\n',
+    );
+  });
+
+  describe("copy rules for POS", () => {
     const markdown = getRules("copy", "pos");
 
-    expect(markdown).toBe('There are no pos rules for the topic "copy". Topics with pos rules: none yet.\n');
+    it("returns the eight POS copy rules", () => {
+      for (const id of ["01", "02", "04", "05", "06", "07", "08", "11"]) expect(markdown).toContain(`## POS-CPY-${id}`);
+      expect(markdown.match(/^## POS-CPY-/gm)).toHaveLength(8);
+    });
+
+    it("returns the shared admin copy rules and the banned word list", () => {
+      expect(markdown).toContain("## GRM-02");
+      expect(markdown).toContain("## Banned words");
+      expect(markdown).toContain("- seamlessly:");
+    });
+
+    it("leaves out the admin only copy rules", () => {
+      for (const id of ["VOI-01", "CON-08", "CON-09", "CON-10", "GRM-28", "WRD-08", "WRD-12", "WRD-20"]) {
+        expect(markdown).not.toContain(`## ${id}\n`);
+      }
+    });
+
+    it("never prints the Surfaces line", () => {
+      expect(markdown).not.toContain("Surfaces");
+    });
+
+    it("keeps the POS rules out of the admin copy rules", () => {
+      expect(getRules("copy", "admin")).not.toContain("POS-CPY");
+    });
   });
 
   it("says there are no POS checklists yet", () => {

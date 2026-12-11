@@ -469,6 +469,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## TRU-04
 
 - Check: review
+- Surfaces: admin, pos
 - Rule: No countdown timers, guilt or shame wording on buttons, or rewards for 5-star reviews.
 - Reason: Built for Shopify requirement 4.3.2. Apps are rejected for breaking it.
 - Source: [Built for Shopify requirements](https://shopify.dev/docs/apps/launch/built-for-shopify/requirements), [Alerts guidelines](https://shopify.dev/docs/apps/design/user-experience/alerts)
