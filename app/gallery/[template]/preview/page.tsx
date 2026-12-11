@@ -26,7 +26,7 @@ export default async function TemplatePreviewPage({
   const isPasted = takesPastedData && query.source === "pasted";
 
   return (
-    <div className="min-h-svh bg-(--es-surface-tertiary)">
+    <div className="min-h-svh bg-(--es-bg)">
       <PolarisScript />
       <PolarisReadyGate>
         <TemplatePreview name={template} selection={selection} isPasted={isPasted} />
