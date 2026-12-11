@@ -6,7 +6,6 @@ import { readPosIcons, readPosTagShapes, readPosTags, readPosTargets } from "@/s
 import { POS_ELEMENT_CLASSES } from "../elements/define-pos-elements";
 import type { PropSpec } from "../elements/element-spec";
 import { NOT_DRAWN } from "../elements/not-drawn";
-import { PENDING_TAGS } from "../elements/pending-tags";
 import { KNOWN_POS_ICONS, KNOWN_POS_TARGETS } from "../known-package-surface";
 
 type TagShapes = ReturnType<typeof readPosTagShapes>;
@@ -61,14 +60,13 @@ describe("the tag list", () => {
   const packageTags = readPosTags();
   const definedTags = POS_ELEMENT_CLASSES.map((elementClass) => elementClass.spec.tag);
 
-  it("is the defined elements plus the pending ones, with nothing missing and nothing extra", () => {
-    const known = [...definedTags, ...PENDING_TAGS];
-    expect({ missing: difference(packageTags, known), extra: difference(known, packageTags) }).toEqual({ missing: [], extra: [] });
+  it("is exactly the package's tags, with nothing missing and nothing extra", () => {
+    expect({ missing: difference(packageTags, definedTags), extra: difference(definedTags, packageTags) }).toEqual({ missing: [], extra: [] });
   });
 
-  it("lists no tag twice and no tag as both defined and pending", () => {
-    expect(difference(definedTags, PENDING_TAGS)).toEqual(definedTags);
-    expect(new Set([...definedTags, ...PENDING_TAGS]).size).toBe(definedTags.length + PENDING_TAGS.length);
+  it("defines each of the 40 POS tags once", () => {
+    expect(definedTags).toHaveLength(40);
+    expect(new Set(definedTags).size).toBe(40);
   });
 
   it("finds the tags in the package's type files", () => {

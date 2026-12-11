@@ -1,10 +1,16 @@
-import { describePadding, describeSize, toSpaceValue } from "./box-model";
+import { describePadding, describeSize, resolvePadding, toSpaceValue } from "./box-model";
+import { CARD_CONTAINER_TAGS, CARD_SURFACE_DECLARATIONS } from "./card-surface";
 import type { ElementSpec } from "./element-spec";
 import { PosElement } from "./pos-element";
+import { findEnclosingElement, queryRequired } from "./shadow-dom";
 import { GAP_PROP, ID_PROP, PADDING_PROPS, SINGLE_GAP_PROP, SIZE_PROPS } from "./shared-specs";
 
 const ALIGNMENT_MODIFIERS = ["first", "last", "safe", "unsafe"];
 const DISTRIBUTION_VALUES = ["space-around", "space-between", "space-evenly"];
+
+function hasPadding(values: Record<string, unknown>): boolean {
+  return Object.values(resolvePadding(values)).some((keyword) => keyword !== undefined && keyword !== "none");
+}
 
 export class SBoxElement extends PosElement {
   static readonly spec: ElementSpec = {
@@ -14,9 +20,12 @@ export class SBoxElement extends PosElement {
     slots: [],
   };
 
+  // Shopify's box image draws a padded box as a raised card, while its block image draws the same kind of box
+  // as plain content inside the block's own card. So a padded box is a card unless it already sits inside one.
   protected describeHost(): string[] {
     const values = this.getPropValues();
-    return [...describeSize(values), ...describePadding(values)];
+    const isCard = hasPadding(values) && findEnclosingElement(this, CARD_CONTAINER_TAGS) === null;
+    return [...describeSize(values), ...describePadding(values), ...(isCard ? [...CARD_SURFACE_DECLARATIONS, "border-radius: var(--pos-radius-box)"] : [])];
   }
 }
 
@@ -28,12 +37,27 @@ export class SScrollBoxElement extends PosElement {
     slots: [],
   };
 
-  // A scrolling box shows no scrollbar in Shopify's images.
-  static readonly styles = ":host { overflow: auto; scrollbar-width: none; overscroll-behavior: contain; }";
+  // A scrolling box shows no scrollbar in Shopify's images. It clips only once its content is bigger than it is,
+  // because clipping a box that fits would cut off the soft shadow of the card inside it, which Shopify's image shows.
+  static readonly styles = ":host { overscroll-behavior: contain; scrollbar-width: none; } :host([data-scrolls]) { overflow: auto; }";
+
+  protected buildContent(root: ShadowRoot): void {
+    super.buildContent(root);
+    queryRequired<HTMLSlotElement>(root, "slot").addEventListener("slotchange", () => this.#updateScrolling());
+    if (typeof ResizeObserver !== "undefined") new ResizeObserver(() => this.#updateScrolling()).observe(this);
+  }
 
   protected describeHost(): string[] {
     const values = this.getPropValues();
     return [...describeSize(values), ...describePadding(values)];
+  }
+
+  protected renderContent(): void {
+    this.#updateScrolling();
+  }
+
+  #updateScrolling(): void {
+    this.toggleAttribute("data-scrolls", this.scrollHeight > this.clientHeight || this.scrollWidth > this.clientWidth);
   }
 }
 

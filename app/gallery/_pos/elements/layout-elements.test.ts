@@ -107,6 +107,18 @@ describe("s-box and s-scroll-box", () => {
     expect(readHostStyle(scrollBox)).toContain("max-block-size: 200px");
     expect(scrollBox.shadowRoot?.textContent).toContain("scrollbar-width: none");
   });
+
+  it("clips and scrolls a scroll box only once its content is bigger than it is, so a card that fits keeps its shadow", async () => {
+    const scrollBox = await mount("s-scroll-box");
+    expect(scrollBox.hasAttribute("data-scrolls")).toBe(false);
+    Object.defineProperty(scrollBox, "scrollHeight", { configurable: true, value: 300 });
+    Object.defineProperty(scrollBox, "clientHeight", { configurable: true, value: 200 });
+    scrollBox.shadowRoot?.querySelector("slot")?.dispatchEvent(new Event("slotchange"));
+    expect(scrollBox.hasAttribute("data-scrolls")).toBe(true);
+    Object.defineProperty(scrollBox, "clientHeight", { configurable: true, value: 300 });
+    scrollBox.shadowRoot?.querySelector("slot")?.dispatchEvent(new Event("slotchange"));
+    expect(scrollBox.hasAttribute("data-scrolls")).toBe(false);
+  });
 });
 
 describe("s-stack", () => {

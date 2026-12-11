@@ -2,6 +2,7 @@ import { APP_ICON_STYLES, APP_NAME_PLACEHOLDER, createAppIcon, createCloseGlyph 
 import type { ElementSpec } from "./element-spec";
 import { PosElement } from "./pos-element";
 import { countEnclosingSections } from "./layout-text-elements";
+import { createElementWith, createSlot, hasAssignedContent, queryRequired } from "./shadow-dom";
 import { ID_PROP } from "./shared-specs";
 
 /** Fired by the close control of `s-page`. The preview host listens and closes the sheet. */
@@ -9,35 +10,12 @@ export const PAGE_CLOSE_EVENT = "polish-page-close";
 
 const CARD_STYLES = `
   :host { background: var(--pos-color-surface); border-radius: var(--pos-radius-card); box-shadow: 0 0 var(--pos-space-large) var(--pos-color-shadow); overflow: hidden; font-family: var(--pos-font-family); color: var(--pos-color-text); }
-  .header { display: flex; align-items: center; gap: var(--pos-space-small); min-block-size: var(--pos-size-card-header-height); padding-inline: var(--pos-size-card-padding-inline); border-block-end: var(--pos-size-divider) solid var(--pos-color-border); }
+  .header { display: flex; align-items: center; gap: var(--pos-space-small); min-block-size: var(--pos-size-card-header-height); margin-inline: var(--pos-size-card-padding-inline); border-block-end: var(--pos-size-divider) solid var(--pos-color-border); }
   .title { flex: 1; margin: 0; font-size: var(--pos-font-size-body); font-weight: var(--pos-font-weight-regular); line-height: var(--pos-font-line-height); color: var(--pos-color-text-secondary); }
   .actions { display: flex; gap: var(--pos-space-small); color: var(--pos-color-link); }
   .body { padding-inline: var(--pos-size-card-padding-inline); padding-block: var(--pos-space-small-200); }
   ${APP_ICON_STYLES}
 `;
-
-function hasAssignedContent(slot: HTMLSlotElement): boolean {
-  return slot.assignedNodes({ flatten: true }).length > 0;
-}
-
-function createSlot(name?: string): HTMLSlotElement {
-  const slot = document.createElement("slot");
-  if (name) slot.name = name;
-  return slot;
-}
-
-function createElementWith(tagName: string, className: string, ...children: Node[]): HTMLElement {
-  const element = document.createElement(tagName);
-  element.className = className;
-  element.append(...children);
-  return element;
-}
-
-function queryRequired<T extends HTMLElement = HTMLElement>(root: ParentNode, selector: string): T {
-  const found = root.querySelector<T>(selector);
-  if (!found) throw new Error(`Shadow content is missing ${selector}`);
-  return found;
-}
 
 export class SSectionElement extends PosElement {
   static readonly spec: ElementSpec = {
@@ -49,7 +27,7 @@ export class SSectionElement extends PosElement {
 
   // Flat means no card. Shopify's heading image draws sections without a heading or a card, and its
   // other images only picture the outer card, so a section is flat when it has no header or sits inside another.
-  static readonly styles = `${CARD_STYLES} :host([data-flat]) { background: none; box-shadow: none; border-radius: 0; overflow: visible; } :host([data-flat]) .body { padding-inline: 0; }`;
+  static readonly styles = `${CARD_STYLES} .title { font-weight: var(--pos-font-weight-medium); } :host([data-flat]) { background: none; box-shadow: none; border-radius: 0; overflow: visible; } :host([data-flat]) .body { padding-inline: 0; }`;
 
   protected buildContent(root: ShadowRoot): void {
     const actionsSlot = createSlot("secondary-actions");
