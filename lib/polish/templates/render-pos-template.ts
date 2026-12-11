@@ -66,7 +66,7 @@ function renderPosCode(code: TemplateCode): string {
   return renderCodeFiles(files);
 }
 
-/** The answer of get_template for a POS template. The caller adds the `Surface: pos` line, as for every POS answer. */
+/** The answer of get_template for a POS template. It carries its own `Surface: pos` line, after the title, as the spec orders. */
 export function renderPosTemplate(entry: TemplateEntry, code: TemplateCode, galleryOrigin: string): string {
   const details = readPosDetails(entry);
   return [

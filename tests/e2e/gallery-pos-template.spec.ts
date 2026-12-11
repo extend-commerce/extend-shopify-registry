@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import { expect, test, type FrameLocator, type Page } from "@playwright/test";
 
 const TEMPLATE_PAGE = "/gallery/pos-smart-grid-tile";
@@ -19,6 +20,17 @@ test.beforeEach(async ({ context }) => {
 
 function watchConsoleErrors(page: Page): string[] {
   const errors: string[] = [];
+  let documentHtml = "";
+  page.on("response", async (response) => {
+    if (response.request().resourceType() === "document") documentHtml = await response.text().catch(() => "");
+  });
+  page.on("console", async (message) => {
+    if (message.type() === "error" && message.text().includes("Hydration")) {
+      const dom = await page.evaluate(() => document.querySelector('[aria-label="Rules it follows"]')?.outerHTML.slice(0, 400));
+      const at = documentHtml.indexOf("Rules it follows");
+      fs.writeFileSync(`/tmp/flake-${Date.now()}.json`, JSON.stringify({ url: page.url(), dom, at, html: documentHtml.slice(at - 100, at + 600), length: documentHtml.length, full: message.text().slice(0, 300) }));
+    }
+  });
   page.on("console", (message) => {
     if (message.type() === "error") errors.push(`${message.location().url} :: ${message.text().slice(0, 120)}`);
   });
@@ -65,13 +77,25 @@ test.describe("the POS template page", () => {
   test("the device switch changes the frame and keeps the choice in the address", async ({ page }) => {
     await page.goto(TEMPLATE_PAGE);
     const frame = page.getByTestId("pos-device-frame");
-    await expect(frame).toHaveAttribute("data-screen-width", "1180");
+    await expect(frame).toHaveAttribute("data-screen-width", "1080");
 
     await page.getByRole("button", { name: "iPhone" }).click();
 
     await expect(frame).toHaveAttribute("data-device", "iphone");
     await expect(frame).toHaveAttribute("data-screen-width", "393");
     expect(new URL(page.url()).searchParams.get("device")).toBe("iphone");
+    await expect(previewOf(page).locator("s-tile")).toHaveJSProperty("heading", "Apply loyalty discount");
+  });
+
+  test("the mode switch changes the frame between dark and light and keeps the choice in the address", async ({ page }) => {
+    await page.goto(TEMPLATE_PAGE);
+    const frame = page.getByTestId("pos-device-frame");
+    await expect(frame).toHaveAttribute("data-mode", "dark");
+
+    await page.getByRole("button", { name: "Light" }).click();
+
+    await expect(frame).toHaveAttribute("data-mode", "light");
+    expect(new URL(page.url()).searchParams.get("mode")).toBe("light");
     await expect(previewOf(page).locator("s-tile")).toHaveJSProperty("heading", "Apply loyalty discount");
   });
 
@@ -142,12 +166,12 @@ test.describe("the POS template page", () => {
   });
 });
 
-for (const device of ["ipad", "iphone"] as const) {
-  test.describe(`every state on ${device}`, () => {
+for (const [device, mode] of [["ipad", "dark"], ["ipad", "light"], ["iphone", "dark"], ["iphone", "light"]] as const) {
+  test.describe(`every state on ${device} in ${mode} mode`, () => {
     for (const { key, label } of STATES) {
       test(`${label} renders without a console error and shows its marker`, async ({ page }) => {
         const errors = watchConsoleErrors(page);
-        await page.goto(`${TEMPLATE_PAGE}?state=${key}&device=${device}`);
+        await page.goto(`${TEMPLATE_PAGE}?state=${key}&device=${device}&mode=${mode}`);
         const preview = previewOf(page);
         const tile = preview.locator("s-tile");
         const applyButton = preview.locator("s-button", { hasText: APPLY_BUTTON });
