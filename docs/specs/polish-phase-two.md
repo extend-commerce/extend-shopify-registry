@@ -243,7 +243,7 @@ POS lint checks, each keyed by rule ID. "Needs target" means the check is skippe
 | `POS-FRM-09` | An `s-time-field` or `s-time-picker` with a literal `value` that is not `HH:mm:ss`. | no |
 | `POS-FRM-14` | A text field with more than one child in its `accessory` slot, or one that is not a text-only button or clickable. | no |
 | `POS-FDB-12` | An `s-badge` with an element child. | no |
-| `POS-FDB-17` | An `s-empty-state` graphic that is not an `s-icon` with type `alert-circle`, `search`, `info` or `circle-info`. | no |
+| `POS-FDB-17` | An `s-empty-state` graphic that is not an `s-icon` with type `alert-circle`, `search` or `info`. Shopify's page also names `circle-info`, but the package has no such icon. | no |
 | `POS-CPY-05` | Literal human text in code: JSX text with letters, or a literal `heading`, `subheading`, `label`, `placeholder`, `details`, `error`, `accessibilityLabel` or `title` value. Strings belong in the locale file. | no |
 | `POS-VIS-03` | A `class`, `className` or `style` attribute; a `<style>` element; any element that is not an `s-*` tag or a fragment; a raw colour value. For `language: "css"`, one flag for the whole file: POS extensions take no CSS. | no |
 | `POS-VIS-05` | An `s-icon` `type` literal that is not in the POS icon list. The list is a data file checked by the drift test against the package types. | no |

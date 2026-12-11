@@ -16,6 +16,7 @@ export const RULE_TOPICS = [
   "onboarding",
   "pos targets",
   "pos components",
+  "pos device",
 ] as const;
 
 export type RuleTopic = (typeof RULE_TOPICS)[number];

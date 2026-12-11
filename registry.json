@@ -169,6 +169,19 @@
       ]
     },
     {
+      "name": "polish-rules-pos-device",
+      "type": "registry:file",
+      "title": "POS device rules",
+      "description": "Polish POS device rules as markdown. Each rule has an ID, check type, reason and source.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/polish/rules/pos-device.md",
+          "type": "registry:file",
+          "target": "~/polish/rules/pos-device.md"
+        }
+      ]
+    },
+    {
       "name": "polish-checklists",
       "type": "registry:file",
       "title": "Polish checklists",
@@ -178,6 +191,19 @@
           "path": "registry/extend-shopify/polish/checklists.md",
           "type": "registry:file",
           "target": "~/polish/checklists.md"
+        }
+      ]
+    },
+    {
+      "name": "polish-checklists-pos",
+      "type": "registry:file",
+      "title": "Polish POS checklists",
+      "description": "The 12 POS copy questions and the 10 POS design questions an agent answers before handing work back.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/polish/checklists-pos.md",
+          "type": "registry:file",
+          "target": "~/polish/checklists-pos.md"
         }
       ]
     },
