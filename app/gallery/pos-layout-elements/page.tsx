@@ -6,6 +6,7 @@ import { KNOWN_POS_ICONS } from "../_pos/known-package-surface";
 import { applyLookVariables } from "../_pos/look/apply-look-variables";
 import { screenshotPath } from "../_pos/look/pos-look-tokens";
 import manifest from "../_pos/look/screenshots-manifest.json";
+import { FORM_SAMPLES } from "./form-samples";
 import { LAYOUT_SAMPLES, SAMPLE_LIST_ROWS, SAMPLE_LIST_TEMPLATES } from "./layout-samples";
 
 const SCREENSHOT_BASE_URL = `https://raw.githubusercontent.com/${manifest.repository}/${manifest.commit}/`;
@@ -54,20 +55,21 @@ export default function PosLayoutElementsPage() {
       for (const modalId of LAYOUT_SAMPLES.flatMap((sample) => (sample.opensModal ? [sample.opensModal] : []))) {
         root.querySelector<HTMLElement & { show(): void }>(`#${modalId}`)?.show();
       }
+      for (const picker of root.querySelectorAll("[data-open-pickers] > *")) if ("show" in picker && typeof picker.show === "function") picker.show();
     });
   }, []);
 
   return (
     <div ref={rootRef} className="mx-auto max-w-[1400px] p-6">
       <p className="mb-6 text-sm">
-        Temporary page for tickets 39 and 40. It draws the layout, action, feedback and media elements in light mode next to Shopify&apos;s own screenshots, on the same canvas. Ticket 9 and the calibration page replace it.
+        Temporary page for tickets 39, 40 and 41. It draws the layout, action, feedback, media and form elements in light mode next to Shopify&apos;s own screenshots, on the same canvas. Ticket 9 and the calibration page replace it.
       </p>
-      {LAYOUT_SAMPLES.map((sample) => (
+      {[...LAYOUT_SAMPLES.map((sample) => ({ sample, isFramed: true })), ...FORM_SAMPLES.map((sample) => ({ sample, isFramed: false }))].map(({ sample, isFramed }) => (
         <section key={sample.name} className="mb-8 grid grid-cols-[648px_648px] items-start gap-6">
           <div>
             <h2 className="mb-2 text-sm font-semibold">{sample.name}</h2>
             <div
-              style={{ ...CANVAS_STYLE, alignItems: sample.isCentered ? "center" : "stretch" }}
+              style={isFramed ? { ...CANVAS_STYLE, alignItems: sample.isCentered ? "center" : "stretch" } : { minHeight: sample.height ?? "120px", height: sample.height }}
               dangerouslySetInnerHTML={{ __html: sample.html }}
             />
           </div>

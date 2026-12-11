@@ -57,13 +57,12 @@ function createSlotted(tag: string, slot: string, text: string): HTMLElement {
 }
 
 describe("the layout elements", () => {
-  it("defines the 15 layout tags once, each with a shadow root", () => {
-    const definedTags = POS_ELEMENT_CLASSES.map((elementClass) => elementClass.spec.tag);
-    expect(LAYOUT_TAGS).toHaveLength(15);
-    expect(LAYOUT_TAGS.filter((tag) => !definedTags.includes(tag))).toEqual([]);
-    expect(new Set(definedTags).size).toBe(definedTags.length);
-    expect(LAYOUT_TAGS.every((tag) => customElements.get(tag) !== undefined)).toBe(true);
-    expect(LAYOUT_TAGS.every((tag) => document.createElement(tag).shadowRoot !== null)).toBe(true);
+  it("defines every tag once, each with a shadow root, and includes the 15 layout tags", () => {
+    const tags = POS_ELEMENT_CLASSES.map((elementClass) => elementClass.spec.tag);
+    expect(new Set(tags).size).toBe(tags.length);
+    expect(LAYOUT_TAGS.every((tag) => tags.includes(tag))).toBe(true);
+    expect(tags.every((tag) => customElements.get(tag) !== undefined)).toBe(true);
+    expect(tags.every((tag) => document.createElement(tag).shadowRoot !== null)).toBe(true);
   });
 
   it("defines nothing twice when the definer runs again", () => {

@@ -28,6 +28,8 @@ export type JsxTag = {
   isInExpression: boolean;
   /** The text written directly between the tags, one part per run of text. Expressions are not text. */
   textParts: JsxTextPart[];
+  /** True when a `{...}` expression is written directly between the tags, for example `{translate("save")}`. */
+  hasExpressionChild: boolean;
   /** `textParts` joined with single spaces. */
   text: string;
 };
@@ -250,6 +252,7 @@ class JsxTagScanner {
       const character = this.source[this.index];
       if (character === "{") {
         this.addTextPart(tag, textStart, this.index);
+        tag.hasExpressionChild = true;
         this.index++;
         this.readExpression(tag);
         textStart = this.index;
@@ -285,6 +288,7 @@ class JsxTagScanner {
       isSelfClosing: false,
       isInExpression,
       textParts: [],
+      hasExpressionChild: false,
       text: "",
     };
     const isFragment = tag.name === "" && this.source[this.index] === ">";

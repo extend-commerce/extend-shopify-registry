@@ -108,3 +108,123 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 - Rule: Ask for merchant information only when needed, and say why.
 - Reason: Shopify's app home page guidelines say so. Read the source for the original wording.
 - Source: [App home page guidelines](https://shopify.dev/docs/apps/design/user-experience/app-home-page), [Built for Shopify requirements](https://shopify.dev/docs/apps/launch/built-for-shopify/requirements)
+
+## POS-FRM-01
+
+- Check: review
+- Surfaces: pos
+- Rule: Make field labels specific, for example "Receipt email address" or "Product name", not "Email".
+- Reason: Shopify's POS email field page, POS text field page and POS text area page say so. Read the source for the original wording.
+- Source: [Email field](https://shopify.dev/docs/api/pos-ui-extensions/latest/web-components/forms/email-field), [Text field](https://shopify.dev/docs/api/pos-ui-extensions/latest/web-components/forms/text-field), [Text area](https://shopify.dev/docs/api/pos-ui-extensions/latest/web-components/forms/text-area)
+
+## POS-FRM-02
+
+- Check: review
+- Surfaces: pos
+- Rule: Use details for context and limits, such as "Enter a quantity between 1 and 999" or "Required for digital receipts".
+- Reason: Shopify's POS number field page, POS email field page and POS date field page say so. Read the source for the original wording.
+- Source: [Number field](https://shopify.dev/docs/api/pos-ui-extensions/latest/web-components/forms/number-field), [Email field](https://shopify.dev/docs/api/pos-ui-extensions/latest/web-components/forms/email-field), [Date field](https://shopify.dev/docs/api/pos-ui-extensions/latest/web-components/forms/date-field)
+
+## POS-FRM-03
+
+- Check: review
+- Surfaces: pos
+- Rule: Write each error message so it says how to fix the input, and set it through the error property.
+- Reason: Shopify's POS email field page and POS date field page say so. Read the source for the original wording.
+- Source: [Email field](https://shopify.dev/docs/api/pos-ui-extensions/latest/web-components/forms/email-field), [Date field](https://shopify.dev/docs/api/pos-ui-extensions/latest/web-components/forms/date-field)
+
+## POS-FRM-04
+
+- Check: review
+- Surfaces: pos
+- Rule: required does not show an error by itself, and the email field does not validate. Show the empty-field error yourself.
+- Reason: Shopify's POS text field page and POS email field page say so. Read the source for the original wording.
+- Source: [Text field](https://shopify.dev/docs/api/pos-ui-extensions/latest/web-components/forms/text-field), [Email field](https://shopify.dev/docs/api/pos-ui-extensions/latest/web-components/forms/email-field)
+
+## POS-FRM-05
+
+- Check: review
+- Surfaces: pos
+- Rule: Near maxLength, show how many characters are left in details.
+- Reason: Shopify's POS text field page and POS text area page say so. Read the source for the original wording.
+- Source: [Text field](https://shopify.dev/docs/api/pos-ui-extensions/latest/web-components/forms/text-field), [Text area](https://shopify.dev/docs/api/pos-ui-extensions/latest/web-components/forms/text-area)
+
+## POS-FRM-06
+
+- Check: review
+- Surfaces: pos
+- Rule: In a number field, give a quantity controls stepper, and give a price or a large value controls none. Use inputMode decimal for prices and measures and numeric for counts.
+- Reason: Shopify's POS number field page says so. Read the source for the original wording.
+- Source: [Number field](https://shopify.dev/docs/api/pos-ui-extensions/latest/web-components/forms/number-field)
+
+## POS-FRM-07
+
+- Check: review
+- Surfaces: pos
+- Rule: Size a text area by its job: 2 to 3 rows for a short note, 4 to 6 for a description, more for long text.
+- Reason: Shopify's POS text area page says so. Read the source for the original wording.
+- Source: [Text area](https://shopify.dev/docs/api/pos-ui-extensions/latest/web-components/forms/text-area)
+
+## POS-FRM-08
+
+- Check: review
+- Surfaces: pos
+- Rule: Pick the date control by context. A date field is labelled and opens a picker, with no typing. A date picker suits a calendar context. A date spinner suits tight space or nearby dates. Leave room so the on-screen keyboard does not cover the picker.
+- Reason: Shopify's POS date field page, POS date picker page and POS date spinner page say so. Read the source for the original wording.
+- Source: [Date field](https://shopify.dev/docs/api/pos-ui-extensions/latest/web-components/forms/date-field), [Date picker](https://shopify.dev/docs/api/pos-ui-extensions/latest/web-components/forms/date-picker), [Date spinner](https://shopify.dev/docs/api/pos-ui-extensions/latest/web-components/forms/date-spinner)
+
+## POS-FRM-09
+
+- Check: lint
+- Surfaces: pos
+- Rule: Write a time value as HH:mm:ss with leading zeros. An invalid value resets to empty.
+- Reason: Shopify's POS time field page and POS time picker page say so. Read the source for the original wording.
+- Source: [Time field](https://shopify.dev/docs/api/pos-ui-extensions/latest/web-components/forms/time-field), [Time picker](https://shopify.dev/docs/api/pos-ui-extensions/latest/web-components/forms/time-picker)
+
+## POS-FRM-10
+
+- Check: review
+- Surfaces: pos
+- Rule: In a choice list, use single selection for options that exclude each other and multiple for several. Keep labels short.
+- Reason: Shopify's POS choice list page says so. Read the source for the original wording.
+- Source: [Choice list](https://shopify.dev/docs/api/pos-ui-extensions/latest/web-components/forms/choice-list)
+
+## POS-FRM-11
+
+- Check: review
+- Surfaces: pos
+- Rule: Use s-switch for a setting that applies the moment it is flipped, with no confirm step. Label it, and say why when it is disabled.
+- Reason: Shopify's POS switch page says so. Read the source for the original wording.
+- Source: [Switch](https://shopify.dev/docs/api/pos-ui-extensions/latest/web-components/forms/switch)
+
+## POS-FRM-12
+
+- Check: review
+- Surfaces: pos
+- Rule: Use s-search-field to filter one list or section, not as a global search. Write the placeholder as "Search {items}".
+- Reason: Shopify's POS search field page says so. Read the source for the original wording.
+- Source: [Search field](https://shopify.dev/docs/api/pos-ui-extensions/latest/web-components/forms/search-field)
+
+## POS-FRM-13
+
+- Check: review
+- Surfaces: pos
+- Rule: In a search field, use the input event to filter as the person types and the change event for costly work. Debounce calls. When the field is cleared, reset the filter.
+- Reason: Shopify's POS search field page and POS product search API page say so. Read the source for the original wording.
+- Source: [Search field](https://shopify.dev/docs/api/pos-ui-extensions/latest/web-components/forms/search-field), [Product search API](https://shopify.dev/docs/api/pos-ui-extensions/latest/target-apis/standard-apis/product-search-api)
+
+## POS-FRM-14
+
+- Check: lint
+- Surfaces: pos
+- Rule: Put one text-only button or clickable in a text field's accessory slot.
+- Reason: Shopify's POS text field page says so. Read the source for the original wording.
+- Source: [Text field](https://shopify.dev/docs/api/pos-ui-extensions/latest/web-components/forms/text-field)
+
+## POS-FRM-15
+
+- Check: review
+- Surfaces: pos
+- Rule: Give first-time hints for spinner-style pickers.
+- Reason: Shopify's POS date spinner page says so. Read the source for the original wording.
+- Source: [Date spinner](https://shopify.dev/docs/api/pos-ui-extensions/latest/web-components/forms/date-spinner)

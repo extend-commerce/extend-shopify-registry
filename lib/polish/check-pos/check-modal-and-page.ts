@@ -1,7 +1,6 @@
 import { describeTag, type PosCheck, type PosRawFlag } from "./pos-check";
 import { findAttribute, readAttributeString, type JsxTag } from "./scan-jsx-tags";
-
-const SECONDARY_ACTIONS_SLOT = "secondary-actions";
+import { findExtraSlotChildren, SECONDARY_ACTIONS_SLOT } from "./slot-children";
 
 function hasHeading(modal: JsxTag): boolean {
   if (modal.hasSpread) return true;
@@ -25,22 +24,11 @@ export const checkModalHeading: PosCheck = {
       })),
 };
 
-// Tags written inside a `{...}` expression are not counted: `{a ? <s-button slot=... /> : <s-button slot=... />}` shows one.
-function findExtraSecondaryActions(parent: JsxTag): JsxTag[] {
-  return parent.children
-    .filter((child) => !child.isInExpression && readAttributeString(child, "slot") === SECONDARY_ACTIONS_SLOT)
-    .slice(1);
-}
-
-function findExtrasInParents(parentName: string, tags: JsxTag[]): JsxTag[] {
-  return tags.filter((tag) => tag.name === parentName).flatMap(findExtraSecondaryActions);
-}
-
 export const checkPageSecondaryAction: PosCheck = {
   ruleId: "POS-MOD-10",
   needsTarget: false,
   run: ({ tags }): PosRawFlag[] =>
-    findExtrasInParents("s-page", tags).map((tag) => ({
+    findExtraSlotChildren(tags, "s-page", SECONDARY_ACTIONS_SLOT).map((tag) => ({
       ruleId: "POS-MOD-10",
       offset: tag.offset,
       found: describeTag(tag),

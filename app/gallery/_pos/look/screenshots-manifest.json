@@ -25,6 +25,14 @@
       "sha": "5089190867a94cea911097bc72c8d65fbdd9b7f7"
     },
     {
+      "path": "packages/ui-extensions/docs/surfaces/point-of-sale/screenshots/date-picker-default.png",
+      "sha": "ea963d601964e5ce74eaaf8d2ede3d7cdf34339f"
+    },
+    {
+      "path": "packages/ui-extensions/docs/surfaces/point-of-sale/screenshots/date-spinner-default.png",
+      "sha": "817db0280e9f582a1318ceb3032a044fef8e1e98"
+    },
+    {
       "path": "packages/ui-extensions/docs/surfaces/point-of-sale/screenshots/embed-default.png",
       "sha": "47490582a74f95c45369539158d5a395ed358e87"
     },
@@ -87,6 +95,10 @@
     {
       "path": "packages/ui-extensions/docs/surfaces/point-of-sale/screenshots/tile-default.png",
       "sha": "db4d2f6d16facd531eaebcfd771b9ca0d56f75bf"
+    },
+    {
+      "path": "packages/ui-extensions/docs/surfaces/point-of-sale/screenshots/time-spinner-default.png",
+      "sha": "86e391650f5ff7fdb2ae1d72ab7d06c65a5e3fa6"
     }
   ]
 }

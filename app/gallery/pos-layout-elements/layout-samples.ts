@@ -1,9 +1,10 @@
 // The markup of Shopify's own docs examples, so each sample can sit next to Shopify's screenshot of it.
-// Tags that are not drawn yet (the form tags of ticket 41) are replaced by s-text and marked in the name.
 
 export interface LayoutSample {
   readonly name: string;
   readonly screenshot?: string;
+  /** Only for the form samples, which draw their own canvas. The height of the frame around them. */
+  readonly height?: string;
   /** Shrinks the sample to its content and centres it, as Shopify's images do for content without a natural width. */
   readonly isCentered?: boolean;
   /** The id of an s-modal that the page opens, since Shopify's image shows the modal open. */
@@ -32,9 +33,9 @@ export const LAYOUT_SAMPLES: readonly LayoutSample[] = [
     html: `<s-text><s-text type="strong">Name:</s-text> Jane Doe</s-text><br><s-text type="small" color="subdued">Small and subdued</s-text><br><s-text tone="critical">Critical tone</s-text>`,
   },
   {
-    name: "s-section (the radios are s-text until ticket 41)",
+    name: "s-section",
     screenshot: "section-default.png",
-    html: `<s-section heading="Select product category"><s-button slot="secondary-actions">Edit</s-button><s-box paddingBlock="small"><s-text>Snowboards</s-text></s-box><s-box paddingBlock="small"><s-text>Jackets</s-text></s-box><s-box paddingBlock="small"><s-text>Label</s-text></s-box></s-section>`,
+    html: `<s-section heading="Select product category"><s-button slot="secondary-actions">Edit</s-button><s-choice-list><s-choice value="snowboards">Snowboards</s-choice><s-choice value="jackets">Jackets</s-choice><s-choice value="label">Label</s-choice></s-choice-list></s-section>`,
   },
   {
     name: "s-page",
@@ -58,9 +59,9 @@ export const LAYOUT_SAMPLES: readonly LayoutSample[] = [
     html: `<s-tabs defaultValue="tab1"><s-tab-list><s-tab controls="tab1">Tab 1</s-tab><s-tab controls="tab2">Tab 2</s-tab></s-tab-list><s-tab-panel id="tab1"><s-text>Content for Tab 1</s-text></s-tab-panel><s-tab-panel id="tab2"><s-text>Content for Tab 2</s-text></s-tab-panel></s-tabs>`,
   },
   {
-    name: "s-scroll-box (the rows are s-text until ticket 41)",
+    name: "s-scroll-box",
     screenshot: "scrollbox-default.png",
-    html: `<s-scroll-box maxBlockSize="96px"><s-box paddingBlock="small"><s-text>True Twin board</s-text></s-box><s-box paddingBlock="small"><s-text>Directional board</s-text></s-box><s-box paddingBlock="small"><s-text>Volume shifted board</s-text></s-box><s-box paddingBlock="small"><s-text>Asymmetrical board</s-text></s-box></s-scroll-box>`,
+    html: `<s-scroll-box maxBlockSize="192px"><s-choice-list><s-choice value="true-twin">True Twin board</s-choice><s-choice value="directional">Directional board</s-choice><s-choice value="volume">Volume shifted board</s-choice><s-choice value="asymmetrical">Asymmetrical board</s-choice></s-choice-list></s-scroll-box>`,
   },
   { name: "s-pos-list (Shopify has no image for it)", html: `<s-pos-list id="sample-list"><s-text slot="header">Customers</s-text></s-pos-list>` },
   {
