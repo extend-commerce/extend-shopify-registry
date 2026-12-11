@@ -9,6 +9,24 @@ import { isNearEnd, SPosListElement } from "./layout-pos-list-element";
 import { STabElement, STabsElement } from "./layout-tabs-elements";
 import { PosElement } from "./pos-element";
 
+const LAYOUT_TAGS = [
+  "s-box",
+  "s-divider",
+  "s-empty-state",
+  "s-heading",
+  "s-page",
+  "s-pos-block",
+  "s-pos-list",
+  "s-scroll-box",
+  "s-section",
+  "s-stack",
+  "s-tab",
+  "s-tab-list",
+  "s-tab-panel",
+  "s-tabs",
+  "s-text",
+];
+
 beforeAll(() => definePosElements());
 
 afterEach(() => {
@@ -39,10 +57,10 @@ function createSlotted(tag: string, slot: string, text: string): HTMLElement {
 }
 
 describe("the layout elements", () => {
-  it("defines the 15 layout tags once, each with a shadow root", () => {
+  it("defines every tag once, each with a shadow root, and includes the 15 layout tags", () => {
     const tags = POS_ELEMENT_CLASSES.map((elementClass) => elementClass.spec.tag);
-    expect(tags).toHaveLength(15);
-    expect(new Set(tags).size).toBe(15);
+    expect(new Set(tags).size).toBe(tags.length);
+    expect(LAYOUT_TAGS.every((tag) => tags.includes(tag))).toBe(true);
     expect(tags.every((tag) => customElements.get(tag) !== undefined)).toBe(true);
     expect(tags.every((tag) => document.createElement(tag).shadowRoot !== null)).toBe(true);
   });
