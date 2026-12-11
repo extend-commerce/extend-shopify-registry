@@ -176,8 +176,10 @@ export const POS_LOOK_TOKENS = {
 
   // Type.
   "font.family": guessed('-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif', "Every screenshot is iOS, so the system font.", NOBODY_MEASURED),
-  "font.size-body": guessed(17, "The text in section-default.png and page-default.png has the same cap height, about 12.5 points. That fits 17.", NOBODY_MEASURED),
+  "font.size-body": guessed(17, "The text in section-default.png and page-default.png has the same cap height, about 12.5 points. That fits 17.", "On the temporary page, body text everywhere reads a touch smaller and lighter than in Shopify's screenshots (Hasham, 2026-12-11). Left alone on purpose: the device calibration settles size and weight together."),
   "font.size-small": guessed(14, NOBODY_MEASURED),
+  "font.size-tile-heading": guessed(17, "The width of 'Extension title' in tile-default.png fits 17.4 points at weight 600 in the system font, which is body size.", "The first build drew it at 14 and medium weight, which read clearly smaller and lighter than Shopify's image."),
+  "font.size-tile-subheading": guessed(16, "The width of 'Subtitle' in tile-default.png fits 15.8 points at weight 400 in the system font.", NOBODY_MEASURED),
   "font.size-modal-title": guessed(20, "The title in modal-default.png is 1.2 times as wide as the same words at body size, while the message under it is the same width as body text.", NOBODY_MEASURED),
   "font.size-heading-2": guessed(28, "In heading-default.png the H2 cap height is 1.7 times the H4's.", "H4 is taken as body size."),
   "font.size-heading-3": guessed(24, "In heading-default.png the H3 cap height is 1.4 times the H4's.", "H4 is taken as body size."),
@@ -280,6 +282,16 @@ export const POS_LOOK_TOKENS = {
   "modal.ipad-width": guessed(720, NOBODY_MEASURED),
   "modal.ipad-height": guessed(640, NOBODY_MEASURED),
   "modal.iphone-height": guessed(780, NOBODY_MEASURED),
+  // The preview host chrome, which stands in for the native POS screens around an extension. Nobody measured any of it.
+  "size.host-rail-width": guessed(72, "The navigation rail of smart-grid.png is about 6 percent of the screen width.", NOBODY_MEASURED),
+  "size.host-cart-width": guessed(440, "In smart-grid.png the cart column starts about 62 percent of the way across.", NOBODY_MEASURED),
+  "size.host-tile-row-height": guessed(124, "A tile in smart-grid.png is about 2.45 times as wide as it is tall, and the grid is 629 points wide on an iPad.", NOBODY_MEASURED),
+  "size.host-bar-height": guessed(12, "The grey bars that stand in for native text.", NOBODY_MEASURED),
+  "size.host-bar-width": guessed(160, "The grey bars that stand in for native text.", NOBODY_MEASURED),
+  "size.host-row-height": guessed(56, "A native action row on a detail screen.", NOBODY_MEASURED),
+  "device.frame-bezel": guessed(14, "The thickness of the dark border the gallery draws around the preview.", NOBODY_MEASURED),
+  "device.frame-radius-ipad": guessed(36, "The corner radius of the gallery's iPad frame.", NOBODY_MEASURED),
+  "device.frame-radius-iphone": guessed(52, "The corner radius of the gallery's iPhone frame.", NOBODY_MEASURED),
   "device.ipad-width": guessed(1180, "An iPad's logical size, from memory. No Shopify source gives one.", NOBODY_MEASURED),
   "device.ipad-height": guessed(820, "An iPad's logical size, from memory. No Shopify source gives one.", NOBODY_MEASURED),
   "device.iphone-width": guessed(393, "An iPhone's logical size, from memory. No Shopify source gives one.", NOBODY_MEASURED),

@@ -226,6 +226,13 @@ describe("s-tile", () => {
     expect(plain.shadowRoot?.querySelector<HTMLElement>(".subheading")?.hidden).toBe(true);
   });
 
+  it("draws the heading at the tile heading size in a strong weight and the subheading at its own size", async () => {
+    const tile = await mountElement("s-tile", (element) => Object.assign(element, { heading: "Extension title", subheading: "Subtitle" }));
+    const styles = tile.shadowRoot?.querySelector("style")?.textContent ?? "";
+    expect(styles).toMatch(/\.heading \{[^}]*font-size: var\(--pos-font-size-tile-heading\)[^}]*font-weight: var\(--pos-font-weight-strong\)/);
+    expect(styles).toMatch(/\.subheading \{[^}]*font-size: var\(--pos-font-size-tile-subheading\)/);
+  });
+
   it("draws the accent tone and the neutral one", async () => {
     const accent = await mountElement("s-tile", (element) => Object.assign(element, { tone: "accent" }));
     const neutral = await mountElement("s-tile", (element) => Object.assign(element, { tone: "neutral" }));

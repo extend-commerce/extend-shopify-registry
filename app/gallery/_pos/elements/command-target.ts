@@ -1,6 +1,9 @@
 /** Fired by a link whose command is `--copy`, with the target's text as `detail`. The preview host listens and writes it to the clipboard. */
 export const COPY_TEXT_EVENT = "polish-copy-text";
 
+/** Fired by the close control of `s-page`. The preview host listens and closes the sheet. Kept here, away from the element classes, so the host can import it on the server. */
+export const PAGE_CLOSE_EVENT = "polish-page-close";
+
 /** The name of the event a button or link sends to the element `commandFor` names, as the browser's invoker commands do. */
 export const COMMAND_EVENT = "command";
 

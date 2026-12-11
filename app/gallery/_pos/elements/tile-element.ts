@@ -17,8 +17,8 @@ const TILE_STYLES = `
   .icon { inline-size: var(--pos-size-tile-icon); block-size: var(--pos-size-tile-icon); color: var(--pos-color-action); }
   .count { min-inline-size: var(--pos-size-badge-height); padding-inline: var(--pos-size-badge-padding-inline); border-radius: var(--pos-radius-pill); background: var(--pos-color-action); color: var(--pos-color-on-action); font-size: var(--pos-font-size-small); font-weight: var(--pos-font-weight-medium); text-align: center; }
   .text { display: flex; flex-direction: column; min-inline-size: 0; }
-  .heading { font-weight: var(--pos-font-weight-medium); }
-  .subheading { color: var(--pos-color-text-secondary); }
+  .heading { font-size: var(--pos-font-size-tile-heading); font-weight: var(--pos-font-weight-strong); }
+  .subheading { font-size: var(--pos-font-size-tile-subheading); color: var(--pos-color-text-secondary); }
   :host([data-tone="accent"]) .subheading { color: inherit; }
   .heading, .subheading { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   ${GLYPH_STYLES}

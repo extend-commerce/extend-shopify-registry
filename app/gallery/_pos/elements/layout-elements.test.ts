@@ -4,7 +4,7 @@ import { h, render } from "preact";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { definePosElements, POS_ELEMENT_CLASSES } from "./define-pos-elements";
-import { PAGE_CLOSE_EVENT } from "./layout-container-elements";
+import { PAGE_CLOSE_EVENT } from "./command-target";
 import { isNearEnd, SPosListElement } from "./layout-pos-list-element";
 import { STabElement, STabsElement } from "./layout-tabs-elements";
 import { PosElement } from "./pos-element";

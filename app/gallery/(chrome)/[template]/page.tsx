@@ -6,6 +6,10 @@ import { buildAgentPrompt, findTemplate } from "@/lib/polish/templates/catalogue
 import { REGISTERED_TEMPLATES } from "@/lib/polish/templates/registered-templates";
 import { readRuleSummaries } from "@/lib/polish/templates/rule-summaries";
 
+import { PosFramedPreview } from "../../_pos/frames/pos-framed-preview";
+import { parsePosDevice } from "../../_pos/frames/pos-device";
+import { findPosScenario } from "../../_pos/scenarios/find-pos-scenario";
+import { findScenarioState, firstSearchValue } from "../../_pos/scenarios/pos-scenario";
 import { type CodePanelFile } from "../../_components/code-panel";
 import { TemplateWorkbench } from "../../_components/template-workbench";
 import {
@@ -23,6 +27,18 @@ export default async function TemplatePage({
   searchParams: Promise<SearchParamValues>;
 }) {
   const { template } = await params;
+  const posScenario = await findPosScenario(template);
+  if (posScenario) {
+    const posQuery = await searchParams;
+    return (
+      <PosFramedPreview
+        name={template}
+        states={posScenario.states}
+        initialState={findScenarioState(posScenario, firstSearchValue(posQuery.state)).key}
+        initialDevice={parsePosDevice(firstSearchValue(posQuery.device))}
+      />
+    );
+  }
   const entry = findTemplate(REGISTERED_TEMPLATES, template);
   const definition = PREVIEW_DEFINITIONS[template];
   if (!entry || !definition) notFound();

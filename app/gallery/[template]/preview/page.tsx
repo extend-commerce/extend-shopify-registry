@@ -3,6 +3,10 @@ import { notFound } from "next/navigation";
 import { findTemplate } from "@/lib/polish/templates/catalogue";
 import { REGISTERED_TEMPLATES } from "@/lib/polish/templates/registered-templates";
 
+import { parsePosDevice } from "../../_pos/frames/pos-device";
+import { PosPreviewHost } from "../../_pos/runtime/pos-preview-host";
+import { findPosScenario } from "../../_pos/scenarios/find-pos-scenario";
+import { firstSearchValue } from "../../_pos/scenarios/pos-scenario";
 import { PolarisReadyGate } from "../../_components/polaris-ready-gate";
 import { PolarisScript } from "../../_lib/polaris-script";
 import { PREVIEW_DEFINITIONS, parseSelection, type SearchParamValues } from "../../_templates/preview-definitions";
@@ -18,6 +22,18 @@ export default async function TemplatePreviewPage({
   searchParams: Promise<SearchParamValues>;
 }) {
   const { template } = await params;
+  const posScenario = await findPosScenario(template);
+  if (posScenario) {
+    const posQuery = await searchParams;
+    return (
+      <PosPreviewHost
+        scenario={posScenario}
+        stateKey={firstSearchValue(posQuery.state)}
+        device={parsePosDevice(firstSearchValue(posQuery.device))}
+        entryBaseUrl={`/gallery-pos/${template}/`}
+      />
+    );
+  }
   const definition = PREVIEW_DEFINITIONS[template];
   if (!definition) notFound();
   const query = await searchParams;
