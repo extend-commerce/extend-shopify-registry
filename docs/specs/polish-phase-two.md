@@ -283,7 +283,7 @@ Rules for the elements:
 - Property names, enum values and event names come from the 2026-10 types. Where the real component narrows the admin one, follow POS (for example POS `s-button` `variant` is `auto`, `primary` or `secondary` only, with no `tertiary`).
 - Templates are Preact. Preact sets a property when the name is `in` the element, and it lowercases `on...` names only when the lowercase name is `in` the element. So every element defines a lowercase `on<event>` property for each event it fires (`onclick`, `oninput`, `onchange`, `onrowclick`, `onloadmore`, and so on). A test renders `onRowClick` from Preact and confirms the handler runs. This is how Preact works as far as the builder knows. The test settles it.
 - Style comes from CSS variables built from the look tokens file. An element's styles may use `var(--pos-...)` and no raw colour or length (a unit test scans the files, see "Testing Decisions").
-- Light mode first. The tokens file also records the dark palette Shopify's iPad screenshots show, but nothing reads it in phase two.
+- Dark mode is the default, and a switch shows light. All 20 of Shopify's full iPad screenshots show the POS app in dark mode (#49). Light mode is kept for comparing components with Shopify's light component images.
 - A property combination nobody pictured gets a plain guess in the same style, marked in the tokens file. It never gets a silent default.
 - No tag renders as nothing. `s-qr-code` draws a plain QR with a quiet zone. `s-embed` draws the card with a printer glyph and grey bars. Dates and times use the wheel and calendar looks from the screenshots, drawn in HTML.
 
@@ -315,7 +315,7 @@ Sizes are in points (CSS pixels), taken from the 2x screenshots. The scale of 2 
 - A `measured` token names its source image path. A `device` token names a short description of the device screenshot. Device screenshots themselves are not committed unless Hasham says so (see open items).
 - The file exports `CALIBRATION = { device: "none", date: null }`. Calibration changes it.
 - The file exports `listGuessedTokens()` and `toCssVariables()`.
-- Tokens recorded as `guessed` from the start: the spacing keywords, type sizes and weights, the font family, the toast look, the loading animation, pressed and focus states, the tile grid columns, the modal frame sizes, and device sizes. Starting guesses: `small` 8 and `base` 16 (anchored by the 8 and 16 point facts), `large` 24, `large-100` 32, `large-200` 40, `large-300` 48, `large-400` 56, `large-500` 64, `small-100` 6, `small-200` 4, `small-300` 3, `small-400` 2, `small-500` 1. Body text 17, small text 14, heading levels 28, 22, 20 and 17. Font: the system font. iPad landscape 1180 by 820, iPhone portrait 393 by 852. These device sizes are Apple's logical sizes from the builder's memory, not from a Shopify source, so they are guessed.
+- Tokens recorded as `guessed` from the start: the spacing keywords, type sizes and weights, the font family, the toast look, the loading animation, pressed and focus states, the tile grid columns, the modal frame sizes, and device sizes. Starting guesses: `small` 8 and `base` 16 (anchored by the 8 and 16 point facts), `large` 24, `large-100` 32, `large-200` 40, `large-300` 48, `large-400` 56, `large-500` 64, `small-100` 6, `small-200` 4, `small-300` 3, `small-400` 2, `small-500` 1. Body text 17, small text 14, heading levels 28, 22, 20 and 17. Font: the system font. iPad landscape 1080 by 810, derived in #49 from the 4:3 screenshots and the measured search field and switch heights, and iPhone portrait 393 by 852. Both sizes are guessed until a device check.
 - A guessed value is never written in an element file. A test fails if an element file holds a hex colour or a number with a length unit.
 
 **The calibration page.** `/gallery/pos-look` lists every token with its basis. For each tag it shows the stand-in drawn at Shopify's docs example next to Shopify's screenshot, loaded by URL from `raw.githubusercontent.com` at the pinned commit (a link, not a copy). It lists all guessed tokens at the top. This is where Hasham's device screenshots will be compared. The page is for reviewers and is not linked from the main nav.
@@ -500,7 +500,6 @@ Test seams are the same as phase one, plus two.
 - Checkout and customer account surfaces. They come after POS and reuse the `surface` parameter.
 - Any change to admin rule wording, admin templates or admin checks.
 - Android look. Every screenshot Shopify publishes is iOS. The preview is iOS-styled.
-- Dark mode in the preview. The tokens file records the dark palette. A dark toggle comes later.
 - The 7 POS hardware and API behaviour rules (camera, scanner, cash drawer, printing, PIN pad, session, storage). A later agent skill or rule file.
 - Templates that use hardware (scanner, camera, cash drawer, printing), the invisible `pos.app.ready.data` target, and post-purchase and register targets beyond the per-screen tables.
 - A faithful live preview. Shopify offers none, so Polish does not promise one.
