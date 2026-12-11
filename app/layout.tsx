@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "extend-shopify registry",
+  title: "extend-shopify",
   description:
-    "Polaris-styled components for Shopify apps, distributed as a shadcn registry.",
+    "Shopify admin UI components as a shadcn registry, plus templates, rules and an MCP server so agents build polished admin pages and copy.",
 };
 
 export default function RootLayout({

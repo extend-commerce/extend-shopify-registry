@@ -7,6 +7,15 @@ function extractFromTsx(source: string) {
 }
 
 describe("extractTemplateCopy", () => {
+  it("reads the text inside an HTML heading as a heading string", () => {
+    const strings = extractFromTsx("export const a = <section><h2>Set up your agent</h2><p>Connect three servers.</p></section>;");
+
+    expect(strings).toEqual([
+      { text: "Set up your agent", role: "heading" },
+      { text: "Connect three servers.", role: "body" },
+    ]);
+  });
+
   it("reads the text inside a button as a button string", () => {
     const strings = extractFromTsx("export const a = <s-button>Create price list</s-button>;");
 
