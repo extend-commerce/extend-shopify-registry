@@ -68,11 +68,13 @@ export const POS_LOOK_TOKENS = {
   "color.caution-text": guessed("#c78705", "The caution tone is in the types but no image shows it. It borrows the warning text.", NOBODY_MEASURED),
   "color.shadow": guessed("rgba(0, 0, 0, 0.14)", "Shopify's cards cast a soft shadow. The colour and spread are read by eye.", NOBODY_MEASURED),
 
-  // Dark palette from the iPad screenshots. Recorded for a later dark toggle. Nothing reads it yet.
-  "color.dark-page": measured("#050506", "smart-grid.png"),
-  "color.dark-surface": measured("#191b1f", "smart-grid.png"),
-  "color.dark-panel": measured("#101114", "smart-grid.png"),
-  "color.dark-button-surface": measured("#202227", "smart-grid.png"),
+  // The native screens around an extension. Shopify's screenshots of them are dark only, so these light values are guesses.
+  // The dark values are in DARK_LOOK_TOKENS.
+  "color.host-page": guessed("#eeeff1", "No light screen is pictured. It borrows the field fill.", NOBODY_MEASURED),
+  "color.host-panel": guessed("#fcfcfd", "No light screen is pictured. It borrows the card surface.", NOBODY_MEASURED),
+  "color.host-control": guessed("#eeeff1", "No light screen is pictured. It borrows the field fill.", NOBODY_MEASURED),
+  "color.host-dot-inactive": guessed("#d5d7dd", "No light screen is pictured. It borrows the secondary button fill.", NOBODY_MEASURED),
+  "color.device-frame": measured("#101010", "smart-grid.png", "The iPad's bezel, the same in both modes."),
 
   // Spacing keywords. Only `small` and `base` are anchored: 8 and 16 are the gaps and insets that Shopify's images show.
   "space.small-500": guessed(1, NOBODY_MEASURED),
@@ -118,7 +120,9 @@ export const POS_LOOK_TOKENS = {
   "size.tile-height": measured(107, "tile-default.png", RESEARCH_NOTE),
   "size.empty-state-width": measured(358, "emptystate-default.png", "The primary button fills the component, so its width gives the component's."),
   "size.list-row-min-height": guessed(56, "Shopify's performance page asks for 44 point touch targets. A row with a title and a second line needs more.", NOBODY_MEASURED),
-  "size.page-aside-width": guessed(320, "Shopify's types name an aside slot on s-page. No image shows it.", NOBODY_MEASURED),
+  "size.page-content-padding": measured(16, "cart-lineitem-action.png", "The content sits 16 points in from the card's edges, below the header and above its bottom edge. Read at the scale of device.ipad-width."),
+  "size.page-column-gap": measured(24, "customer-details-block.png", "From the content column to the aside column, 24.4 points. The aside is half as wide as the content, with that gap between them."),
+  "size.page-close-icon": measured(22, "cart-lineitem-action.png", "The close X is 13 points across. Our glyph fills 14 of its 24 units, so its box is 22."),
   "size.tabs-radius": guessed(8, NOBODY_MEASURED),
   "size.tab-radius": guessed(6, NOBODY_MEASURED),
 
@@ -278,27 +282,134 @@ export const POS_LOOK_TOKENS = {
   // Grids, frames and devices.
   "grid.tile-columns-ipad": guessed("2", "smart-grid.png shows two columns beside the cart.", NOBODY_MEASURED),
   "grid.tile-columns-iphone": guessed("2", NOBODY_MEASURED),
-  "grid.tile-gap": guessed(8, NOBODY_MEASURED),
-  "modal.ipad-width": guessed(720, NOBODY_MEASURED),
-  "modal.ipad-height": guessed(640, NOBODY_MEASURED),
-  "modal.iphone-height": guessed(780, NOBODY_MEASURED),
-  // The preview host chrome, which stands in for the native POS screens around an extension. Nobody measured any of it.
-  "size.host-rail-width": guessed(72, "The navigation rail of smart-grid.png is about 6 percent of the screen width.", NOBODY_MEASURED),
-  "size.host-cart-width": guessed(440, "In smart-grid.png the cart column starts about 62 percent of the way across.", NOBODY_MEASURED),
-  "size.host-tile-row-height": guessed(124, "A tile in smart-grid.png is about 2.45 times as wide as it is tall, and the grid is 629 points wide on an iPad.", NOBODY_MEASURED),
+  "modal.ipad-width": guessed(705, "The card in cart-lineitem-action.png and customer-details-block.png is 705 points wide when the screen is 1080 wide.", "Read at the scale of device.ipad-width."),
+  "modal.ipad-height": guessed(748, "The card in cart-lineitem-action.png. The one in customer-details-block.png is 731 tall.", "Read at the scale of device.ipad-width."),
+
+  // The preview host chrome, which stands in for the native POS screens around an extension. Read from the iPad screens in
+  // smart-grid.png, customer-details-block.png, cart-lineitem-action.png and post-purchase-action.png, at the scale that
+  // makes the screen 1080 points wide (see device.ipad-width). The iPhone has no screen in any image, so its values are guesses.
+  "size.host-status-bar": measured(24, "post-purchase-action.png", "The header's divider sits 72 points below the screen's top edge and the header is 48 tall."),
+  "size.host-status-bar-iphone": guessed(54, "No iPhone screen is pictured. An iPhone with a notch has about this much room above its content.", NOBODY_MEASURED),
+  "size.host-bottom-inset": measured(30, "smart-grid.png", "The checkout bar and the last rail button end 30 points above the screen's bottom edge."),
+  "size.host-content-padding": measured(16, "post-purchase-action.png", "Content sits 16.6 points in from the screen's edge and 16 from a card's edge."),
+  "size.host-column-gap": measured(24, "customer-details-block.png", "From the content column to the action column, 24.4 points."),
+  "size.host-header-height": measured(48, "cart-lineitem-action.png", "From a card's top edge to the divider under its close row, 48.7 points."),
+  "size.host-rail-width": measured(80, "smart-grid.png", "The tile grid starts 80 points in from the screen's left edge."),
+  "size.host-rail-pitch": measured(62, "smart-grid.png", "The distance between two rail icons' centres."),
+  "size.host-rail-icon": measured(18, "smart-grid.png", "The home icon is 18 points wide."),
+  "size.host-rail-indicator-width": measured(8, "smart-grid.png", "The blue mark on the active rail item."),
+  "size.host-rail-indicator-height": measured(54, "smart-grid.png", "The blue mark on the active rail item."),
+  "size.host-icon-box": measured(48, "smart-grid.png", "The square buttons at the bottom of the rail and the icon box of the add customer row."),
+  "size.host-cart-width": measured(406, "smart-grid.png", "The cart column starts 674 points in from the left, which is 62.5 percent of the screen."),
+  "size.host-tile-height": measured(115, "smart-grid.png", "A tile is 280 by 115 points, and five rows fit between the search field and the page dots."),
+  "size.host-grid-gap": measured(16, "smart-grid.png", "Between tiles, 16 points each way."),
+  "size.host-dot": measured(6, "smart-grid.png", "A page dot under the tile grid. The dots are 14 points apart."),
+  "size.host-button-height": measured(47, "post-purchase-action.png", "The Done button and the Checkout bar."),
+  "size.host-action-row-height": measured(45, "customer-details-block.png", "A native action row beside a detail screen's content."),
+  "size.host-action-gap": measured(5, "cart-lineitem-action.png", "Between two native action rows. The extension's own row sits 16 points below them."),
   "size.host-bar-height": guessed(12, "The grey bars that stand in for native text.", NOBODY_MEASURED),
   "size.host-bar-width": guessed(160, "The grey bars that stand in for native text.", NOBODY_MEASURED),
-  "size.host-row-height": guessed(56, "A native action row on a detail screen.", NOBODY_MEASURED),
+  "size.host-tab-bar-height": guessed(56, "No iPhone screen is pictured. The home screen keeps its navigation in a row at the bottom.", NOBODY_MEASURED),
+  "radius.host-control": measured(11, "smart-grid.png", "The search field, the checkout bar and the action rows are 10.5 to 11.7 points round."),
+  "radius.host-tile": measured(12, "smart-grid.png", "Fitted to a tile's corner."),
+  "radius.host-sheet": measured(12, "customer-details-block.png", "Fitted to the detail card's corner."),
+  "font.size-host-title": guessed(20, "The glyphs of 'New order' in smart-grid.png are 14.7 points from the top of the N to the bottom of the d.", NOBODY_MEASURED),
+  "font.size-host-subtitle": guessed(15, "The line under 'New order' in smart-grid.png is smaller than body text.", NOBODY_MEASURED),
   "device.frame-bezel": guessed(14, "The thickness of the dark border the gallery draws around the preview.", NOBODY_MEASURED),
   "device.frame-radius-ipad": guessed(36, "The corner radius of the gallery's iPad frame.", NOBODY_MEASURED),
   "device.frame-radius-iphone": guessed(52, "The corner radius of the gallery's iPhone frame.", NOBODY_MEASURED),
-  "device.ipad-width": guessed(1180, "An iPad's logical size, from memory. No Shopify source gives one.", NOBODY_MEASURED),
-  "device.ipad-height": guessed(820, "An iPad's logical size, from memory. No Shopify source gives one.", NOBODY_MEASURED),
+  "device.ipad-width": guessed(1080, "Derived: the iPad screens in Shopify's screenshots are 4 to 3, and their search field (48 points in search-field-default.png) and switch (40 wide in switch-default.png) match that scale when the screen is 1080 points wide, an iPad of 10.2 inches. Text cap height gives a 17 point body at the same scale. No Shopify source states it.", NOBODY_MEASURED),
+  "device.ipad-height": guessed(810, "Derived from the 4 to 3 screen. See device.ipad-width.", NOBODY_MEASURED),
   "device.iphone-width": guessed(393, "An iPhone's logical size, from memory. No Shopify source gives one.", NOBODY_MEASURED),
   "device.iphone-height": guessed(852, "An iPhone's logical size, from memory. No Shopify source gives one.", NOBODY_MEASURED),
 } as const satisfies Record<string, LookToken>;
 
 export type PosLookTokenName = keyof typeof POS_LOOK_TOKENS;
+
+export type ColorTokenName = Extract<PosLookTokenName, `color.${string}`>;
+
+/** Tokens that change with the mode: every colour, and the toast, which is drawn as a light card on a dark screen. */
+export type ModeTokenName = ColorTokenName | "toast.fill" | "toast.text";
+
+export const LOOK_MODES = ["light", "dark"] as const;
+export type LookMode = (typeof LOOK_MODES)[number];
+/** The full POS screens in Shopify's screenshots are dark, so the preview starts dark. */
+export const DEFAULT_LOOK_MODE: LookMode = "dark";
+
+const BORROWED = "Shopify shows no such thing in dark mode. It is the neighbouring dark value, as the light one is the neighbouring light value.";
+const DARK_NOTE = "A thin glyph's core reads brighter than its average, so text colours are the brightest pixels of the strokes.";
+
+/**
+ * What each colour looks like in dark mode, read from the iPad screens. Anything the screens do not picture
+ * is a guess that keeps the light token's job: a dark hue of the same family, or the nearest measured dark value.
+ */
+export const DARK_LOOK_TOKENS = {
+  "color.text": measured("#ffffff", "customer-details-block.png"),
+  "color.text-strong": measured("#ffffff", "customer-details-block.png"),
+  "color.text-secondary": measured("#c1c5d1", "post-purchase-action.png", `Section titles such as 'Receipt options'. ${DARK_NOTE}`),
+  "color.text-subdued": measured("#b3b7c5", "customer-details-block.png", `The grey second line of a row, such as 'Today at 1:22 PM'. ${DARK_NOTE}`),
+  "color.text-hint": measured("#8f95a7", "smart-grid.png", `The label of a disabled tile. ${DARK_NOTE}`),
+  "color.field-label": guessed("#b3b7c5", "No dark field is pictured. It borrows the subdued text colour.", NOBODY_MEASURED),
+  "color.text-area-label": guessed("#b3b7c5", "No dark field is pictured. It borrows the subdued text colour.", NOBODY_MEASURED),
+  "color.field-placeholder": guessed("#8f95a7", "No dark field is pictured. It borrows the hint colour.", NOBODY_MEASURED),
+  "color.field-details": guessed("#b3b7c5", "No dark field is pictured. It borrows the subdued text colour.", NOBODY_MEASURED),
+  "color.action": measured("#004dff", "customer-details-block.png", "The switch's track when on. The Done button in post-purchase-action.png is the same blue."),
+  "color.link": measured("#008fff", "customer-details-block.png", "'View all orders' and 'Create unverified return'."),
+  "color.surface": measured("#191b1f", "customer-details-block.png", "The detail card. Tiles and the full-screen action screens use the same fill."),
+  "color.border": measured("#2b2e34", "post-purchase-action.png", "The divider under the header."),
+  "color.secondary-fill": measured("#292c32", "customer-details-block.png", "The 'Add to cart' row."),
+  "color.field-fill": guessed("#202227", "No dark field is pictured. It borrows the fill of the quantity stepper in cart-lineitem-action.png.", NOBODY_MEASURED),
+  "color.search-border": measured("#191b1f", "smart-grid.png", "The search field has no visible edge. Its border is its own fill."),
+  "color.neutral-fill": measured("#292c32", "customer-details-block.png", "The 'Paid' pill."),
+  "color.neutral-text": measured("#d9dce3", "customer-details-block.png", `The 'Paid' pill. ${DARK_NOTE}`),
+  "color.info-fill": measured("#002477", "customer-details-block.png", "The 'Ready for pickup' pill."),
+  "color.info-text": measured("#a9eaff", "customer-details-block.png", `The 'Ready for pickup' pill. ${DARK_NOTE}`),
+  "color.success-fill": guessed("#0f3a14", "No dark success fill is pictured. A dark green, as the info fill is a dark blue.", NOBODY_MEASURED),
+  "color.success-text": measured("#9df995", "post-purchase-action.png", `The check mark beside a payment. ${DARK_NOTE}`),
+  "color.warning-fill": guessed("#3d2a00", "No dark warning is pictured. A dark amber, as the info fill is a dark blue.", NOBODY_MEASURED),
+  "color.warning-text": guessed("#ffc94d", "No dark warning is pictured. A light amber, as the info text is a light blue.", NOBODY_MEASURED),
+  "color.caution-fill": guessed("#3d2a00", "The caution tone borrows the warning tone.", NOBODY_MEASURED),
+  "color.caution-text": guessed("#ffc94d", "The caution tone borrows the warning tone.", NOBODY_MEASURED),
+  "color.critical-fill": guessed("#4a110c", "No dark critical fill is pictured. A dark red, as the info fill is a dark blue.", NOBODY_MEASURED),
+  "color.critical-text": measured("#fb4d3d", "cart-lineitem-action.png", `'Remove from cart'. ${DARK_NOTE}`),
+  "color.accent-fill": guessed("#002477", "The accent tone borrows the info fill.", NOBODY_MEASURED),
+  "color.accent-border": guessed("#004dff", "The accent tone borrows the action colour.", NOBODY_MEASURED),
+  "color.accent-text": guessed("#a9eaff", "The accent tone borrows the info text.", NOBODY_MEASURED),
+  "color.pressed-fill": guessed("#202227", BORROWED, NOBODY_MEASURED),
+  "color.touch-circle": guessed("#1f3a6b", BORROWED, NOBODY_MEASURED),
+  "color.skeleton": guessed("#2b2e34", "The grey bars of the host chrome. They borrow the divider colour.", NOBODY_MEASURED),
+  "color.spinner-track": guessed("#2b2e34", BORROWED, NOBODY_MEASURED),
+  "color.spinner-segment": guessed("#fcfcfd", BORROWED, NOBODY_MEASURED),
+  "color.shadow": guessed("rgba(0, 0, 0, 0)", "The dark cards in the screenshots cast no visible shadow.", NOBODY_MEASURED),
+  "color.scrim": measured("rgba(0, 0, 0, 0.6)", "cart-lineitem-action.png", "The cart panel's #101114 turns into #060708 behind the card, which is black at 60 percent."),
+  "color.modal-bar-neutral": guessed("#8f95a7", "It borrows the dark hint colour.", NOBODY_MEASURED),
+  "color.button-critical": guessed("#fb4d3d", "It borrows the dark critical text colour.", NOBODY_MEASURED),
+  "color.button-warning": guessed("#ffc94d", "It borrows the dark warning text colour.", NOBODY_MEASURED),
+  "color.button-caution": guessed("#ffc94d", "It borrows the dark warning text colour.", NOBODY_MEASURED),
+  "color.field-error-border": guessed("#fb4d3d", "It borrows the dark critical text colour.", NOBODY_MEASURED),
+  "color.field-focus-border": guessed("#008fff", "It borrows the dark link colour.", NOBODY_MEASURED),
+  "color.switch-off-fill": guessed("#4a4e5a", "No dark switch that is off is pictured. A grey between the dark surface and the thumb.", NOBODY_MEASURED),
+  "color.switch-off-border": guessed("#4a4e5a", "No dark switch that is off is pictured.", NOBODY_MEASURED),
+  "color.host-page": measured("#050506", "smart-grid.png", "The page behind the tiles and the rail."),
+  "color.host-panel": measured("#101114", "smart-grid.png", "The cart column."),
+  "color.host-control": measured("#202227", "smart-grid.png", "The checkout bar."),
+  "color.host-dot-inactive": measured("#353842", "smart-grid.png", "The page dots that are not the current page."),
+  "toast.fill": guessed("#fcfcfd", "Shopify shows no toast. On a dark screen it is drawn as a light card.", NOBODY_MEASURED),
+  "toast.text": guessed("#050506", "Shopify shows no toast. On a dark screen it is drawn as a light card.", NOBODY_MEASURED),
+} as const satisfies Partial<Record<ModeTokenName, LookToken>>;
+
+/** Colours that read the same in both modes: a label on the action blue, the QR code's paper, the switch thumb, the bezel. */
+export const MODE_INDEPENDENT_COLORS: readonly ColorTokenName[] = ["color.on-action", "color.action-border", "color.qr-light", "color.switch-thumb", "color.device-frame"];
+
+export function resolveLookTokens(mode: LookMode = "light", tokens: Readonly<Record<string, LookToken>> = POS_LOOK_TOKENS): Record<string, LookToken> {
+  if (mode === "light") return { ...tokens };
+  const overrides: Readonly<Record<string, LookToken>> = DARK_LOOK_TOKENS;
+  return Object.fromEntries(Object.entries(tokens).map(([name, token]) => [name, overrides[name] ?? token]));
+}
+
+export function parseLookMode(value: string | undefined): LookMode {
+  return LOOK_MODES.find((mode) => mode === value) ?? DEFAULT_LOOK_MODE;
+}
 
 export interface NamedLookToken {
   readonly name: string;
@@ -315,8 +426,8 @@ export function toCssValue(value: LookTokenValue): string {
   return typeof value === "number" ? `${value}px` : value;
 }
 
-export function toCssVariables(tokens: Readonly<Record<string, LookToken>> = POS_LOOK_TOKENS): Record<string, string> {
-  return Object.fromEntries(Object.entries(tokens).map(([name, token]) => [toCssVariableName(name), toCssValue(token.value)]));
+export function toCssVariables(tokens: Readonly<Record<string, LookToken>> = POS_LOOK_TOKENS, mode: LookMode = "light"): Record<string, string> {
+  return Object.fromEntries(Object.entries(resolveLookTokens(mode, tokens)).map(([name, token]) => [toCssVariableName(name), toCssValue(token.value)]));
 }
 
 export function listGuessedTokens(tokens: Readonly<Record<string, LookToken>> = POS_LOOK_TOKENS): NamedLookToken[] {

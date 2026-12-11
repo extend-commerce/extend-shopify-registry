@@ -46,7 +46,7 @@ test("tapping the tile opens the modal sheet and the close control closes it", a
 test("the device switch changes the frame and what isTablet answers", async ({ page }) => {
   await page.goto(`${FIXTURE_PAGE}?device=ipad`);
   const frame = page.getByTestId("pos-device-frame");
-  await expect(frame).toHaveAttribute("data-screen-width", "1180");
+  await expect(frame).toHaveAttribute("data-screen-width", "1080");
   const tabletAnswer = () => page.frames()[1].evaluate(() => Object.getOwnPropertyDescriptor(window, "shopify")?.value.device.isTablet());
   await expect.poll(tabletAnswer).toBe(true);
 
@@ -99,3 +99,55 @@ for (const [state, message] of [
     await expect(preview.locator("s-banner")).toContainText(message);
   });
 }
+
+test("the preview starts in dark mode and the mode switch repaints it in light", async ({ page }) => {
+  await page.goto(FIXTURE_PAGE);
+  const frame = page.getByTestId("pos-device-frame");
+  const host = previewOf(page).getByTestId("pos-preview-host");
+  const readSurface = () => host.evaluate((element) => getComputedStyle(element).getPropertyValue("--pos-color-surface"));
+  await expect(frame).toHaveAttribute("data-mode", "dark");
+  await expect(host).toHaveAttribute("data-mode", "dark");
+  await expect.poll(readSurface).toBe("#191b1f");
+
+  await page.getByRole("button", { name: "Light" }).click();
+  await expect(frame).toHaveAttribute("data-mode", "light");
+  await expect(host).toHaveAttribute("data-mode", "light");
+  await expect.poll(readSurface).toBe("#fcfcfd");
+  expect(new URL(page.url()).searchParams.get("mode")).toBe("light");
+});
+
+test("the iPad modal is a centred card whose page pads its content by 16 points", async ({ page }) => {
+  await page.goto(`${FIXTURE_PAGE}?device=ipad`);
+  const preview = await openModal(page);
+  const sheet = preview.locator(".sheet");
+  const measureSheet = () => sheet.evaluate((element) => ({ width: element.getBoundingClientRect().width, left: element.getBoundingClientRect().left, viewport: window.innerWidth }));
+  const { width, left, viewport } = await measureSheet();
+  expect(width).toBe(705);
+  expect(left).toBeCloseTo((viewport - width) / 2, 0);
+
+  const padding = await preview.locator("s-page").evaluate((element) => {
+    const content = element.shadowRoot?.querySelector(".content");
+    return content ? getComputedStyle(content).padding : null;
+  });
+  expect(padding).toBe("16px");
+  await expect(preview.locator("s-page")).toHaveAttribute("data-tablet", "");
+});
+
+test("on an iPhone the modal fills the screen and its title stays beside the close control", async ({ page }) => {
+  await page.goto(`${FIXTURE_PAGE}?device=iphone`);
+  const preview = await openModal(page);
+  const { width, viewport } = await preview.locator(".sheet").evaluate((element) => ({ width: element.getBoundingClientRect().width, viewport: window.innerWidth }));
+  expect(width).toBe(viewport);
+  await expect(preview.locator("s-page")).not.toHaveAttribute("data-tablet", "");
+});
+
+test("the home grid draws the rail, the cart column and the page dots on an iPad", async ({ page }) => {
+  await page.goto(`${FIXTURE_PAGE}?device=ipad`);
+  const preview = previewOf(page);
+  await expect(preview.locator(".rail")).toBeVisible();
+  await expect(preview.locator(".cart")).toBeVisible();
+  await expect(preview.locator(".checkout")).toContainText("Checkout");
+  await expect(preview.locator(".page-dot")).toHaveCount(3);
+  const cartWidth = await preview.locator(".cart").evaluate((element) => element.getBoundingClientRect().width);
+  expect(cartWidth).toBe(406);
+});

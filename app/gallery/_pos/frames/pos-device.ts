@@ -1,4 +1,4 @@
-import { POS_LOOK_TOKENS } from "../look/pos-look-tokens";
+import { type LookMode, POS_LOOK_TOKENS, resolveLookTokens } from "../look/pos-look-tokens";
 import type { PosDevice } from "../apis/stand-in-settings";
 
 export const POS_DEVICES: readonly PosDevice[] = ["ipad", "iphone"];
@@ -23,8 +23,8 @@ export function readDeviceSize(device: PosDevice): { width: number; height: numb
     : { width: readNumberToken("device.iphone-width"), height: readNumberToken("device.iphone-height") };
 }
 
-export function readColourToken(name: keyof typeof POS_LOOK_TOKENS): string {
-  const { value } = POS_LOOK_TOKENS[name];
-  if (typeof value !== "string") throw new Error(`The token ${name} is not a colour.`);
-  return value;
+export function readColourToken(name: keyof typeof POS_LOOK_TOKENS, mode: LookMode = "light"): string {
+  const token = resolveLookTokens(mode)[name];
+  if (typeof token?.value !== "string") throw new Error(`The token ${name} is not a colour.`);
+  return token.value;
 }

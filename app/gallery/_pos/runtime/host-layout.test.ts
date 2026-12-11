@@ -30,6 +30,15 @@ describe("resolveHostLayout", () => {
     expect(resolveHostLayout(createScenario("pos.customer-details.block.render"))).toMatchObject({ backdrop: "detail-screen", entryPlacement: "block", modalTarget: null });
   });
 
+  it("puts a post-purchase block and menu item on the post-purchase screen", () => {
+    expect(resolveHostLayout(createScenario("pos.purchase.post.block.render"))).toMatchObject({ backdrop: "post-purchase-screen", entryPlacement: "block" });
+    expect(resolveHostLayout(createScenario("pos.purchase.post.action.menu-item.render", "pos.purchase.post.action.render"))).toMatchObject({ backdrop: "post-purchase-screen", entryPlacement: "menu-item" });
+  });
+
+  it("puts a cart line menu item on a detail screen", () => {
+    expect(resolveHostLayout(createScenario("pos.cart.line-item-details.action.menu-item.render"))).toMatchObject({ backdrop: "detail-screen", entryPlacement: "menu-item" });
+  });
+
   it("opens the sheet at once when the entry is a modal", () => {
     expect(resolveHostLayout(createScenario("pos.home.modal.render"))).toMatchObject({ backdrop: "home-grid", entryPlacement: "modal", isSheetOpenAtStart: true });
   });

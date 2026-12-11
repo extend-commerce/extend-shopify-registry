@@ -46,19 +46,24 @@ export class SSectionElement extends PosElement {
   }
 }
 
+// On an iPad Shopify's screens centre the title between the close control and the action, and put the aside in a
+// column half as wide as the content. The content sits 16 points in from the card's edges.
 const PAGE_STYLES = `
   :host { display: flex; flex-direction: column; block-size: 100%; min-block-size: 0; background: var(--pos-color-surface); color: var(--pos-color-text); font-family: var(--pos-font-family); }
   .header { display: flex; align-items: center; gap: var(--pos-space-base); min-block-size: var(--pos-size-page-header-height); padding-inline: var(--pos-size-card-padding-inline); border-block-end: var(--pos-size-divider) solid var(--pos-color-border); flex-shrink: 0; }
-  .close { display: grid; place-items: center; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
-  .close svg { inline-size: var(--pos-size-icon); block-size: var(--pos-size-icon); }
+  :host([data-tablet]) .header { display: grid; grid-template-columns: 1fr auto 1fr; }
+  .close { display: grid; place-items: center; justify-self: start; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+  .close svg { inline-size: var(--pos-size-page-close-icon); block-size: var(--pos-size-page-close-icon); }
   .titles { flex: 1; min-inline-size: 0; }
+  :host([data-tablet]) .titles { text-align: center; }
   .title { margin: 0; font-size: var(--pos-font-size-body); font-weight: var(--pos-font-weight-medium); line-height: var(--pos-font-line-height); }
   .subtitle { font-size: var(--pos-font-size-small); color: var(--pos-color-text-secondary); }
-  .actions { display: flex; align-items: center; gap: var(--pos-space-base); color: var(--pos-color-link); }
+  .actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--pos-space-base); color: var(--pos-color-link); }
   .app { display: flex; align-items: center; gap: var(--pos-space-small); padding: var(--pos-space-small) var(--pos-size-card-padding-inline); color: var(--pos-color-text-secondary); font-size: var(--pos-font-size-body); flex-shrink: 0; }
-  .content { display: flex; flex: 1; min-block-size: 0; }
-  .main { flex: 1; min-inline-size: 0; overflow: auto; }
-  .aside { flex: 0 0 var(--pos-size-page-aside-width); overflow: auto; border-inline-start: var(--pos-size-divider) solid var(--pos-color-border); }
+  .content { display: grid; grid-template-columns: minmax(0, 1fr); flex: 1; min-block-size: 0; padding: var(--pos-size-page-content-padding); }
+  :host([data-has-aside]) .content { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); column-gap: var(--pos-size-page-column-gap); }
+  .main { min-inline-size: 0; min-block-size: 0; overflow: auto; }
+  .aside { min-inline-size: 0; min-block-size: 0; overflow: auto; }
   ${APP_ICON_STYLES}
 `;
 
@@ -100,7 +105,10 @@ export class SPageElement extends PosElement {
     const subtitle = queryRequired(root, ".subtitle");
     subtitle.textContent = typeof subheading === "string" ? subheading : "";
     subtitle.hidden = typeof subheading !== "string";
-    queryRequired(root, ".aside").hidden = !hasAssignedContent(queryRequired<HTMLSlotElement>(root, "slot[name=aside]"));
+    const hasAside = hasAssignedContent(queryRequired<HTMLSlotElement>(root, "slot[name=aside]"));
+    queryRequired(root, ".aside").hidden = !hasAside;
+    this.toggleAttribute("data-has-aside", hasAside);
+    this.toggleAttribute("data-tablet", this.closest("[data-device=ipad]") !== null);
   }
 }
 

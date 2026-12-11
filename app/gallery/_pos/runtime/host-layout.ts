@@ -2,8 +2,8 @@ import { findPosTarget, type PosTargetKind } from "@/lib/polish/check-pos/pos-ta
 
 import type { PosScenario, PosScenarioTarget } from "../scenarios/pos-scenario";
 
-/** The native screen drawn behind the extension. */
-export type HostBackdrop = "home-grid" | "detail-screen";
+/** The native screen drawn behind the extension. The post-purchase screen fills the display. A detail screen is a card over the dimmed app. */
+export type HostBackdrop = "home-grid" | "detail-screen" | "post-purchase-screen";
 
 export type EntryPlacement = Exclude<PosTargetKind, "background">;
 
@@ -24,13 +24,19 @@ function readKind(target: PosScenarioTarget): PosTargetKind {
   return found.kind;
 }
 
-/** Which native screen surrounds the extension, from the target it runs on. Home targets sit on the home grid, every other target on a detail screen. */
+function resolveBackdrop(target: string): HostBackdrop {
+  if (target.startsWith("pos.home.")) return "home-grid";
+  if (target.startsWith("pos.purchase.post.")) return "post-purchase-screen";
+  return "detail-screen";
+}
+
+/** Which native screen surrounds the extension, from the target it runs on. Home targets sit on the home grid, post-purchase targets on the post-purchase screen, every other target on a detail screen. */
 export function resolveHostLayout(scenario: PosScenario): HostLayout {
   const [entry] = scenario.targets;
   if (!entry) throw new Error(`The scenario ${scenario.name} has no targets.`);
   const entryPlacement = readKind(entry);
   if (entryPlacement === "background") throw new Error(`${entry.target} draws nothing, so the preview has nothing to show for it.`);
-  const backdrop: HostBackdrop = entry.target.startsWith("pos.home.") ? "home-grid" : "detail-screen";
+  const backdrop = resolveBackdrop(entry.target);
   if (entryPlacement === "modal") return { backdrop, entryPlacement, entry, modalTarget: entry, isSheetOpenAtStart: true };
   const modalTarget = scenario.targets.find((target) => readKind(target) === "modal") ?? null;
   return { backdrop, entryPlacement, entry, modalTarget, isSheetOpenAtStart: false };

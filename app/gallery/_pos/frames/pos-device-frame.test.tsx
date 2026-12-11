@@ -6,15 +6,15 @@ import { parsePosDevice, readDeviceSize } from "./pos-device";
 
 describe("the device frame", () => {
   it("says the preview is approximate and that no device has calibrated it", () => {
-    const markup = renderToStaticMarkup(<PosDeviceFrame device="ipad" src="/preview" title="Preview" />);
+    const markup = renderToStaticMarkup(<PosDeviceFrame device="ipad" mode="dark" src="/preview" title="Preview" />);
     expect(markup).toContain("Approximate preview, not the POS app");
     expect(markup).toContain("Calibrated against a device: no");
   });
 
   it("is the logical size of each device", () => {
-    expect(readDeviceSize("ipad")).toEqual({ width: 1180, height: 820 });
+    expect(readDeviceSize("ipad")).toEqual({ width: 1080, height: 810 });
     expect(readDeviceSize("iphone")).toEqual({ width: 393, height: 852 });
-    expect(renderToStaticMarkup(<PosDeviceFrame device="iphone" src="/preview" title="Preview" />)).toContain('data-screen-width="393"');
+    expect(renderToStaticMarkup(<PosDeviceFrame device="iphone" mode="dark" src="/preview" title="Preview" />)).toContain('data-screen-width="393"');
   });
 
   it("names the device once it has been calibrated", () => {
