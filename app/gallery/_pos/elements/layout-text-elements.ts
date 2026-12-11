@@ -1,5 +1,6 @@
 import type { ElementSpec } from "./element-spec";
 import { PosElement } from "./pos-element";
+import { readParentAcrossShadowRoots } from "./shadow-dom";
 import { ID_PROP } from "./shared-specs";
 
 const FIRST_HEADING_LEVEL = 2;
@@ -19,11 +20,6 @@ const COLOR_KEYWORD_TEXT_COLORS: Record<string, string> = {
   base: "var(--pos-color-text)",
   strong: "var(--pos-color-text-strong)",
 };
-
-function readParentAcrossShadowRoots(node: Node): Node | null {
-  if (node.parentNode instanceof ShadowRoot) return node.parentNode.host;
-  return node.parentNode;
-}
 
 /** How many `s-section` elements enclose a node. Shopify's heading level follows this depth. */
 export function countEnclosingSections(node: Node): number {

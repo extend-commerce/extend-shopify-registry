@@ -37,6 +37,14 @@
       "sha": "31d1d005ea24c53b659b45f07d0544d3863e61d8"
     },
     {
+      "path": "packages/ui-extensions/docs/surfaces/point-of-sale/screenshots/image-default.png",
+      "sha": "140eebf56559b327927752a711d6e70249840456"
+    },
+    {
+      "path": "packages/ui-extensions/docs/surfaces/point-of-sale/screenshots/modal-default.png",
+      "sha": "30a03115402c21aa9c71bdeddee5779cc3734724"
+    },
+    {
       "path": "packages/ui-extensions/docs/surfaces/point-of-sale/screenshots/page-default.png",
       "sha": "748a62a42968be606cf2e8e52a500d266eff8507"
     },

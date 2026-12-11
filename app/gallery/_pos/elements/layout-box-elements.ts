@@ -1,10 +1,16 @@
-import { describePadding, describeSize, toSpaceValue } from "./box-model";
+import { describePadding, describeSize, resolvePadding, toSpaceValue } from "./box-model";
+import { CARD_CONTAINER_TAGS, CARD_SURFACE_DECLARATIONS } from "./card-surface";
 import type { ElementSpec } from "./element-spec";
 import { PosElement } from "./pos-element";
+import { findEnclosingElement } from "./shadow-dom";
 import { GAP_PROP, ID_PROP, PADDING_PROPS, SINGLE_GAP_PROP, SIZE_PROPS } from "./shared-specs";
 
 const ALIGNMENT_MODIFIERS = ["first", "last", "safe", "unsafe"];
 const DISTRIBUTION_VALUES = ["space-around", "space-between", "space-evenly"];
+
+function hasPadding(values: Record<string, unknown>): boolean {
+  return Object.values(resolvePadding(values)).some((keyword) => keyword !== undefined && keyword !== "none");
+}
 
 export class SBoxElement extends PosElement {
   static readonly spec: ElementSpec = {
@@ -14,9 +20,12 @@ export class SBoxElement extends PosElement {
     slots: [],
   };
 
+  // Shopify's box image draws a padded box as a raised card, while its block image draws the same kind of box
+  // as plain content inside the block's own card. So a padded box is a card unless it already sits inside one.
   protected describeHost(): string[] {
     const values = this.getPropValues();
-    return [...describeSize(values), ...describePadding(values)];
+    const isCard = hasPadding(values) && findEnclosingElement(this, CARD_CONTAINER_TAGS) === null;
+    return [...describeSize(values), ...describePadding(values), ...(isCard ? [...CARD_SURFACE_DECLARATIONS, "border-radius: var(--pos-radius-box)"] : [])];
   }
 }
 
