@@ -5,8 +5,10 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { definePosElements, POS_ELEMENT_CLASSES } from "./define-pos-elements";
 import { PAGE_CLOSE_EVENT } from "./command-target";
+import { SPageElement } from "./layout-container-elements";
 import { isNearEnd, SPosListElement } from "./layout-pos-list-element";
 import { STabElement, STabsElement } from "./layout-tabs-elements";
+import { POS_LOOK_TOKENS } from "../look/pos-look-tokens";
 import { PosElement } from "./pos-element";
 
 const LAYOUT_TAGS = [
@@ -33,10 +35,10 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-async function mount<T extends PosElement>(tag: string, setUp: (element: T) => void = () => {}): Promise<T> {
+async function mount<T extends PosElement>(tag: string, setUp: (element: T) => void = () => {}, parent: HTMLElement = document.body): Promise<T> {
   const element = document.createElement(tag) as T;
   setUp(element);
-  document.body.append(element);
+  parent.append(element);
   await element.updateComplete;
   return element;
 }
@@ -214,6 +216,32 @@ describe("s-page", () => {
     const page = await mount("s-page", (element) => Object.assign(element, { heading: "Loyalty" }));
     expect(page.shadowRoot?.querySelector<HTMLElement>(".subtitle")?.hidden).toBe(true);
     expect(page.shadowRoot?.querySelector<HTMLElement>(".aside")?.hidden).toBe(true);
+  });
+
+  it("pads its content by the 16 points that Shopify's screens leave at the edges, on every side", () => {
+    expect(POS_LOOK_TOKENS["size.page-content-padding"].value).toBe(16);
+    expect(SPageElement.styles).toMatch(/\.content \{[^}]*padding: var\(--pos-size-page-content-padding\)/);
+    expect(SPageElement.styles).not.toMatch(/\.main \{[^}]*padding/);
+  });
+
+  it("puts the aside in a column half as wide as the content, with a gap, when it has one", async () => {
+    const withAside = await mount("s-page", (element) => element.append(createSlotted("s-box", "aside", "Side")));
+    const without = await mount("s-page");
+    expect(withAside.hasAttribute("data-has-aside")).toBe(true);
+    expect(without.hasAttribute("data-has-aside")).toBe(false);
+    expect(SPageElement.styles).toMatch(/data-has-aside\]\) \.content \{[^}]*minmax\(0, 2fr\) minmax\(0, 1fr\)[^}]*column-gap: var\(--pos-size-page-column-gap\)/);
+  });
+
+  it("centres its title on an iPad and keeps it beside the close control on an iPhone", async () => {
+    const pages = await Promise.all(
+      ["ipad", "iphone"].map((device) => {
+        const host = document.createElement("div");
+        host.dataset.device = device;
+        document.body.append(host);
+        return mount("s-page", () => {}, host);
+      }),
+    );
+    expect(pages.map((page) => page.hasAttribute("data-tablet"))).toEqual([true, false]);
   });
 
   it("tells the host when the close control is pressed", async () => {

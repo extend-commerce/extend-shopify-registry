@@ -9,6 +9,7 @@ import { readRuleSummaries } from "@/lib/polish/templates/rule-summaries";
 import { PosTemplatePage } from "../../_pos/pos-template-page";
 import { PosFramedPreview } from "../../_pos/frames/pos-framed-preview";
 import { parsePosDevice } from "../../_pos/frames/pos-device";
+import { parseLookMode } from "../../_pos/look/pos-look-tokens";
 import { findPosScenario } from "../../_pos/scenarios/find-pos-scenario";
 import { findScenarioState, firstSearchValue } from "../../_pos/scenarios/pos-scenario";
 import { type CodePanelFile } from "../../_components/code-panel";
@@ -42,6 +43,7 @@ export default async function TemplatePage({
         states={posScenario.states}
         initialState={findScenarioState(posScenario, firstSearchValue(posQuery.state)).key}
         initialDevice={parsePosDevice(firstSearchValue(posQuery.device))}
+        initialMode={parseLookMode(firstSearchValue(posQuery.mode))}
       />
     );
   }

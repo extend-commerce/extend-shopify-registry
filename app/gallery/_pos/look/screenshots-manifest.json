@@ -17,12 +17,20 @@
       "sha": "132f026ac268aa0116767208ddbf85ac03b25ace"
     },
     {
+      "path": "packages/ui-extensions/docs/surfaces/point-of-sale/screenshots/cart-lineitem-action.png",
+      "sha": "06aef29a68588b557c4ed32f38f9b3d326db6948"
+    },
+    {
       "path": "packages/ui-extensions/docs/surfaces/point-of-sale/screenshots/choicelist-default.png",
       "sha": "f66af5bc2c63c0e7d67e98a1258b16b493509370"
     },
     {
       "path": "packages/ui-extensions/docs/surfaces/point-of-sale/screenshots/clickable-default.png",
       "sha": "5089190867a94cea911097bc72c8d65fbdd9b7f7"
+    },
+    {
+      "path": "packages/ui-extensions/docs/surfaces/point-of-sale/screenshots/customer-details-block.png",
+      "sha": "8eb57d6cb8dfddbabef78c974fd6be1ef0f700d9"
     },
     {
       "path": "packages/ui-extensions/docs/surfaces/point-of-sale/screenshots/date-picker-default.png",
@@ -59,6 +67,10 @@
     {
       "path": "packages/ui-extensions/docs/surfaces/point-of-sale/screenshots/pos-block-default.png",
       "sha": "bc2fdf9d4c26344e8b4b21d78331ccd0ddb9e780"
+    },
+    {
+      "path": "packages/ui-extensions/docs/surfaces/point-of-sale/screenshots/post-purchase-action.png",
+      "sha": "5e7166fd7289fd660775d7bcdd65458c746913df"
     },
     {
       "path": "packages/ui-extensions/docs/surfaces/point-of-sale/screenshots/search-field-default.png",

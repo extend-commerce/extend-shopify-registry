@@ -10,6 +10,7 @@ import { NotesSection } from "../_components/notes-section";
 import { RulesSection } from "../_components/rules-section";
 import { PosFramedPreview } from "./frames/pos-framed-preview";
 import { parsePosDevice } from "./frames/pos-device";
+import { parseLookMode } from "./look/pos-look-tokens";
 import { findScenarioState, firstSearchValue } from "./scenarios/pos-scenario";
 import { type PosScenario } from "./scenarios/pos-scenario";
 
@@ -35,7 +36,7 @@ export function PosTemplatePage({
 }: {
   entry: TemplateEntry;
   scenario: PosScenario;
-  query: { state?: string | string[]; device?: string | string[] };
+  query: { state?: string | string[]; device?: string | string[]; mode?: string | string[] };
 }) {
   return (
     <>
@@ -55,6 +56,7 @@ export function PosTemplatePage({
         states={scenario.states}
         initialState={findScenarioState(scenario, firstSearchValue(query.state)).key}
         initialDevice={parsePosDevice(firstSearchValue(query.device))}
+        initialMode={parseLookMode(firstSearchValue(query.mode))}
       />
 
       <section aria-label="Code" className="flex flex-col gap-3 rounded-(--es-popover-radius) bg-(--es-surface) p-4 ring-1 ring-(color:--es-border)">

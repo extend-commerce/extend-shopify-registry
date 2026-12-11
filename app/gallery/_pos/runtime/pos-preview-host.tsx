@@ -4,9 +4,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { PosDevice } from "../apis/stand-in-settings";
 import { applyLookVariables } from "../look/apply-look-variables";
+import type { LookMode } from "../look/pos-look-tokens";
 import { findScenarioState, resolveScenarioRun, type PosScenario } from "../scenarios/pos-scenario";
-import { DetailScreenChrome, HomeGridChrome, ModalSheetChrome } from "./host-chromes";
-import { resolveHostLayout } from "./host-layout";
+import { DetailScreenChrome, HomeGridChrome, ModalSheetChrome, PostPurchaseScreenChrome } from "./host-chromes";
+import { type HostLayout, resolveHostLayout } from "./host-layout";
 import { HOST_STYLES } from "./host-styles";
 import { createPreviewSession, type PreviewSession } from "./preview-session";
 import { createToastController } from "./toast-controller";
@@ -20,12 +21,21 @@ function describeError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+function BackdropChrome({ layout, device, setEntryMount }: { layout: HostLayout; device: PosDevice; setEntryMount: (element: HTMLDivElement | null) => void }) {
+  const isEntryInChrome = layout.entryPlacement !== "modal";
+  const blockMountRef = layout.entryPlacement === "block" ? setEntryMount : null;
+  const menuItemMountRef = layout.entryPlacement === "menu-item" ? setEntryMount : null;
+  if (layout.backdrop === "home-grid") return <HomeGridChrome device={device} tileMountRef={isEntryInChrome ? setEntryMount : null} />;
+  if (layout.backdrop === "post-purchase-screen") return <PostPurchaseScreenChrome device={device} blockMountRef={blockMountRef} menuItemMountRef={menuItemMountRef} />;
+  return <DetailScreenChrome device={device} blockMountRef={blockMountRef} menuItemMountRef={menuItemMountRef} />;
+}
+
 /**
  * The page a POS preview iframe shows. It draws the host chrome for the template's target, installs the
  * `shopify` stand-in and runs the template's own bundled target files into the chrome's mounts.
  * Everything it draws is an approximation of the POS app.
  */
-export function PosPreviewHost({ scenario, stateKey, device, entryBaseUrl }: { scenario: PosScenario; stateKey: string | undefined; device: PosDevice; entryBaseUrl: string }) {
+export function PosPreviewHost({ scenario, stateKey, device, mode, entryBaseUrl }: { scenario: PosScenario; stateKey: string | undefined; device: PosDevice; mode: LookMode; entryBaseUrl: string }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const layout = useMemo(() => resolveHostLayout(scenario), [scenario]);
   const [session, setSession] = useState<PreviewSession | null>(null);
@@ -37,9 +47,12 @@ export function PosPreviewHost({ scenario, stateKey, device, entryBaseUrl }: { s
   const closeSheet = useCallback(() => setIsSheetOpen(false), []);
 
   useEffect(() => {
+    if (rootRef.current) applyLookVariables(rootRef.current, mode);
+  }, [mode]);
+
+  useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
-    applyLookVariables(root);
     let isCancelled = false;
     let activeSession: PreviewSession | undefined;
     const toasts = createToastController(setToastMessage);
@@ -81,19 +94,10 @@ export function PosPreviewHost({ scenario, stateKey, device, entryBaseUrl }: { s
     return () => session.stopTarget(sheetMount);
   }, [session, sheetMount, layout]);
 
-  const isEntryInChrome = layout.entryPlacement !== "modal";
   return (
-    <div ref={rootRef} className="host" data-testid="pos-preview-host" data-device={device}>
+    <div ref={rootRef} className="host" data-testid="pos-preview-host" data-device={device} data-mode={mode}>
       <style>{HOST_STYLES}</style>
-      {layout.backdrop === "home-grid" ? (
-        <HomeGridChrome device={device} tileMountRef={isEntryInChrome ? setEntryMount : null} />
-      ) : (
-        <DetailScreenChrome
-          device={device}
-          blockMountRef={layout.entryPlacement === "block" ? setEntryMount : null}
-          menuItemMountRef={layout.entryPlacement === "menu-item" ? setEntryMount : null}
-        />
-      )}
+      <BackdropChrome layout={layout} device={device} setEntryMount={setEntryMount} />
       {isSheetOpen && layout.modalTarget ? <ModalSheetChrome device={device} mountRef={setSheetMount} onClose={closeSheet} /> : null}
       {toastMessage ? (
         <div className="toast" role="status">
