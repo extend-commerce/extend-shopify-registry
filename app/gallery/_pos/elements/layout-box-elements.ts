@@ -2,7 +2,7 @@ import { describePadding, describeSize, resolvePadding, toSpaceValue } from "./b
 import { CARD_CONTAINER_TAGS, CARD_SURFACE_DECLARATIONS } from "./card-surface";
 import type { ElementSpec } from "./element-spec";
 import { PosElement } from "./pos-element";
-import { findEnclosingElement } from "./shadow-dom";
+import { findEnclosingElement, queryRequired } from "./shadow-dom";
 import { GAP_PROP, ID_PROP, PADDING_PROPS, SINGLE_GAP_PROP, SIZE_PROPS } from "./shared-specs";
 
 const ALIGNMENT_MODIFIERS = ["first", "last", "safe", "unsafe"];
@@ -37,12 +37,27 @@ export class SScrollBoxElement extends PosElement {
     slots: [],
   };
 
-  // A scrolling box shows no scrollbar in Shopify's images.
-  static readonly styles = ":host { overflow: auto; scrollbar-width: none; overscroll-behavior: contain; }";
+  // A scrolling box shows no scrollbar in Shopify's images. It clips only once its content is bigger than it is,
+  // because clipping a box that fits would cut off the soft shadow of the card inside it, which Shopify's image shows.
+  static readonly styles = ":host { overscroll-behavior: contain; scrollbar-width: none; } :host([data-scrolls]) { overflow: auto; }";
+
+  protected buildContent(root: ShadowRoot): void {
+    super.buildContent(root);
+    queryRequired<HTMLSlotElement>(root, "slot").addEventListener("slotchange", () => this.#updateScrolling());
+    if (typeof ResizeObserver !== "undefined") new ResizeObserver(() => this.#updateScrolling()).observe(this);
+  }
 
   protected describeHost(): string[] {
     const values = this.getPropValues();
     return [...describeSize(values), ...describePadding(values)];
+  }
+
+  protected renderContent(): void {
+    this.#updateScrolling();
+  }
+
+  #updateScrolling(): void {
+    this.toggleAttribute("data-scrolls", this.scrollHeight > this.clientHeight || this.scrollWidth > this.clientWidth);
   }
 }
 

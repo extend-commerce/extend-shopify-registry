@@ -8,7 +8,7 @@ import { createElementWith, queryRequired } from "./shadow-dom";
 import { ID_PROP } from "./shared-specs";
 
 const TILE_STYLES = `
-  :host { display: block; font-family: var(--pos-font-family); font-size: var(--pos-font-size-body); line-height: var(--pos-font-line-height); }
+  :host { display: block; font-family: var(--pos-font-family); font-size: var(--pos-font-size-small); line-height: var(--pos-font-line-height); }
   .tile { display: flex; flex-direction: column; justify-content: space-between; box-sizing: border-box; inline-size: 100%; min-block-size: var(--pos-size-tile-height); margin: 0; padding: var(--pos-size-tile-padding); border: var(--pos-size-tile-border) solid transparent; border-radius: var(--pos-radius-tile); ${CARD_SURFACE_DECLARATIONS.join("; ")}; color: var(--pos-color-text); font: inherit; text-align: start; cursor: pointer; appearance: none; }
   :host([data-tone="accent"]) .tile { background: var(--pos-color-accent-fill); border-color: var(--pos-color-accent-border); color: var(--pos-color-accent-text); }
   .tile:focus-visible { outline: var(--pos-state-focus-width) solid var(--pos-color-action); outline-offset: var(--pos-state-focus-width); }

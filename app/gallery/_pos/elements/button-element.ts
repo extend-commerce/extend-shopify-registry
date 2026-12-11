@@ -5,7 +5,7 @@ import { isOn, readText } from "./prop-readers";
 import { createElementWith, createSlot, queryRequired } from "./shadow-dom";
 import { ID_PROP } from "./shared-specs";
 
-export type ButtonLook = "primary" | "secondary" | "text" | "banner" | "modal";
+type ButtonLook = "primary" | "secondary" | "text" | "banner" | "modal";
 
 // Shopify's examples put an s-button in these slots, and its images draw it as plain text there.
 const TEXT_ACTION_PARENTS = ["s-section", "s-pos-block", "s-page"];
@@ -41,7 +41,7 @@ const BUTTON_STYLES = `
 `;
 
 /** How a button is drawn depends on the slot it sits in, as Shopify's images show. */
-export function readButtonLook(button: HTMLElement, variant: unknown): ButtonLook {
+function readButtonLook(button: HTMLElement, variant: unknown): ButtonLook {
   const parent = button.parentElement?.localName;
   const slot = button.slot;
   if (slot === "secondary-actions" && parent !== undefined && TEXT_ACTION_PARENTS.includes(parent)) return "text";

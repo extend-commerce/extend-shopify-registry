@@ -5,6 +5,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { definePosElements } from "./define-pos-elements";
 import type { SModalElement } from "./modal-element";
 import { createChild, findElement, mountElement, readHostStyle } from "./mount-for-test";
+import { COMMAND_EVENT } from "./command-target";
 import type { PosElement } from "./pos-element";
 
 beforeAll(() => definePosElements());
@@ -13,6 +14,10 @@ afterEach(() => {
   render(null, document.body);
   document.body.replaceChildren();
 });
+
+function sendCommand(target: HTMLElement, command: string): void {
+  target.dispatchEvent(Object.assign(new Event(COMMAND_EVENT), { command }));
+}
 
 describe("s-badge", () => {
   it.each(["neutral", "info", "success", "warning", "critical", "caution"])("draws the %s tone from its colour tokens", async (tone) => {
@@ -105,15 +110,15 @@ describe("s-modal", () => {
 
   it("answers the three invoker commands and --auto", async () => {
     const modal = await mountModal();
-    modal.receiveCommand("--show");
+    sendCommand(modal, "--show");
     expect(modal.isOpen).toBe(true);
-    modal.receiveCommand("--hide");
+    sendCommand(modal, "--hide");
     expect(modal.isOpen).toBe(false);
-    modal.receiveCommand("--toggle");
+    sendCommand(modal, "--toggle");
     expect(modal.isOpen).toBe(true);
-    modal.receiveCommand("--auto");
+    sendCommand(modal, "--auto");
     expect(modal.isOpen).toBe(false);
-    modal.receiveCommand("--unknown");
+    sendCommand(modal, "--unknown");
     expect(modal.isOpen).toBe(false);
   });
 

@@ -178,6 +178,7 @@ export const POS_LOOK_TOKENS = {
   "font.family": guessed('-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif', "Every screenshot is iOS, so the system font.", NOBODY_MEASURED),
   "font.size-body": guessed(17, "The text in section-default.png and page-default.png has the same cap height, about 12.5 points. That fits 17.", NOBODY_MEASURED),
   "font.size-small": guessed(14, NOBODY_MEASURED),
+  "font.size-modal-title": guessed(20, "The title in modal-default.png is 1.2 times as wide as the same words at body size, while the message under it is the same width as body text.", NOBODY_MEASURED),
   "font.size-heading-2": guessed(28, "In heading-default.png the H2 cap height is 1.7 times the H4's.", "H4 is taken as body size."),
   "font.size-heading-3": guessed(24, "In heading-default.png the H3 cap height is 1.4 times the H4's.", "H4 is taken as body size."),
   "font.size-heading-4": guessed(17, "In heading-default.png the H4 looks like body text."),

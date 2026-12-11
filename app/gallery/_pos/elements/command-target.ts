@@ -1,13 +1,13 @@
 /** Fired by a link whose command is `--copy`, with the target's text as `detail`. The preview host listens and writes it to the clipboard. */
 export const COPY_TEXT_EVENT = "polish-copy-text";
 
-/** An element that a button or link can aim at with `commandFor`. `s-modal` is the one POS element that listens. */
-export interface CommandReceiver extends HTMLElement {
-  receiveCommand(command: string): void;
-}
+/** The name of the event a button or link sends to the element `commandFor` names, as the browser's invoker commands do. */
+export const COMMAND_EVENT = "command";
 
-function isCommandReceiver(element: HTMLElement): element is CommandReceiver {
-  return typeof Reflect.get(element, "receiveCommand") === "function";
+/** Reads the command off a `command` event, whether it is a browser `CommandEvent` or one the previewer made. */
+export function readCommand(event: Event): string | undefined {
+  const command = Reflect.get(event, "command");
+  return typeof command === "string" ? command : undefined;
 }
 
 function findTarget(source: HTMLElement, targetId: string): HTMLElement | null {
@@ -17,9 +17,10 @@ function findTarget(source: HTMLElement, targetId: string): HTMLElement | null {
 }
 
 /**
- * Runs what `command` and `commandFor` say, as the browser's invoker commands do. Browsers do not
- * support custom `--` commands on every element yet, so the preview does it itself.
- * `--copy` fires `COPY_TEXT_EVENT` with the target's text. An unknown target does nothing, as in the browser.
+ * Runs what `command` and `commandFor` say. The target gets a `command` event with `command` and `source` set,
+ * which is what the browser's `CommandEvent` carries. Browsers do not send custom `--` commands to custom
+ * elements yet, so the preview builds the event itself. `s-modal` and the date and time pickers listen for it.
+ * `--copy` fires `COPY_TEXT_EVENT` with the target's text instead. An unknown target does nothing, as in the browser.
  */
 export function runCommand(source: HTMLElement, command: string, targetId: string | undefined): void {
   if (!targetId) return;
@@ -29,5 +30,5 @@ export function runCommand(source: HTMLElement, command: string, targetId: strin
     source.dispatchEvent(new CustomEvent(COPY_TEXT_EVENT, { detail: target.textContent ?? "", bubbles: true, composed: true }));
     return;
   }
-  if (isCommandReceiver(target)) target.receiveCommand(command);
+  target.dispatchEvent(Object.assign(new Event(COMMAND_EVENT, { cancelable: true }), { command, source }));
 }

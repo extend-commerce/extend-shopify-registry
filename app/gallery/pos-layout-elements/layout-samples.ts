@@ -61,13 +61,13 @@ export const LAYOUT_SAMPLES: readonly LayoutSample[] = [
   {
     name: "s-scroll-box",
     screenshot: "scrollbox-default.png",
-    html: `<s-scroll-box maxBlockSize="192px"><s-choice-list><s-choice value="true-twin">True Twin board</s-choice><s-choice value="directional">Directional board</s-choice><s-choice value="volume">Volume shifted board</s-choice><s-choice value="asymmetrical">Asymmetrical board</s-choice></s-choice-list></s-scroll-box>`,
+    html: `<s-scroll-box><s-choice-list><s-choice value="true-twin">True Twin board</s-choice><s-choice value="directional">Directional board</s-choice><s-choice value="volume">Volume shifted board</s-choice><s-choice value="asymmetrical">Asymmetrical board</s-choice></s-choice-list></s-scroll-box>`,
   },
   { name: "s-pos-list (Shopify has no image for it)", html: `<s-pos-list id="sample-list"><s-text slot="header">Customers</s-text></s-pos-list>` },
   {
     name: "s-button",
     screenshot: "button-default.png",
-    html: `<s-button variant="primary">Add customer</s-button><s-box paddingBlockStart="small"><s-button variant="secondary">Select more items</s-button></s-box>`,
+    html: `<s-stack gap="small"><s-button variant="primary">Add customer</s-button><s-button variant="secondary">Select more items</s-button></s-stack>`,
   },
   {
     name: "s-clickable",
@@ -79,7 +79,7 @@ export const LAYOUT_SAMPLES: readonly LayoutSample[] = [
     name: "s-tile",
     screenshot: "tile-default.png",
     isCentered: true,
-    html: `<div style="inline-size: 171px"><s-tile heading="Extension title" subheading="Subtitle"></s-tile><s-box paddingBlockStart="large-100"><s-tile heading="Extension title" subheading="Subtitle" tone="accent"></s-tile></s-box></div>`,
+    html: `<s-stack gap="large" inlineSize="171px"><s-tile heading="Extension title" subheading="Subtitle"></s-tile><s-tile heading="Extension title" subheading="Subtitle" tone="accent"></s-tile></s-stack>`,
   },
   {
     name: "s-badge",

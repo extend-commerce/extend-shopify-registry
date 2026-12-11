@@ -106,6 +106,30 @@ describe("s-button", () => {
     expect(modal.isOpen).toBe(true);
   });
 
+  it("sends the target a command event that carries the command and the button, so any element can answer it", async () => {
+    const target = await mountElement("s-box", (element) => {
+      element.id = "listener";
+    });
+    const received: { command: unknown; source: unknown }[] = [];
+    target.addEventListener("command", (event) => received.push({ command: Reflect.get(event, "command"), source: Reflect.get(event, "source") }));
+    const button = await mountButtonIn("div", "", { command: "--toggle", commandFor: "listener" });
+    button.click();
+    expect(received).toEqual([{ command: "--toggle", source: button }]);
+  });
+
+  it.each(["s-date-picker", "s-time-picker", "s-date-spinner"])("opens and closes a %s through command and commandFor", async (tag) => {
+    const picker = await mountElement(tag, (element) => {
+      element.id = "picker";
+    });
+    const opener = await mountButtonIn("div", "", { command: "--show", commandFor: "picker" });
+    const closer = await mountButtonIn("div", "", { command: "--hide", commandFor: "picker" });
+    expect(picker.hasAttribute("data-open")).toBe(false);
+    opener.click();
+    expect(picker.hasAttribute("data-open")).toBe(true);
+    closer.click();
+    expect(picker.hasAttribute("data-open")).toBe(false);
+  });
+
   it("treats a missing command as --auto, which toggles", async () => {
     const modal = await mountElement<SModalElement>("s-modal", (element) => {
       element.id = "auto-target";
@@ -139,6 +163,15 @@ describe("s-link", () => {
     const link = await mountElement("s-link", (element) => Object.assign(element, { command: "--show", commandFor: "from-link" }));
     link.click();
     expect(modal.isOpen).toBe(true);
+  });
+
+  it("opens a date picker through command and commandFor", async () => {
+    const picker = await mountElement("s-date-picker", (element) => {
+      element.id = "link-picker";
+    });
+    const link = await mountElement("s-link", (element) => Object.assign(element, { command: "--show", commandFor: "link-picker" }));
+    link.click();
+    expect(picker.hasAttribute("data-open")).toBe(true);
   });
 
   it("asks the host to copy the text of the element that --copy names", async () => {

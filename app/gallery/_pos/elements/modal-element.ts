@@ -1,5 +1,5 @@
 import { CARD_SURFACE_DECLARATIONS } from "./card-surface";
-import type { CommandReceiver } from "./command-target";
+import { COMMAND_EVENT, readCommand } from "./command-target";
 import type { ElementSpec } from "./element-spec";
 import { PosElement } from "./pos-element";
 import { createElementWith, createSlot, hasAssignedContent, queryRequired } from "./shadow-dom";
@@ -16,9 +16,10 @@ const MODAL_STYLES = `
   .card { position: relative; display: flex; flex-direction: column; box-sizing: border-box; inline-size: var(--pos-size-modal-width); max-inline-size: 100%; max-block-size: 100%; overflow: hidden; border-radius: var(--pos-radius-card); ${CARD_SURFACE_DECLARATIONS.join("; ")}; pointer-events: auto; }
   .bar { flex-shrink: 0; block-size: var(--pos-size-modal-bar); background: var(--tone-bar, var(--pos-color-accent-border)); }
   .content { flex: 1; min-block-size: 0; overflow: auto; padding: var(--pos-size-modal-padding); text-align: center; }
-  .title { margin: 0; font-size: var(--pos-font-size-body); font-weight: var(--pos-font-weight-medium); line-height: var(--pos-font-line-height); }
+  .title { margin: 0; font-size: var(--pos-font-size-modal-title); font-weight: var(--pos-font-weight-medium); line-height: var(--pos-font-line-height); }
   .body { margin-block-start: var(--pos-space-small-200); color: var(--pos-color-text-secondary); }
   .actions { display: flex; flex-direction: column; flex-shrink: 0; border-block-start: var(--pos-size-divider) solid var(--pos-color-border); }
+  .primary, .secondary { display: flex; flex-direction: column; }
   .secondary ::slotted(*) { border-block-start: var(--pos-size-divider) solid var(--pos-color-border); }
   .default-action { min-block-size: var(--pos-size-modal-action-height); margin: 0; padding: 0 var(--pos-space-base); border: 0; background: none; color: var(--pos-color-link); font: inherit; font-weight: var(--pos-font-weight-medium); cursor: pointer; }
 `;
@@ -38,10 +39,10 @@ function readModalTone(primaryAction: Element | undefined): string {
 
 /**
  * An alert-style overlay. It opens and closes through `show()`, `hide()` and `toggle()`, which a button reaches
- * with `command` and `commandFor`. A button in an action slot does not close it by itself, as the docs say.
+ * with `command` and `commandFor`, as a `command` event. A button in an action slot does not close it by itself, as the docs say.
  * Without a primary action it shows the default OK button, which closes it.
  */
-export class SModalElement extends PosElement implements CommandReceiver {
+export class SModalElement extends PosElement {
   static readonly spec: ElementSpec = {
     tag: "s-modal",
     props: { ...ID_PROP, heading: { type: "string" } },
@@ -72,13 +73,14 @@ export class SModalElement extends PosElement implements CommandReceiver {
     else this.show();
   }
 
-  receiveCommand(command: string): void {
+  private runCommand(command: string | undefined): void {
     if (command === "--show") this.show();
     else if (command === "--hide") this.hide();
     else if (command === "--toggle" || command === "--auto") this.toggle();
   }
 
   protected buildContent(root: ShadowRoot): void {
+    this.addEventListener(COMMAND_EVENT, (event) => this.runCommand(readCommand(event)));
     const primarySlot = createSlot("primary-action");
     const secondarySlot = createSlot("secondary-actions");
     for (const slot of [primarySlot, secondarySlot]) slot.addEventListener("slotchange", () => this.requestUpdate());

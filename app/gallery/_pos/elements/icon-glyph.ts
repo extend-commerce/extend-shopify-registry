@@ -13,10 +13,13 @@ function createPaths(paths: readonly string[] | undefined, className: string): S
   return (paths ?? []).map((path) => createSvgElement("path", { d: path, class: className }));
 }
 
+// Shopify's sizes (a 16 point icon, a 72 point image mark) are the visible glyph, so the 24 unit grid is cropped to the 20 units the drawings use.
+const GLYPH_VIEW_BOX = "2 2 20 20";
+
 export function createGlyph(drawing: IconDrawing): SVGElement {
   return createSvgElement(
     "svg",
-    { class: "glyph", viewBox: "0 0 24 24", "aria-hidden": "true", focusable: "false" },
+    { class: "glyph", viewBox: GLYPH_VIEW_BOX, "aria-hidden": "true", focusable: "false" },
     ...createPaths(drawing.fills, "fill"),
     ...createPaths(drawing.strokes, "stroke"),
     ...createPaths(drawing.knockouts, "knockout"),
