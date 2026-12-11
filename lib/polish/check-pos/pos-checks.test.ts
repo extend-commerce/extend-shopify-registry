@@ -19,9 +19,10 @@ function allFlagsFor(code: string, target?: string): Place[] {
   return checkPosDesign({ code, target }).flags.map(({ ruleId, line, column }) => ({ ruleId, line, column }));
 }
 
-// The examples below write text in their tags to keep them short. POS-CPY-05 has its own examples.
+// The examples below are short, so they break rules of other topics, such as text in the code or a
+// spinner with no label. Those rules have their own tests. This file looks at the POS targets rules.
 function flagsFor(code: string, target?: string): Place[] {
-  return allFlagsFor(code, target).filter((flag) => flag.ruleId !== "POS-CPY-05");
+  return allFlagsFor(code, target).filter((flag) => /^POS-(?:TGT|TIL|NAV|MOD)-/.test(flag.ruleId));
 }
 
 function ruleIdsFor(code: string, target?: string): string[] {

@@ -1,6 +1,8 @@
+import { type DesignLanguage } from "../check-design/check-design";
 import { type DesignFlag } from "../check-design/design-flag";
 import { scanScript } from "../check-design/scan-script";
 import { createPositionFinder } from "../check-design/source-position";
+import { createCssFileFlag } from "./check-no-css";
 import { POS_CHECKS } from "./pos-checks";
 import { type PosCheck, type PosCheckContext, type PosRawFlag } from "./pos-check";
 import { findPosTarget, POS_TARGET_NAMES, type PosTarget } from "./pos-targets";
@@ -44,8 +46,10 @@ function removeDuplicates(flags: PosRawFlag[]): PosRawFlag[] {
 /**
  * Finds the POS lint design rules that code breaks. The checks that need to know the extension
  * target run only when `target` names a target Polish knows. No CSS or admin check runs on POS code.
+ * A file passed as `language: "css"` gets one flag for the whole file, because POS takes no CSS.
  */
-export function checkPosDesign({ code, target: targetName }: { code: string; target?: string }): PosDesignResult {
+export function checkPosDesign({ code, target: targetName, language }: { code: string; target?: string; language?: DesignLanguage }): PosDesignResult {
+  if (language === "css") return { flags: [createCssFileFlag()], skippedNote: null };
   const target = targetName === undefined ? null : findPosTarget(targetName);
   const context: PosCheckContext = { source: code, script: scanScript(code), tags: scanJsxTags(code) };
   const locate = createPositionFinder(code);

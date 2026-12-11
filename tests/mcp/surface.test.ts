@@ -110,14 +110,14 @@ describe("the surface parameter, called the way an agent calls it", () => {
       expect(text).toContain("No templates for the pos surface yet.");
     });
 
-    it.each(RULE_TOPICS.filter((topic) => !["copy", "design"].includes(topic)))(
+    it.each(RULE_TOPICS.filter((topic) => !["copy", "design", "forms"].includes(topic)))(
       "get_rules for %s says there are no rules and names the topics that have some",
       async (topic) => {
         const { text, isError } = await client.callTool("get_rules", { topic, surface: "pos" });
 
         expect(isError).toBe(false);
         expect(text).toBe(
-          `Surface: pos\n\nThere are no pos rules for the topic "${topic}". Topics with pos rules: copy, design, pos targets, pos components.\n`,
+          `Surface: pos\n\nThere are no pos rules for the topic "${topic}". Topics with pos rules: copy, design, forms, pos targets, pos components.\n`,
         );
       },
     );

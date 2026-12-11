@@ -55,7 +55,7 @@ describe("getRules", () => {
 
   it("says there are no POS rules in a topic without any, and names the topics that have some", () => {
     expect(getRules("layout", "pos")).toBe(
-      'There are no pos rules for the topic "layout". Topics with pos rules: copy, design, pos targets, pos components.\n',
+      'There are no pos rules for the topic "layout". Topics with pos rules: copy, design, forms, pos targets, pos components.\n',
     );
   });
 
