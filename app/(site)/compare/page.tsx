@@ -43,12 +43,12 @@ export default function ComparePage() {
   const [nativeReady, setNativeReady] = React.useState(false);
 
   return (
-    <main className="flex min-h-svh items-start justify-center gap-8 bg-(--es-surface-secondary) py-16">
+    <main className="flex min-h-[calc(100svh-3rem)] flex-wrap items-start justify-center gap-8 bg-(--es-surface-secondary) px-6 py-16">
       <Script
         src="https://cdn.shopify.com/shopifycloud/polaris-2.js"
         onReady={() => setNativeReady(true)}
       />
-      <section className="w-[24rem]">
+      <section className="w-full max-w-[24rem]">
         <h2 className="mb-4 text-(color:--es-text-secondary)">
           Native (polaris-2.js) {nativeReady ? "" : "— loading…"}
         </h2>
@@ -56,7 +56,7 @@ export default function ComparePage() {
           <NativePane />
         </div>
       </section>
-      <section className="w-[24rem]">
+      <section className="w-full max-w-[24rem]">
         <h2 className="mb-4 text-(color:--es-text-secondary)">
           extend-shopify
         </h2>

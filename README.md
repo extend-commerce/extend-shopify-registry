@@ -7,6 +7,11 @@ current admin design (the `<s-*>` web components era), and distributed as a
 
 **Docs & live demo:** https://extend-shopify-registry.vercel.app
 
+The site is one app with a shared header: a home page (`/`), the registry
+components and install steps (`/components`, with `/compare` linked from it),
+the Polish template gallery (`/gallery`) and a page that sets up an agent
+(`/setup`, built from [docs/polish-setup.md](docs/polish-setup.md)).
+
 ## Polish
 
 Polish helps coding agents build Shopify admin pages that look and read like
@@ -16,7 +21,8 @@ gives them Shopify's design and copy rules, plus ours, and checks that tell an
 agent exactly which rule its work breaks. An agent reaches Polish through an MCP
 server that runs from this repo.
 
-To use it in an app repo, follow the [setup guide](docs/polish-setup.md). The
+To use it in an app repo, follow the [setup guide](docs/polish-setup.md), which
+the site also shows at `/setup` with the address of the site you are on. The
 [glossary](GLOSSARY.md) defines the terms. The tools are listed under
 [Polish MCP](#polish-mcp) below.
 
@@ -118,7 +124,7 @@ then run `pnpm registry:build` (`pnpm dev` and `pnpm build` do it for you).
 
 ## Polish gallery
 
-The gallery is at `/gallery` on the same app. Each template has a page with a
+The gallery is at `/gallery` on the same app, under the same header as the rest of the site. Each template has a page with a
 live preview in a plain frame, a desktop and mobile width switch, a state
 switch (data, loading, empty or error states, worst case, as each template needs), the code with a copy
 button, a "Copy prompt for your agent" button, notes and the rules it follows.

@@ -20,7 +20,7 @@ const ATTRIBUTE_ROLES: Record<string, CopyRole> = {
 const BUTTON_TAGS = new Set(["s-button", "s-clickable-chip"]);
 const RUNNING_TEXT_TAGS = new Set(["s-text", "s-paragraph"]);
 const LABEL_TAGS = new Set(["s-badge", "s-option", "s-choice", "s-table-header", "s-tooltip"]);
-const HEADING_TAGS = new Set(["s-heading"]);
+const HEADING_TAGS = new Set(["s-heading", "h1", "h2", "h3"]);
 // In plain TypeScript, a capitalised phrase is visible copy: labels, "Not set". Lower-case strings are codes and keys.
 const VISIBLE_PHRASE = /^[A-Z][a-z]/;
 
