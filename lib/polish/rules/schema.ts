@@ -14,6 +14,8 @@ export const RULE_TOPICS = [
   "errors",
   "empty states",
   "onboarding",
+  "pos targets",
+  "pos components",
 ] as const;
 
 export type RuleTopic = (typeof RULE_TOPICS)[number];
@@ -42,7 +44,8 @@ export type RulesFile = {
 };
 
 export function getTopicTitle(topic: RuleTopic): string {
-  return `${topic[0].toUpperCase()}${topic.slice(1)} rules`;
+  const title = topic.startsWith("pos ") ? `POS${topic.slice(3)}` : `${topic[0].toUpperCase()}${topic.slice(1)}`;
+  return `${title} rules`;
 }
 
 export function getRulesItemName(topic: RuleTopic): string {

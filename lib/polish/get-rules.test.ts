@@ -12,11 +12,13 @@ const SAMPLE_RULE_ID_BY_TOPIC = {
   errors: "ERR-01",
   "empty states": "EMP-01",
   onboarding: "ONB-01",
+  "pos targets": "POS-TGT-01",
+  "pos components": "POS-ACT-01",
 } as const;
 
 describe("getRules", () => {
   it.each(RULE_TOPICS)("returns the %s rules with ID, check type, reason and source", (topic) => {
-    const markdown = getRules(topic);
+    const markdown = getRules(topic, topic.startsWith("pos ") ? "pos" : "admin");
     const sampleId = SAMPLE_RULE_ID_BY_TOPIC[topic];
     const sampleRule = markdown.slice(markdown.indexOf(`## ${sampleId}`)).split("\n## ")[0];
 
@@ -53,8 +55,22 @@ describe("getRules", () => {
 
   it("says there are no POS rules in a topic without any, and names the topics that have some", () => {
     expect(getRules("layout", "pos")).toBe(
-      'There are no pos rules for the topic "layout". Topics with pos rules: copy, design.\n',
+      'There are no pos rules for the topic "layout". Topics with pos rules: copy, design, pos targets, pos components.\n',
     );
+  });
+
+  it("returns the 43 POS targets rules for POS, and no admin rule", () => {
+    const markdown = getRules("pos targets", "pos");
+
+    expect(markdown.match(/^## POS-/gm)).toHaveLength(43);
+    expect(markdown).not.toContain("## GRM-02");
+  });
+
+  it("says there are no admin rules in a POS topic, and names the topics that have some", () => {
+    const markdown = getRules("pos targets");
+
+    expect(markdown).toContain('There are no admin rules for the topic "pos targets". Topics with admin rules: copy, design, ');
+    expect(markdown).not.toContain("pos targets,");
   });
 
   describe("copy rules for POS", () => {

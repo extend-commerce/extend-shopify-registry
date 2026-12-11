@@ -14,6 +14,8 @@ import listPageItem from "@/public/r/list-page.json";
 import listPageSavedViewsItem from "@/public/r/list-page-saved-views.json";
 import onboardingItem from "@/public/r/onboarding.json";
 import onboardingRulesItem from "@/public/r/polish-rules-onboarding.json";
+import posComponentsRulesItem from "@/public/r/polish-rules-pos-components.json";
+import posTargetsRulesItem from "@/public/r/polish-rules-pos-targets.json";
 import settingsPageItem from "@/public/r/settings-page.json";
 import tablesRulesItem from "@/public/r/polish-rules-tables.json";
 
@@ -36,6 +38,8 @@ const RULES_ITEMS: Record<RuleTopic, unknown> = {
   errors: errorsRulesItem,
   "empty states": emptyStatesRulesItem,
   onboarding: onboardingRulesItem,
+  "pos targets": posTargetsRulesItem,
+  "pos components": posComponentsRulesItem,
 };
 
 function readContent(item: unknown): string {

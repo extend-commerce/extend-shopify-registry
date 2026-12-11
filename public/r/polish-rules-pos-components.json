@@ -1,0 +1,15 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "polish-rules-pos-components",
+  "type": "registry:file",
+  "title": "POS components rules",
+  "description": "Polish POS components rules as markdown. Each rule has an ID, check type, reason and source.",
+  "files": [
+    {
+      "path": "registry/extend-shopify/polish/rules/pos-components.md",
+      "content": "# POS components rules\n\nRules for the POS components: buttons, lists, forms, feedback and the rest.\n\nCheck types: `lint` means a script can catch it, `review` needs a person or an agent to look, `measure` has a number to test.\n\n## POS-ACT-01\n\n- Check: lint\n- Surfaces: pos\n- Rule: Name the action on a button, for example \"Save customer\" or \"Process payment\". Never use \"OK\" or \"Submit\" alone.\n- Reason: Shopify's POS button page says so. Read the source for the original wording.\n- Source: [Button](https://shopify.dev/docs/api/pos-ui-extensions/latest/web-components/actions/button)\n",
+      "type": "registry:file",
+      "target": "~/polish/rules/pos-components.md"
+    }
+  ]
+}
