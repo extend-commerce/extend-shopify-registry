@@ -5,6 +5,7 @@ import { REGISTERED_TEMPLATES } from "@/lib/polish/templates/registered-template
 
 import { parsePosDevice } from "../../_pos/frames/pos-device";
 import { PosPreviewHost } from "../../_pos/runtime/pos-preview-host";
+import { parseLookMode } from "../../_pos/look/pos-look-tokens";
 import { findPosScenario } from "../../_pos/scenarios/find-pos-scenario";
 import { firstSearchValue } from "../../_pos/scenarios/pos-scenario";
 import { PolarisReadyGate } from "../../_components/polaris-ready-gate";
@@ -30,6 +31,7 @@ export default async function TemplatePreviewPage({
         scenario={posScenario}
         stateKey={firstSearchValue(posQuery.state)}
         device={parsePosDevice(firstSearchValue(posQuery.device))}
+        mode={parseLookMode(firstSearchValue(posQuery.mode))}
         entryBaseUrl={`/gallery-pos/${template}/`}
       />
     );
