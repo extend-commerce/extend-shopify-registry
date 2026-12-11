@@ -1,0 +1,398 @@
+# Onboarding
+
+The first thing a new merchant sees on your app's home page: a short checklist that gets them from install to a working app. Use it on the home page, above the rest of the home content. Do not use it for settings or for a feature tour.
+
+Gallery: <origin>/gallery/onboarding
+Prompt for your agent: Build this page from Polish's onboarding template: call get_template with name "onboarding" on the Polish MCP, then follow start_here.
+
+## Registry components it needs
+
+- @extend-shopify/use-wc
+
+Install: `npx shadcn@latest add @extend-shopify/onboarding`
+
+## Notes
+
+- Built from Shopify's Setup guide composition, laid out the way the Homepage template lays it out: a section named Setup guide, the progress in the supplemental slot, the dismiss button in the secondary-actions slot, and the steps as rows with a divider between them.
+- At most five steps (Built for Shopify 4.2.2). The component shows the first five and warns in the console during development if you pass more, so the limit shows up before review and a merchant's page never breaks. Keep only the steps a merchant needs to start using the app. Never make installing another app a step.
+- Each step has a heading, a short description and one action that goes to the page that does the work (set actionHref). Only the next step to do is open, and a merchant can open any other step. The guide is never collapsed as a whole.
+- Steps mark themselves complete. Work completedStepIds out from your app's data, such as 'has at least one price list', so a step completes when the work is done, wherever the merchant did it. The progress bar and the count (2 of 4 steps completed) follow. A merchant can also tick a step. Save that for a step your app can't detect, and ignore it for one it can.
+- Every question the guide asks says why. When a step asks for something, its description says what the answer is used for, like 'We use this to word your emails'.
+- The guide can be dismissed and finished later. Dismiss hides it, and the page then offers Show setup guide, so merchants can come back. Keep the status (active, dismissed or removed) on your backend, not in the browser, so a dismissed guide stays hidden on another device.
+- When every step is done, the guide shows one quiet line, Setup is complete, and a Remove guide button. There is no confetti and no toast. Removing it is the merchant's call, and a removed guide does not come back.
+- The rest of the home page stays when the guide is dismissed or removed, so the page is never only a welcome message. Pass it as children.
+- Set checked, value and max through the use-wc hook, as the templates do. React renders before Shopify's script defines the elements, so passing them as JSX props leaves the elements broken.
+- Load polaris-2.js on the page. Inside the Shopify admin it is already loaded.
+- Swap the sample steps for your app's. Keep the states: loading, no step done, some done, all done and dismissed.
+
+## Sample copy
+
+- heading: Home
+- heading: Setup guide
+- body: Finish these steps to start using price lists
+- label: 0 of 4 steps completed
+- label: Add a price list
+- body: Start with one list. You can change its prices at any time
+- button: Create price list
+- label: Choose your currency
+- body: We use your currency to show prices the same way everywhere
+- button: Open settings
+- label: Add customers
+- body: Choose who gets the prices on a list
+- button: Add customers
+- label: Turn on ledger sync
+- body: Send invoices to your ledger as customers pay
+- button: Set up ledger sync
+- label: Dismiss guide
+- button: Show setup guide
+- label: Setup is complete
+- button: Remove guide
+- label: Loading setup guide
+
+## Rules it follows
+
+LAY-01, LAY-04, LAY-07, ACT-01, ACT-03, ACT-06, ACT-09, ACT-10, ONB-01, ONB-02, ONB-03, ONB-04, ONB-05, ONB-06, ONB-07, ONB-08, ONB-09, ONB-10, ONB-11, HOM-02, HOM-05, HOM-06, HOM-07, WRD-01, WRD-02, VOI-10, GRM-02, GRM-07, GRM-13, DES-10, DES-11, DES-22, DES-23, DES-35, DES-36, BFS-08
+
+Call get_rules to read each rule. Fix or justify every flag in the pull request.
+
+## Kept exceptions
+
+None.
+
+## Code
+
+#### `components/onboarding/onboarding-page.tsx`
+
+```tsx
+"use client";
+
+import { type ReactNode } from "react";
+
+import { SetupGuide, type SetupGuideProps } from "./setup-guide";
+import { LoadingSection } from "./setup-guide-states";
+import { assertStepLimit, canResumeGuide, limitSteps, summarizeProgress, type GuideStatus } from "./setup-guide-model";
+
+export type OnboardingPageProps = SetupGuideProps & {
+  /** Keep this on your backend, so a dismissed guide stays hidden on another device. */
+  status: GuideStatus;
+  isLoading?: boolean;
+  /** Bring a dismissed guide back, so merchants can finish setup later. */
+  onResume: () => void;
+  /** The rest of your home page. It stays when the guide is dismissed or removed, so the page is never just a welcome message. */
+  children?: ReactNode;
+};
+
+export function OnboardingPage({ status, isLoading = false, onResume, children, ...guideProps }: OnboardingPageProps) {
+  const shownSteps = limitSteps(guideProps.steps);
+  assertStepLimit(shownSteps);
+  const progress = summarizeProgress(shownSteps, guideProps.completedStepIds);
+
+  return (
+    <s-page heading="Home" inlineSize="large">
+      {canResumeGuide(status, progress) && (
+        <s-button slot="secondary-actions" variant="secondary" onClick={onResume}>
+          Show setup guide
+        </s-button>
+      )}
+      {isLoading ? <LoadingSection /> : status === "active" && <SetupGuide {...guideProps} />}
+      {children}
+    </s-page>
+  );
+}
+```
+
+#### `components/onboarding/setup-guide.tsx`
+
+```tsx
+"use client";
+
+import { useEffect, useState } from "react";
+
+import { CompleteSection } from "./setup-guide-states";
+import { ProgressBar, SetupStepRow } from "./setup-guide-steps";
+import {
+  assertStepLimit,
+  describeStepLimitBroken,
+  limitSteps,
+  MAX_SETUP_STEPS,
+  summarizeProgress,
+  type SetupStep,
+} from "./setup-guide-model";
+
+export type SetupGuideProps = {
+  /** One to five steps (Built for Shopify 4.2.2). The guide shows the first five, and warns in development about the rest. */
+  steps: readonly SetupStep[];
+  /** The ids of the steps that are done. Work this out from your app's data, so a step marks itself complete. */
+  completedStepIds: readonly string[];
+  /** One sentence on what the guide gets the merchant to. */
+  subheading: string;
+  /** The merchant ticked or unticked a step. Save it for a step your app can't detect, and ignore it for one it can. */
+  onToggleStep: (stepId: string, isComplete: boolean) => void;
+  /** Hide the guide for now. Keep that on your backend, so it stays hidden on another device. */
+  onDismiss: () => void;
+  /** Remove the guide for good. Only offered once every step is done. */
+  onRemove: () => void;
+};
+
+export function SetupGuide({ steps: givenSteps, completedStepIds, subheading, onToggleStep, onDismiss, onRemove }: SetupGuideProps) {
+  const steps = limitSteps(givenSteps);
+  assertStepLimit(steps);
+  const progress = summarizeProgress(steps, completedStepIds);
+  const givenStepCount = givenSteps.length;
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "production" && givenStepCount > MAX_SETUP_STEPS) {
+      console.warn(describeStepLimitBroken(givenStepCount));
+    }
+  }, [givenStepCount]);
+  // A step the merchant opened or closed by hand keeps that. Every other step is open only while it is the next one to do.
+  const [openedByHand, setOpenedByHand] = useState<Record<string, boolean>>({});
+
+  if (progress.isComplete) return <CompleteSection progressLabel={progress.label} onRemove={onRemove} />;
+
+  return (
+    <s-section heading="Setup guide" subheading={subheading}>
+      <s-text slot="supplemental" color="subdued">
+        {progress.label}
+      </s-text>
+      <s-button
+        slot="secondary-actions"
+        variant="tertiary"
+        tone="neutral"
+        icon="x"
+        accessibilityLabel="Dismiss guide"
+        onClick={onDismiss}
+      />
+      <s-stack gap="base">
+        <ProgressBar value={progress.completedCount} max={progress.totalCount} label="Setup progress" />
+        <s-stack gap="small">
+          {steps.map((step, index) => {
+            const isOpen = openedByHand[step.id] ?? step.id === progress.firstIncompleteStepId;
+            return (
+              <SetupStepRow
+                key={step.id}
+                step={step}
+                isFirst={index === 0}
+                isComplete={completedStepIds.includes(step.id)}
+                isOpen={isOpen}
+                onToggleOpen={() => setOpenedByHand((current) => ({ ...current, [step.id]: !isOpen }))}
+                onToggleComplete={(isComplete) => onToggleStep(step.id, isComplete)}
+              />
+            );
+          })}
+        </s-stack>
+      </s-stack>
+    </s-section>
+  );
+}
+```
+
+#### `components/onboarding/setup-guide-steps.tsx`
+
+```tsx
+"use client";
+
+import { useEffect, useRef } from "react";
+
+import { useWcEvent, useWcProperty } from "@/hooks/use-wc";
+
+import { type SetupStep } from "./setup-guide-model";
+
+// The step is complete when the app says so, so the checkbox follows the app. If the app ignores a tick,
+// the checkbox goes back, because the browser has already flipped it by the time the app answers.
+function StepCheckbox({
+  label,
+  isChecked,
+  onToggle,
+}: {
+  label: string;
+  isChecked: boolean;
+  onToggle: (isChecked: boolean) => void;
+}) {
+  const ref = useRef<HTMLElementTagNameMap["s-checkbox"]>(null);
+  const isCheckedRef = useRef(isChecked);
+  useEffect(() => {
+    isCheckedRef.current = isChecked;
+  });
+
+  useWcEvent(ref, "change", () => {
+    onToggle(ref.current?.checked ?? false);
+    queueMicrotask(() => {
+      if (ref.current) ref.current.checked = isCheckedRef.current;
+    });
+  });
+  useWcProperty(ref, "s-checkbox", "checked", isChecked);
+  return <s-checkbox ref={ref} label={label} />;
+}
+
+// s-progress reads value and max as properties, and React renders before the element is defined.
+export function ProgressBar({ value, max, label }: { value: number; max: number; label: string }) {
+  const ref = useRef<HTMLElementTagNameMap["s-progress"]>(null);
+  useWcProperty(ref, "s-progress", "max", max);
+  useWcProperty(ref, "s-progress", "value", value);
+  return <s-progress ref={ref} accessibilityLabel={label} />;
+}
+
+function StepDetails({ step, isComplete }: { step: SetupStep; isComplete: boolean }) {
+  return (
+    <s-grid
+      gridTemplateColumns={step.imageUrl ? "1fr auto" : "1fr"}
+      gap="base"
+      alignItems="center"
+      paddingInlineStart="large-200"
+    >
+      <s-stack gap="small-200">
+        <s-paragraph color="subdued">{step.description}</s-paragraph>
+        <s-stack direction="inline" gap="small-200">
+          <s-button variant={isComplete ? "secondary" : "primary"} href={step.actionHref}>
+            {step.actionLabel}
+          </s-button>
+        </s-stack>
+      </s-stack>
+      {step.imageUrl && (
+        <s-box maxBlockSize="80px" maxInlineSize="80px">
+          <s-image src={step.imageUrl} alt="" />
+        </s-box>
+      )}
+    </s-grid>
+  );
+}
+
+// Steps sit straight in the section with a divider between them, not a box around each one.
+export function SetupStepRow({
+  step,
+  isFirst,
+  isComplete,
+  isOpen,
+  onToggleOpen,
+  onToggleComplete,
+}: {
+  step: SetupStep;
+  isFirst: boolean;
+  isComplete: boolean;
+  isOpen: boolean;
+  onToggleOpen: () => void;
+  onToggleComplete: (isComplete: boolean) => void;
+}) {
+  return (
+    <s-stack gap="small">
+      {!isFirst && <s-divider />}
+      <s-grid gridTemplateColumns="1fr auto" gap="base" alignItems="center">
+        <StepCheckbox label={step.heading} isChecked={isComplete} onToggle={onToggleComplete} />
+        <s-button
+          variant="tertiary"
+          icon={isOpen ? "chevron-up" : "chevron-down"}
+          accessibilityLabel={`${isOpen ? "Hide" : "Show"} details for ${step.heading}`}
+          onClick={onToggleOpen}
+        />
+      </s-grid>
+      {isOpen && <StepDetails step={step} isComplete={isComplete} />}
+    </s-stack>
+  );
+}
+```
+
+#### `components/onboarding/setup-guide-states.tsx`
+
+```tsx
+// Goes inside s-page. Shown while the merchant's progress loads, so the page keeps its heading.
+export function LoadingSection() {
+  return (
+    <s-section accessibilityLabel="Setup guide">
+      <s-stack direction="inline" gap="small" alignItems="center" justifyContent="center" padding="large">
+        <s-spinner size="base" accessibilityLabel="Loading setup guide" />
+        <s-text>Loading setup guide</s-text>
+      </s-stack>
+    </s-section>
+  );
+}
+
+// One quiet line when every step is done. No confetti and no extra motion (DES-23).
+// The merchant can remove the guide once setup is complete (ONB-06).
+export function CompleteSection({ progressLabel, onRemove }: { progressLabel: string; onRemove: () => void }) {
+  return (
+    <s-section heading="Setup guide">
+      <s-text slot="supplemental" color="subdued">
+        {progressLabel}
+      </s-text>
+      <div role="status">
+        <s-stack direction="inline" gap="base" alignItems="center" justifyContent="space-between">
+          <s-stack direction="inline" gap="small-200" alignItems="center">
+            <s-icon type="check-circle" />
+            <s-text>Setup is complete</s-text>
+          </s-stack>
+          <s-button onClick={onRemove}>Remove guide</s-button>
+        </s-stack>
+      </div>
+    </s-section>
+  );
+}
+```
+
+#### `components/onboarding/setup-guide-model.ts`
+
+```tsx
+/** `active` shows the guide. `dismissed` hides it until the merchant brings it back. `removed` is gone for good, which is only offered once every step is done. */
+export type GuideStatus = "active" | "dismissed" | "removed";
+
+export type SetupStep = {
+  id: string;
+  heading: string;
+  /** One or two short sentences. When the step asks the merchant for something, say why you ask. */
+  description: string;
+  /** Names the next step, verb first. */
+  actionLabel: string;
+  /** The page that does the work. */
+  actionHref: string;
+  /** An optional 80 px illustration. It is decorative, so it needs no text. */
+  imageUrl?: string;
+};
+
+export type SetupProgress = {
+  completedCount: number;
+  totalCount: number;
+  isComplete: boolean;
+  firstIncompleteStepId: string | null;
+  label: string;
+};
+
+export const MAX_SETUP_STEPS = 5;
+
+export function describeStepLimitBroken(stepCount: number): string {
+  return `A setup guide has at most ${MAX_SETUP_STEPS} steps (Built for Shopify 4.2.2). Got ${stepCount}. Cut the steps that aren't needed to start using the app.`;
+}
+
+/** The steps the guide shows. A sixth step is dropped, so a merchant's page never breaks over it. */
+export function limitSteps(steps: readonly SetupStep[]): readonly SetupStep[] {
+  return steps.slice(0, MAX_SETUP_STEPS);
+}
+
+/** Throws when the guide has no steps, breaks the step limit (Built for Shopify 4.2.2) or repeats an id. */
+export function assertStepLimit(steps: readonly SetupStep[]): void {
+  if (steps.length === 0) throw new Error("A setup guide needs at least one step.");
+  if (steps.length > MAX_SETUP_STEPS) throw new Error(describeStepLimitBroken(steps.length));
+  const ids = new Set<string>();
+  for (const step of steps) {
+    if (ids.has(step.id)) throw new Error(`Two setup steps share the id "${step.id}".`);
+    ids.add(step.id);
+  }
+}
+
+export function summarizeProgress(steps: readonly SetupStep[], completedStepIds: readonly string[]): SetupProgress {
+  const completed = new Set(completedStepIds);
+  const completedCount = steps.filter((step) => completed.has(step.id)).length;
+  const totalCount = steps.length;
+  const firstIncomplete = steps.find((step) => !completed.has(step.id));
+  return {
+    completedCount,
+    totalCount,
+    isComplete: completedCount === totalCount,
+    firstIncompleteStepId: firstIncomplete?.id ?? null,
+    label: `${completedCount} of ${totalCount} ${totalCount === 1 ? "step" : "steps"} completed`,
+  };
+}
+
+/** A dismissed guide that still has steps to finish can be brought back. A finished one has nothing left to bring back. */
+export function canResumeGuide(status: GuideStatus, progress: SetupProgress): boolean {
+  return status === "dismissed" && !progress.isComplete;
+}
+```

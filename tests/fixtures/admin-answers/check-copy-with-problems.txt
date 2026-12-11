@@ -1,0 +1,27 @@
+# Copy check
+
+4 of 5 strings have problems (7 problems in all). Fix every problem, or write the reason in the pull request.
+
+## 1. heading "Create Purchase Order"
+- GRM-02: "Create Purchase Order" looks like title case: "Purchase", "Order" should not be capitalised.
+  Fix: Capitalise only the first word and proper names. Write "Create purchase order", not "Create Purchase Order".
+
+## 2. button "Seamlessly add a rate card"
+- BANNED-WORD: "Seamlessly" is on the banned word list.
+  Fix: Remove it. Say what happens.
+- CON-03: "rate card" is a synonym. The app word list prefers "price list".
+  Fix: Write "price list". Use one term per concept across the app.
+- ACT-09: The button label has the article "a".
+  Fix: Drop needless articles: "Add tags", not "Add the tags".
+
+## 4. toast "Saved successfully"
+- BANNED-WORD: "successfully" is on the banned word list.
+  Fix: Remove it. Write the result: Product saved.
+
+## 5. body "Click here to view the order."
+- CON-09: The copy tells the merchant to click here.
+  Fix: Make the link text name where it goes, and drop "click here".
+- GRM-07: A single sentence ends with a period.
+  Fix: Remove the period. Use periods only when the copy has two or more sentences.
+
+No problems in string 3.
