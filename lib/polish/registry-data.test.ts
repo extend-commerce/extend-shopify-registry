@@ -93,6 +93,12 @@ describe("the rules", () => {
     expect(renderRulesMarkdown(topic, parseRulesMarkdown(markdown, topic))).toBe(markdown);
   });
 
+  it("are all for the admin only until a Surfaces line says otherwise", () => {
+    const surfaceLists = parseAllRules().map((rule) => rule.surfaces.join(","));
+
+    expect(new Set(surfaceLists)).toEqual(new Set(["admin"]));
+  });
+
   it("have a unique ID each across every topic", () => {
     const ids = parseAllRules().map((rule) => rule.id);
 

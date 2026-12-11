@@ -26,4 +26,11 @@ describe("checkCopy", () => {
     expect(markdown).toContain("CON-03");
     expect(markdown).toContain('prefers "price list"');
   });
+
+  it("says there are no copy checks for POS yet, and does not run the admin ones", () => {
+    const markdown = checkCopy({ strings: [{ text: "Create Purchase Order", role: "heading" }], surface: "pos" });
+
+    expect(markdown).toContain("No copy checks for the pos surface yet.");
+    expect(markdown).not.toContain("GRM-02");
+  });
 });

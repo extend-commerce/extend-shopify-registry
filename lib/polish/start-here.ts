@@ -1,3 +1,8 @@
+import { describeMissingForSurface, type Surface } from "./surface";
+
+/** Added to the answer for a call with no surface, so an agent building POS sees where its workflow is. */
+export const OTHER_SURFACES_SECTION = '\n## Other surfaces\n\nPOS: call start_here with surface "pos".\n';
+
 const WORKFLOW_STEPS = [
   "Pick a template. Call list_templates, then get_template.",
   "Build the page from it.",
@@ -22,7 +27,8 @@ function renderList(items: readonly string[], marker: (index: number) => string)
   return items.map((item, index) => `${marker(index)} ${item}`).join("\n");
 }
 
-export function renderStartHere(): string {
+export function renderStartHere(surface: Surface = "admin"): string {
+  if (surface !== "admin") return describeMissingForSurface("workflow", surface);
   const mcpLines = MCP_SPLIT.map((mcp) => `- ${mcp.name} ${mcp.job}`).join("\n");
   return [
     "# Start here",

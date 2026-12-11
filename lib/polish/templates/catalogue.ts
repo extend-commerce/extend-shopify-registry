@@ -1,6 +1,14 @@
-export const TEMPLATE_SURFACES = ["admin app page"] as const;
+import { SURFACES, type Surface } from "../surface";
 
-export type TemplateSurface = (typeof TEMPLATE_SURFACES)[number];
+export const TEMPLATE_SURFACES = SURFACES;
+
+export type TemplateSurface = Surface;
+
+/** How a surface is printed in answers. Admin keeps its old label so admin answers do not change. */
+export const SURFACE_LABELS: Record<TemplateSurface, string> = {
+  admin: "admin app page",
+  pos: "pos",
+};
 
 export const SAMPLE_COPY_ROLES = [
   "heading",

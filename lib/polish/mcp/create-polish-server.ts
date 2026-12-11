@@ -1,9 +1,9 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 
-import { checkDesign, DESIGN_LANGUAGES } from "../check-design/check-design";
-import { renderDesignFlags } from "../check-design/render-design-flags";
+import { DESIGN_LANGUAGES } from "../check-design/check-design";
 import { checkCopy } from "../check-copy";
+import { checkDesignText } from "../check-design-text";
 import { columnOverrideSchema } from "../fill-table/apply-column-overrides";
 import { fillTable, resourceSchema } from "../fill-table/fill-table";
 import { MAXIMUM_SAMPLE_ROWS } from "../fill-table/read-sample-rows";
@@ -11,8 +11,8 @@ import { appWordListSchema } from "../copy-check/app-word-list";
 import { COPY_ROLES } from "../copy-check/types";
 import { GET_RULES_TOPICS, getRules } from "../get-rules";
 import { getListTemplatesText, getTemplateText } from "../get-template";
-import { TEMPLATE_SURFACES } from "../templates/catalogue";
-import { renderStartHere } from "../start-here";
+import { OTHER_SURFACES_SECTION, renderStartHere } from "../start-here";
+import { answerForSurface, surfaceInputSchema } from "../surface";
 
 const MAXIMUM_STRING_LENGTH = 2000;
 const MAXIMUM_STRING_COUNT = 1000;
@@ -30,8 +30,12 @@ export function createPolishServer({ galleryOrigin }: { galleryOrigin: string })
       title: "Start here",
       description:
         "Call this first for any Shopify admin UI or copy. Returns the workflow, the component order and which MCP does what.",
+      inputSchema: { surface: surfaceInputSchema },
     },
-    () => textResult(renderStartHere()),
+    ({ surface }) =>
+      textResult(
+        answerForSurface(surface, renderStartHere, { omittedSurfaceSection: OTHER_SURFACES_SECTION }),
+      ),
   );
 
   server.registerTool(
@@ -40,9 +44,10 @@ export function createPolishServer({ galleryOrigin }: { galleryOrigin: string })
       title: "List templates",
       description:
         "List the page templates, each with when to use it and its gallery link. Pick one, then call get_template.",
-      inputSchema: { surface: z.enum(TEMPLATE_SURFACES).optional() },
+      inputSchema: { surface: surfaceInputSchema },
     },
-    ({ surface }) => textResult(getListTemplatesText(galleryOrigin, surface)),
+    ({ surface }) =>
+      textResult(answerForSurface(surface, (resolvedSurface) => getListTemplatesText(galleryOrigin, resolvedSurface))),
   );
 
   server.registerTool(
@@ -62,9 +67,9 @@ export function createPolishServer({ galleryOrigin }: { galleryOrigin: string })
       title: "Get rules",
       description:
         "Get design and copy rules as markdown, each with its ID, check type, reason and source. Pass a topic, or \"checklists\" for the copy and design questions to answer before handing work back.",
-      inputSchema: { topic: z.enum(GET_RULES_TOPICS) },
+      inputSchema: { topic: z.enum(GET_RULES_TOPICS), surface: surfaceInputSchema },
     },
-    ({ topic }) => textResult(getRules(topic)),
+    ({ topic, surface }) => textResult(answerForSurface(surface, (resolvedSurface) => getRules(topic, resolvedSurface))),
   );
 
   server.registerTool(
@@ -76,9 +81,11 @@ export function createPolishServer({ galleryOrigin }: { galleryOrigin: string })
       inputSchema: {
         code: z.string().min(1).max(500_000),
         language: z.enum(DESIGN_LANGUAGES).optional(),
+        surface: surfaceInputSchema,
       },
     },
-    ({ code, language }) => textResult(renderDesignFlags(checkDesign({ code, language }))),
+    ({ code, language, surface }) =>
+      textResult(answerForSurface(surface, (resolvedSurface) => checkDesignText({ code, language, surface: resolvedSurface }))),
   );
 
   server.registerTool(
@@ -98,9 +105,11 @@ export function createPolishServer({ galleryOrigin }: { galleryOrigin: string })
           .min(1)
           .max(MAXIMUM_STRING_COUNT),
         appWordList: appWordListSchema.optional(),
+        surface: surfaceInputSchema,
       },
     },
-    ({ strings, appWordList }) => textResult(checkCopy({ strings, appWordList })),
+    ({ strings, appWordList, surface }) =>
+      textResult(answerForSurface(surface, (resolvedSurface) => checkCopy({ strings, appWordList, surface: resolvedSurface }))),
   );
 
   server.registerTool(

@@ -1,0 +1,30 @@
+# Start here
+
+Polish helps you build Shopify admin app pages that look and read like the admin.
+Every flag must be fixed or justified in the pull request. A flag is not an optional warning.
+
+## Workflow
+
+1. Pick a template. Call list_templates, then get_template.
+2. Build the page from it.
+3. Run check_copy on every string and check_design on the code.
+4. Answer both checklists. Call get_rules with topic "checklists".
+5. Fix every flag, or write the reason in the pull request.
+
+## Component order
+
+1. A Shopify `s-*` component wherever one exists.
+2. A registry component when Shopify has none. Install it through the shadcn MCP.
+3. Tailwind only for layout and small custom pieces, using `--es-*` tokens and never raw colours.
+
+A component found outside Shopify is rebuilt into the registry on Shopify's tokens, and approved, before any app uses it.
+
+## Which MCP does what
+
+- Shopify Dev MCP checks your code against Shopify's components and APIs.
+- shadcn MCP installs registry components.
+- Polish (this MCP) gives templates, rules and taste.
+
+## Rules
+
+Call get_rules with a topic: copy, design, layout, tables, forms, errors, empty states or onboarding. Call it with "checklists" for the copy and design questions.

@@ -3,7 +3,7 @@ import { type TemplateEntry } from "./catalogue";
 export const SETTINGS_PAGE_TEMPLATE: TemplateEntry = {
   name: "settings-page",
   title: "Settings page",
-  surface: "admin app page",
+  surface: "admin",
   whenToUse:
     "The page where merchants configure how your app behaves: business details, notifications, connected accounts and tools. Every app has one. Start the settings route here.",
   notes: [

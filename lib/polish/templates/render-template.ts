@@ -1,6 +1,7 @@
 import {
   buildAgentPrompt,
   buildInstallCommand,
+  SURFACE_LABELS,
   type TemplateEntry,
   type TemplatePart,
 } from "./catalogue";
@@ -28,7 +29,7 @@ export function renderTemplateList(entries: readonly TemplateEntry[], galleryOri
       `## ${entry.name}`,
       "",
       `- Title: ${entry.title}`,
-      `- Surface: ${entry.surface}`,
+      `- Surface: ${SURFACE_LABELS[entry.surface]}`,
       `- When to use: ${entry.whenToUse}`,
       `- Gallery: ${galleryOrigin}${entry.galleryPath}`,
       "",
