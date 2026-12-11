@@ -6,11 +6,13 @@ import { buildAgentPrompt, findTemplate } from "@/lib/polish/templates/catalogue
 import { REGISTERED_TEMPLATES } from "@/lib/polish/templates/registered-templates";
 import { readRuleSummaries } from "@/lib/polish/templates/rule-summaries";
 
+import { PosTemplatePage } from "../../_pos/pos-template-page";
 import { PosFramedPreview } from "../../_pos/frames/pos-framed-preview";
 import { parsePosDevice } from "../../_pos/frames/pos-device";
 import { findPosScenario } from "../../_pos/scenarios/find-pos-scenario";
 import { findScenarioState, firstSearchValue } from "../../_pos/scenarios/pos-scenario";
 import { type CodePanelFile } from "../../_components/code-panel";
+import { RulesSection } from "../../_components/rules-section";
 import { TemplateWorkbench } from "../../_components/template-workbench";
 import {
   PREVIEW_DEFINITIONS,
@@ -28,6 +30,10 @@ export default async function TemplatePage({
 }) {
   const { template } = await params;
   const posScenario = await findPosScenario(template);
+  const posEntry = findTemplate(REGISTERED_TEMPLATES, template);
+  if (posScenario && posEntry?.surface === "pos") {
+    return <PosTemplatePage entry={posEntry} scenario={posScenario} query={await searchParams} />;
+  }
   if (posScenario) {
     const posQuery = await searchParams;
     return (
@@ -82,17 +88,7 @@ export default async function TemplatePage({
         initialWidth={parseWidth(query.width)}
       />
 
-      <section aria-label="Rules it follows" className="flex flex-col gap-2 rounded-(--es-popover-radius) bg-(--es-surface) p-4 ring-1 ring-(color:--es-border)">
-        <h2 className="text-[0.9375rem] font-(--es-font-weight-bold)">Rules it follows</h2>
-        <ul className="flex flex-col gap-1">
-          {rules.map((rule) => (
-            <li key={rule.id} className="flex gap-3">
-              <span className="w-14 shrink-0 font-(--es-font-weight-medium) tabular-nums">{rule.id}</span>
-              <span className="text-(color:--es-text-secondary)">{rule.text}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <RulesSection rules={rules} idColumn="short" />
     </>
   );
 }

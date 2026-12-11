@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { PosDevice } from "../apis/stand-in-settings";
 import { applyLookVariables } from "../look/apply-look-variables";
-import { resolveScenarioRun, type PosScenario } from "../scenarios/pos-scenario";
+import { findScenarioState, resolveScenarioRun, type PosScenario } from "../scenarios/pos-scenario";
 import { DetailScreenChrome, HomeGridChrome, ModalSheetChrome } from "./host-chromes";
 import { resolveHostLayout } from "./host-layout";
 import { HOST_STYLES } from "./host-styles";
@@ -31,7 +31,7 @@ export function PosPreviewHost({ scenario, stateKey, device, entryBaseUrl }: { s
   const [session, setSession] = useState<PreviewSession | null>(null);
   const [entryMount, setEntryMount] = useState<HTMLDivElement | null>(null);
   const [sheetMount, setSheetMount] = useState<HTMLDivElement | null>(null);
-  const [isSheetOpen, setIsSheetOpen] = useState(layout.isSheetOpenAtStart);
+  const [isSheetOpen, setIsSheetOpen] = useState(layout.isSheetOpenAtStart || findScenarioState(scenario, stateKey).overrides.isModalOpen === true);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const closeSheet = useCallback(() => setIsSheetOpen(false), []);

@@ -50,6 +50,33 @@ describe("the cart stand-in", () => {
     expect(cart.current.value.grandTotal).toBe("90.00");
   });
 
+  it("waits before a cart call answers when the settings ask for a delay", async () => {
+    vi.useFakeTimers();
+    try {
+      const cart = createCartStandIn(createSignalFactory(), { lineItems: [{ ...LINE, uuid: "a", price: 100, quantity: 1 }] }, {}, { delayMs: 4000 });
+      let isDone = false;
+      const applying = cart.applyCartDiscount("Percentage", "Loyalty", "10").then(() => {
+        isDone = true;
+      });
+
+      await vi.advanceTimersByTimeAsync(3999);
+      expect(isDone).toBe(false);
+      expect(cart.current.value.cartDiscounts).toEqual([]);
+      await vi.advanceTimersByTimeAsync(1);
+      await applying;
+      expect(cart.current.value.cartDiscounts).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("rejects a cart call with the settings' message and leaves the cart as it was", async () => {
+    const cart = createCartStandIn(createSignalFactory(), { lineItems: [{ ...LINE, uuid: "a", price: 100, quantity: 1 }] }, {}, { failureMessage: "The cart is locked" });
+
+    await expect(cart.applyCartDiscount("Percentage", "Loyalty", "10")).rejects.toThrow("The cart is locked");
+    expect(cart.current.value.cartDiscounts).toEqual([]);
+  });
+
   it("sets the customer and clears the cart", async () => {
     const cart = createCartStandIn(createSignalFactory(), { lineItems: [{ ...LINE, uuid: "a", price: 5, quantity: 1 }] }, {});
     await cart.setCustomer({ id: 3 });

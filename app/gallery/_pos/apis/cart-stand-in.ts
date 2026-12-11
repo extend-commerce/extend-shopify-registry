@@ -1,7 +1,7 @@
 import type { Cart, CartApiContent, CartDiscountType, Customer, Discount, LineItem } from "@shopify/ui-extensions/point-of-sale";
 
 import type { SignalFactory } from "./signal";
-import type { CatalogueVariant } from "./stand-in-settings";
+import type { CartCallSettings, CatalogueVariant } from "./stand-in-settings";
 import { unsupportedMember } from "./unsupported-member";
 
 const CENTS_PER_UNIT = 100;
@@ -43,8 +43,18 @@ function findVariant(catalogue: Readonly<Record<string, CatalogueVariant>>, vari
   return variant;
 }
 
-/** The cart. Four methods work and change the signal. The rest throw, naming themselves. */
-export function createCartStandIn(signals: SignalFactory, initial: Partial<Cart>, catalogue: Readonly<Record<string, CatalogueVariant>>): CartApiContent {
+function waitFor(delayMs: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, delayMs));
+}
+
+/** The pause and the forced failure of a cart call, before it changes anything. */
+async function simulateCall({ delayMs, failureMessage }: CartCallSettings): Promise<void> {
+  if (delayMs) await waitFor(delayMs);
+  if (failureMessage !== undefined) throw new Error(failureMessage);
+}
+
+/** The cart. Five methods work and change the signal. The rest throw, naming themselves. */
+export function createCartStandIn(signals: SignalFactory, initial: Partial<Cart>, catalogue: Readonly<Record<string, CatalogueVariant>>, calls: CartCallSettings = {}): CartApiContent {
   const startingCart: Cart = { ...EMPTY_CART, ...initial };
   const current = signals.create<Cart>(initial.subtotal === undefined ? withTotals(startingCart) : startingCart);
   let lineItemCount = current.value.lineItems.length;
@@ -52,6 +62,7 @@ export function createCartStandIn(signals: SignalFactory, initial: Partial<Cart>
   return {
     current,
     async addLineItem(variantId: number, quantity: number): Promise<string> {
+      await simulateCall(calls);
       const variant = findVariant(catalogue, variantId);
       lineItemCount += 1;
       const lineItem: LineItem = {
@@ -71,13 +82,16 @@ export function createCartStandIn(signals: SignalFactory, initial: Partial<Cart>
       return lineItem.uuid;
     },
     async applyCartDiscount(type: CartDiscountType, title: string, amount?: string): Promise<void> {
+      await simulateCall(calls);
       const discount = describeDiscount(type, title, amount, Number(current.value.subtotal));
       current.value = withTotals({ ...current.value, cartDiscount: discount, cartDiscounts: [...current.value.cartDiscounts, discount] });
     },
     async setCustomer(customer: Customer): Promise<void> {
+      await simulateCall(calls);
       current.value = { ...current.value, customer };
     },
     async clearCart(): Promise<void> {
+      await simulateCall(calls);
       current.value = withTotals({ ...EMPTY_CART, currency: current.value.currency });
     },
     bulkCartUpdate: unsupportedMember("shopify.cart.bulkCartUpdate"),

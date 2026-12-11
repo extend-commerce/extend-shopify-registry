@@ -26,11 +26,17 @@ describe("getListTemplatesText for a surface", () => {
     expect(getListTemplatesText(ORIGIN, "admin")).toBe(getListTemplatesText(ORIGIN));
   });
 
-  it("says there are no templates for POS yet, and never answers with an empty page", () => {
+  it("lists the POS template for POS, with its targets, and no admin template", () => {
     const text = getListTemplatesText(ORIGIN, "pos");
 
-    expect(text).toContain("No templates for the pos surface yet.");
+    expect(text).toContain("## pos-smart-grid-tile");
+    expect(text).toContain("- Surface: pos");
+    expect(text).toContain("- Targets: pos.home.tile.render, pos.home.modal.render");
     expect(text).not.toContain("## list-page");
+  });
+
+  it("does not list the POS template for admin", () => {
+    expect(getListTemplatesText(ORIGIN)).not.toContain("pos-smart-grid-tile");
   });
 });
 
@@ -68,6 +74,48 @@ describe("getTemplateText", () => {
 
   it("throws for a template that does not exist, naming the ones that do", () => {
     expect(() => getTemplateText("checkout", ORIGIN)).toThrow(/Unknown template "checkout".*list-page/);
+  });
+});
+
+describe("getTemplateText for the POS smart grid tile", () => {
+  const text = getTemplateText("pos-smart-grid-tile", ORIGIN);
+
+  it("says it is a POS template and gives the prompt that passes surface pos", () => {
+    expect(text).toContain("Surface: pos");
+    expect(text).toContain('then call start_here with surface "pos" and follow it.');
+  });
+
+  it("gives the API version, the minimum POS version and a table of each target with its file", () => {
+    expect(text).toContain("- API version: 2026-10");
+    expect(text).toContain("- Minimum POS version: 10.19");
+    expect(text).toContain("| `pos.home.tile.render` | `~/extensions/pos-smart-grid-tile/src/Tile.tsx` |");
+    expect(text).toContain("| `pos.home.modal.render` | `~/extensions/pos-smart-grid-tile/src/Modal.tsx` |");
+  });
+
+  it("gives the config snippet and says the CLI writes the rest of the file", () => {
+    expect(text).toContain("Not installed: the Shopify CLI writes shopify.extension.toml");
+    expect(text).toContain('target = "pos.home.modal.render"');
+  });
+
+  it("says POS has no registry components and installs from the built item's URL", () => {
+    expect(text).toContain("None. POS extensions cannot use registry components, Tailwind or CSS.");
+    expect(text).toContain("Install: `npx shadcn@latest add http://polish.test/r/pos-smart-grid-tile.json`");
+  });
+
+  it("gives both code files and the locale file as JSON, each under its target path", () => {
+    expect(text).toContain("#### `~/extensions/pos-smart-grid-tile/src/Tile.tsx`");
+    expect(text).toContain("#### `~/extensions/pos-smart-grid-tile/src/Modal.tsx`");
+    expect(text).toContain("#### `~/extensions/pos-smart-grid-tile/locales/en.default.json`");
+    expect(text).toContain("```json");
+  });
+
+  it("ends with the validate call for each file with its exact target, then the checks with surface pos", () => {
+    const nextSteps = text.slice(text.indexOf("## Next steps"));
+
+    expect(nextSteps).toContain('`extensionTarget: "pos.home.tile.render"`');
+    expect(nextSteps).toContain('`extensionTarget: "pos.home.modal.render"`');
+    expect(nextSteps).toContain('`check_design` with `surface: "pos"` and `target: "pos.home.tile.render"`');
+    expect(nextSteps).toContain('Call `check_copy` with `surface: "pos"`');
   });
 });
 

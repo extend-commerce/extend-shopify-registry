@@ -7,6 +7,9 @@ import type { PosDevice } from "../apis/stand-in-settings";
 import { POS_DEVICES, POS_DEVICE_LABELS } from "./pos-device";
 import { PosDeviceFrame } from "./pos-device-frame";
 
+const APPROXIMATE_NOTE =
+  "This preview is approximate. Shopify\u2019s POS app draws these components natively, and Shopify offers no browser preview. Check on a device before release.";
+
 const DEVICE_CHOICES = POS_DEVICES.map((device) => ({ key: device, label: POS_DEVICE_LABELS[device] }));
 
 function isPosDevice(value: string): value is PosDevice {
@@ -47,6 +50,7 @@ export function PosFramedPreview({ name, states, initialState, initialDevice }: 
         />
       </div>
       <PosDeviceFrame device={device} src={`/gallery/${name}/preview?${parameters}`} title={`${name} preview`} />
+      <p className="text-(color:--es-text-secondary)">{APPROXIMATE_NOTE}</p>
     </section>
   );
 }

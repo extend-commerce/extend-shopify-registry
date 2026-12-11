@@ -10,6 +10,8 @@ export type CodePanelFile = {
   content: string;
   /** Set for files of an optional part, so the tab says so. */
   partTitle?: string;
+  /** Said next to the path: for a POS file, the extension target it runs on. */
+  description?: string;
 };
 
 function getFileName(target: string): string {
@@ -44,7 +46,10 @@ export function CodePanel({ files }: { files: CodePanelFile[] }) {
       </div>
       {files.map((file) => (
         <Tabs.Panel key={file.target} value={file.target}>
-          <p className="mb-2 text-(color:--es-text-secondary)">{file.target}</p>
+          <p className="mb-2 text-(color:--es-text-secondary)">
+            {file.target}
+            {file.description ? <span className="ml-3 font-(--es-font-weight-medium) text-(color:--es-text)">{file.description}</span> : null}
+          </p>
           <pre
             tabIndex={0}
             className="max-h-[32rem] overflow-auto rounded-(--es-input-radius) bg-(--es-surface-secondary) p-3 text-[length:var(--es-font-size-small)] leading-4 text-(color:--es-text) outline-offset-1 focus-visible:outline-2 focus-visible:outline-(--es-border-focus)"

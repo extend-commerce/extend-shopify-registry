@@ -1,5 +1,5 @@
 import type { FetchStandInSettings, GraphqlFixture } from "../apis/fetch-stand-in";
-import type { PosDevice, StandInSettings } from "../apis/stand-in-settings";
+import type { CartCallSettings, PosDevice, StandInSettings, TranslationTree } from "../apis/stand-in-settings";
 
 /** One target file of a template. `module` is the file name without its extension in `src/`, which the build script bundles. */
 export interface PosScenarioTarget {
@@ -11,6 +11,12 @@ export interface PosScenarioTarget {
 export interface PosScenarioStateOverrides {
   connectivity?: StandInSettings["connectivity"];
   cart?: StandInSettings["cart"];
+  /** Slows or fails the cart's working methods, for a state that shows a button loading or a failed call. */
+  cartCalls?: CartCallSettings;
+  /** Replaces the locale file's strings, for a state that shows the longest translation a merchant could ship. */
+  translations?: TranslationTree;
+  /** Opens the template's modal as the page loads, as if staff had tapped the tile. The host reads it, not the stand-ins. */
+  isModalOpen?: boolean;
   fetch?: Pick<FetchStandInSettings, "delayMs" | "failureMessage">;
 }
 
@@ -43,12 +49,19 @@ export function findScenarioState(scenario: PosScenario, stateKey: string | unde
   return state;
 }
 
-/** Lays the chosen state's overrides over the scenario's base settings. A cart override replaces the base cart. */
+/** Lays the chosen state's overrides over the scenario's base settings. A cart or translations override replaces the base one whole. */
 export function resolveScenarioRun(scenario: PosScenario, stateKey: string | undefined, device: PosDevice): ResolvedScenarioRun {
   const { overrides } = findScenarioState(scenario, stateKey);
   const connectivity = overrides.connectivity ?? scenario.base.connectivity;
   return {
-    standIn: { ...scenario.base, device, connectivity, cart: overrides.cart ?? scenario.base.cart },
+    standIn: {
+      ...scenario.base,
+      device,
+      connectivity,
+      cart: overrides.cart ?? scenario.base.cart,
+      cartCalls: overrides.cartCalls,
+      translations: overrides.translations ?? scenario.base.translations,
+    },
     fetch: { graphql: scenario.graphql, isOffline: connectivity === "Disconnected", ...overrides.fetch },
   };
 }
