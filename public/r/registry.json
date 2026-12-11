@@ -143,6 +143,32 @@
       ]
     },
     {
+      "name": "polish-rules-pos-targets",
+      "type": "registry:file",
+      "title": "POS targets rules",
+      "description": "Polish POS targets rules as markdown. Each rule has an ID, check type, reason and source.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/polish/rules/pos-targets.md",
+          "type": "registry:file",
+          "target": "~/polish/rules/pos-targets.md"
+        }
+      ]
+    },
+    {
+      "name": "polish-rules-pos-components",
+      "type": "registry:file",
+      "title": "POS components rules",
+      "description": "Polish POS components rules as markdown. Each rule has an ID, check type, reason and source.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/polish/rules/pos-components.md",
+          "type": "registry:file",
+          "target": "~/polish/rules/pos-components.md"
+        }
+      ]
+    },
+    {
       "name": "polish-checklists",
       "type": "registry:file",
       "title": "Polish checklists",

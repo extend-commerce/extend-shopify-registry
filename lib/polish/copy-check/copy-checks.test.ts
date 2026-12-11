@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { readBuiltRulesMarkdown } from "../built-registry";
+import { POS_CHECKS } from "../check-pos/pos-checks";
 import { parseRulesMarkdown } from "../rules/parse-rules";
 import { appWordListSchema } from "./app-word-list";
 import { COPY_CHECKS, type CopyRuleId } from "./copy-checks";
@@ -27,27 +28,30 @@ const examplesByRule = Object.entries<RuleExamples>(RULE_EXAMPLES).flatMap(([rul
   isCopyRuleId(ruleId) ? [[ruleId, examples] as const] : [],
 );
 
-// POS-CPY-05 reads code, not strings, so its check is a check_design one.
-const COPY_LINT_RULES_CHECKED_IN_CODE = ["POS-CPY-05"];
+const COPY_LINT_TOPICS = ["copy", "pos components"] as const;
 
-// POS-ACT-01 is a button string check. Its rule file, `pos components`, is not built yet.
-const CHECKED_RULES_WITHOUT_A_FILE_YET = ["POS-ACT-01"];
+// A copy lint rule is checked either by a string check here or, when it reads code, by a POS design check.
+function hasCheck(ruleId: string): boolean {
+  return ruleId in COPY_CHECKS || POS_CHECKS.some((check) => check.ruleId === ruleId);
+}
 
 function getCopyLintRuleIds(): string[] {
-  return parseRulesMarkdown(readBuiltRulesMarkdown("copy"), "copy")
-    .rules.filter((rule) => rule.check === "lint" && !COPY_LINT_RULES_CHECKED_IN_CODE.includes(rule.id))
-    .map((rule) => rule.id);
+  return COPY_LINT_TOPICS.flatMap((topic) =>
+    parseRulesMarkdown(readBuiltRulesMarkdown(topic), topic)
+      .rules.filter((rule) => rule.check === "lint")
+      .map((rule) => rule.id),
+  );
 }
 
 describe("the copy lint rules", () => {
   it("each have a check, so a new lint rule cannot go unchecked", () => {
-    const uncheckedRuleIds = getCopyLintRuleIds().filter((ruleId) => !(ruleId in COPY_CHECKS));
+    const uncheckedRuleIds = getCopyLintRuleIds().filter((ruleId) => !hasCheck(ruleId));
 
     expect(uncheckedRuleIds).toEqual([]);
   });
 
   it("have no check left behind for a rule that is no longer a copy lint rule", () => {
-    const lintRuleIds = new Set([...getCopyLintRuleIds(), ...CHECKED_RULES_WITHOUT_A_FILE_YET]);
+    const lintRuleIds = new Set(getCopyLintRuleIds());
     const leftoverChecks = Object.keys(COPY_CHECKS).filter((ruleId) => !lintRuleIds.has(ruleId));
 
     expect(leftoverChecks).toEqual([]);

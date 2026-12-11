@@ -15,12 +15,12 @@ describe("getRuleSurfaces", () => {
     expect(getRuleSurfaces("POS-CPY-11")).toEqual(["pos"]);
   });
 
-  it("counts a POS rule that has no built rule file yet as POS only", () => {
+  it("reads the POS only rule that a check needs", () => {
     expect(getRuleSurfaces("POS-ACT-01")).toEqual(["pos"]);
   });
 
-  it("throws for an admin rule ID that does not exist", () => {
-    expect(() => getRuleSurfaces("GRM-99")).toThrow("GRM-99");
+  it.each(["GRM-99", "POS-ZZZ-99"])("throws for the rule ID %s that is in no rule file", (ruleId) => {
+    expect(() => getRuleSurfaces(ruleId)).toThrow(ruleId);
   });
 });
 
