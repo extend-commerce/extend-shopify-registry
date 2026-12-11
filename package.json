@@ -3,9 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "predev": "pnpm registry:build",
+    "predev": "pnpm registry:build && node scripts/build-pos-previews.mjs --with-fixture",
     "dev": "next dev --turbopack",
-    "prebuild": "pnpm registry:build",
+    "prebuild": "pnpm registry:build && node scripts/build-pos-previews.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
@@ -33,6 +33,7 @@
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.1",
     "@playwright/test": "^1.61.1",
+    "@preact/signals": "2.12.0",
     "@shopify/app-bridge-types": "0.7.5",
     "@shopify/polaris-types": "2.0.0",
     "@shopify/ui-extensions": "2026.10.3",
@@ -42,6 +43,7 @@
     "@types/pngjs": "^6.0.5",
     "@types/react": "19.1.2",
     "@types/react-dom": "19.1.2",
+    "esbuild": "0.28.2",
     "eslint": "^9.32.0",
     "eslint-config-next": "15.3.1",
     "jsdom": "^31.1.0",

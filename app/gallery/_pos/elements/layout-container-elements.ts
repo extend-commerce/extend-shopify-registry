@@ -1,12 +1,10 @@
 import { APP_ICON_STYLES, APP_NAME_PLACEHOLDER, createAppIcon, createCloseGlyph } from "./app-chrome";
+import { PAGE_CLOSE_EVENT } from "./command-target";
 import type { ElementSpec } from "./element-spec";
 import { PosElement } from "./pos-element";
 import { countEnclosingSections } from "./layout-text-elements";
 import { createElementWith, createSlot, hasAssignedContent, queryRequired } from "./shadow-dom";
 import { ID_PROP } from "./shared-specs";
-
-/** Fired by the close control of `s-page`. The preview host listens and closes the sheet. */
-export const PAGE_CLOSE_EVENT = "polish-page-close";
 
 const CARD_STYLES = `
   :host { background: var(--pos-color-surface); border-radius: var(--pos-radius-card); box-shadow: 0 0 var(--pos-space-large) var(--pos-color-shadow); overflow: hidden; font-family: var(--pos-font-family); color: var(--pos-color-text); }
