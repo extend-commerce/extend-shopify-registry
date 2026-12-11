@@ -1,0 +1,84 @@
+{
+  "repository": "Shopify/ui-extensions",
+  "branch": "2026-10",
+  "commit": "9e33121efd2954b6c91a21ec444fd372ff0bbd59",
+  "note": "Each screenshot a measured look token came from, with its git blob SHA at the pinned commit. scripts/check-pos-look.mjs compares these with the current branch. A changed SHA means Shopify changed the look: measure again.",
+  "screenshots": [
+    {
+      "path": "packages/ui-extensions/docs/surfaces/point-of-sale/screenshots/badge-default.png",
+      "sha": "6bcc5c674856f12a45194a44342622d3c79a4590"
+    },
+    {
+      "path": "packages/ui-extensions/docs/surfaces/point-of-sale/screenshots/banner-default.png",
+      "sha": "c6b8ef5a3741b77f6455ca3f1cc72ff476be6d14"
+    },
+    {
+      "path": "packages/ui-extensions/docs/surfaces/point-of-sale/screenshots/button-default.png",
+      "sha": "132f026ac268aa0116767208ddbf85ac03b25ace"
+    },
+    {
+      "path": "packages/ui-extensions/docs/surfaces/point-of-sale/screenshots/choicelist-default.png",
+      "sha": "f66af5bc2c63c0e7d67e98a1258b16b493509370"
+    },
+    {
+      "path": "packages/ui-extensions/docs/surfaces/point-of-sale/screenshots/clickable-default.png",
+      "sha": "5089190867a94cea911097bc72c8d65fbdd9b7f7"
+    },
+    {
+      "path": "packages/ui-extensions/docs/surfaces/point-of-sale/screenshots/embed-default.png",
+      "sha": "47490582a74f95c45369539158d5a395ed358e87"
+    },
+    {
+      "path": "packages/ui-extensions/docs/surfaces/point-of-sale/screenshots/emptystate-default.png",
+      "sha": "f85b97aaac7e55b1d7eaf4afaa5b9d1fd52310d3"
+    },
+    {
+      "path": "packages/ui-extensions/docs/surfaces/point-of-sale/screenshots/icon-default.png",
+      "sha": "31d1d005ea24c53b659b45f07d0544d3863e61d8"
+    },
+    {
+      "path": "packages/ui-extensions/docs/surfaces/point-of-sale/screenshots/page-default.png",
+      "sha": "748a62a42968be606cf2e8e52a500d266eff8507"
+    },
+    {
+      "path": "packages/ui-extensions/docs/surfaces/point-of-sale/screenshots/pos-block-default.png",
+      "sha": "bc2fdf9d4c26344e8b4b21d78331ccd0ddb9e780"
+    },
+    {
+      "path": "packages/ui-extensions/docs/surfaces/point-of-sale/screenshots/search-field-default.png",
+      "sha": "4028c7955b5e72ebf6ca2d3a0a2ab03eb0384d89"
+    },
+    {
+      "path": "packages/ui-extensions/docs/surfaces/point-of-sale/screenshots/section-default.png",
+      "sha": "418b416a5662856ed6c7d9234e7711f0f33515a9"
+    },
+    {
+      "path": "packages/ui-extensions/docs/surfaces/point-of-sale/screenshots/smart-grid.png",
+      "sha": "d8012d3dfb8cc478f29d0075101ea5eade62c496"
+    },
+    {
+      "path": "packages/ui-extensions/docs/surfaces/point-of-sale/screenshots/spinner-default.png",
+      "sha": "bd75d25487a65227d16c55bed058d1956abd1925"
+    },
+    {
+      "path": "packages/ui-extensions/docs/surfaces/point-of-sale/screenshots/switch-default.png",
+      "sha": "6b8bc9e97c0f83546daa33abf3c6fea673e9bdd8"
+    },
+    {
+      "path": "packages/ui-extensions/docs/surfaces/point-of-sale/screenshots/tab-default.png",
+      "sha": "6d695da37355b258a1632b30d90f880e40cbd619"
+    },
+    {
+      "path": "packages/ui-extensions/docs/surfaces/point-of-sale/screenshots/text-area-default.png",
+      "sha": "ea21525d491f02b98b8de547fa74aac3c970cf27"
+    },
+    {
+      "path": "packages/ui-extensions/docs/surfaces/point-of-sale/screenshots/text-field-default.png",
+      "sha": "6fa13ddd9d608bd0c234e47d01726d8e148044da"
+    },
+    {
+      "path": "packages/ui-extensions/docs/surfaces/point-of-sale/screenshots/tile-default.png",
+      "sha": "db4d2f6d16facd531eaebcfd771b9ca0d56f75bf"
+    }
+  ]
+}
