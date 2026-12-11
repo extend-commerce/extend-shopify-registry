@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 
+import { KNOWN_POS_ICONS } from "@/app/gallery/_pos/known-package-surface";
+
 import { readBuiltRulesMarkdown } from "../built-registry";
 import { parseRulesMarkdown } from "../rules/parse-rules";
 import { type RuleTopic } from "../rules/schema";
+import { EMPTY_STATE_ICON_TYPES } from "./check-empty-state-graphic";
 import { checkPosDesign } from "./check-pos-design";
 import { POS_CHECKS } from "./pos-checks";
 
@@ -103,11 +106,19 @@ describe("POS-FDB-12: badge text is plain text", () => {
 });
 
 describe("POS-FDB-17: empty state graphic", () => {
-  it.each(["alert-circle", "search", "info", "circle-info"])("passes an s-icon of type %s", (iconType) => {
+  it("allows only icon types the package has", () => {
+    expect(EMPTY_STATE_ICON_TYPES.filter((iconType) => !KNOWN_POS_ICONS.includes(iconType))).toEqual([]);
+  });
+
+  it("flags circle-info, which Shopify's page names but the package has no icon for", () => {
+    expect(flagsFor('<s-empty-state><s-icon slot="graphic" type="circle-info" /></s-empty-state>', "POS-FDB-17")).toHaveLength(1);
+  });
+
+  it.each(EMPTY_STATE_ICON_TYPES)("passes an s-icon of type %s", (iconType) => {
     expect(flagsFor(`<s-empty-state heading="a"><s-icon slot="graphic" type="${iconType}" /></s-empty-state>`, "POS-FDB-17")).toEqual([]);
   });
 
-  it("flags an icon type that is not one of the four, at the graphic", () => {
+  it("flags an icon type that is not one of the three, at the graphic", () => {
     const code = '<s-empty-state heading="a">\n  <s-icon slot="graphic" type="cart" />\n</s-empty-state>';
 
     expect(flagsFor(code, "POS-FDB-17")).toEqual([{ ruleId: "POS-FDB-17", line: 2, column: 3 }]);

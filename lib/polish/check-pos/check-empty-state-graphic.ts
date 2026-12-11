@@ -2,13 +2,14 @@ import { describeTag, type PosCheck, type PosRawFlag } from "./pos-check";
 import { readAttributeString, type JsxTag } from "./scan-jsx-tags";
 
 const GRAPHIC_SLOT = "graphic";
-const ALLOWED_ICON_TYPES = ["alert-circle", "search", "info", "circle-info"];
+// Shopify's empty state page also names `circle-info`, but the package has no such icon, so it is left out.
+export const EMPTY_STATE_ICON_TYPES: readonly string[] = ["alert-circle", "search", "info"];
 
 function describeProblem(graphic: JsxTag): string | null {
   if (graphic.name !== "s-icon") return `${describeTag(graphic)} is not an s-icon.`;
   if (graphic.hasSpread) return null;
   const iconType = readAttributeString(graphic, "type");
-  if (iconType !== null) return ALLOWED_ICON_TYPES.includes(iconType) ? null : `The icon type "${iconType}" is not one of the four.`;
+  if (iconType !== null) return EMPTY_STATE_ICON_TYPES.includes(iconType) ? null : `The icon type "${iconType}" is not one of the three.`;
   const hasTypeAttribute = graphic.attributes.some((attribute) => attribute.name === "type");
   return hasTypeAttribute ? null : "The icon has no type.";
 }
@@ -29,7 +30,7 @@ export const checkEmptyStateGraphic: PosCheck = {
             ruleId: "POS-FDB-17",
             offset: graphic.offset,
             found: describeTag(graphic),
-            message: `The graphic of an s-empty-state is an s-icon with one of these types: ${ALLOWED_ICON_TYPES.join(", ")}. ${problem}`,
+            message: `The graphic of an s-empty-state is an s-icon with one of these types: ${EMPTY_STATE_ICON_TYPES.join(", ")}. ${problem}`,
             fixHint: 'Use <s-icon slot="graphic" type="search" />, or the allowed type that fits the message.',
           },
         ];

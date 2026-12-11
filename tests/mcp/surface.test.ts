@@ -5,8 +5,6 @@ import { connectPolishClient, type PolishClient } from "./polish-client";
 const FOOTER = 'No surface given, so this is the admin answer. For POS, pass surface "pos".';
 const OTHER_SURFACES_LINE = 'POS: call start_here with surface "pos".';
 
-const RULE_TOPICS = ["copy", "design", "layout", "tables", "forms", "errors", "empty states", "onboarding", "checklists"];
-
 // One valid call for each tool that takes a surface.
 const SURFACE_CALLS = [
   { tool: "start_here", args: {} },
@@ -110,14 +108,14 @@ describe("the surface parameter, called the way an agent calls it", () => {
       expect(text).toContain("No templates for the pos surface yet.");
     });
 
-    it.each(["layout", "tables", "forms", "onboarding"])(
+    it.each(["layout", "tables", "onboarding"])(
       "get_rules for %s says there are no rules and names the topics that have some",
       async (topic) => {
         const { text, isError } = await client.callTool("get_rules", { topic, surface: "pos" });
 
         expect(isError).toBe(false);
         expect(text).toBe(
-          `Surface: pos\n\nThere are no pos rules for the topic "${topic}". Topics with pos rules: copy, design, errors, empty states, pos targets, pos components, pos device, checklists.\n`,
+          `Surface: pos\n\nThere are no pos rules for the topic "${topic}". Topics with pos rules: copy, design, forms, errors, empty states, pos targets, pos components, pos device, checklists.\n`,
         );
       },
     );

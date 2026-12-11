@@ -85,6 +85,17 @@ describe("scanJsxTags", () => {
     expect(inner.text).toBe("New");
   });
 
+  it("notes an expression written directly between the tags, and not one inside a child or an attribute", () => {
+    const [withExpression, withText, withChild, withAttribute] = [
+      '<s-link>{translate("edit")}</s-link>',
+      "<s-link>Edit</s-link>",
+      "<s-link><s-text>{name}</s-text></s-link>",
+      "<s-link onClick={() => save()} />",
+    ].map((source) => scanJsxTags(source)[0]);
+
+    expect([withExpression, withText, withChild, withAttribute].map((tag) => tag.hasExpressionChild)).toEqual([true, false, false, false]);
+  });
+
   it("gives the offset of each text part", () => {
     const source = "<s-text>\n  Hello\n</s-text>";
     const [tag] = scanJsxTags(source);

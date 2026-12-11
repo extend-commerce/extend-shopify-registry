@@ -6,9 +6,10 @@ import { RULE_TOPICS, type Rule, type RuleTopic } from "./schema";
 
 // The spec's table of POS rules per file. Counts only the rules with a POS ID: the shared admin copy rules
 // in the same files are not POS rules.
-// TODO(#37): add "pos components" 55 and "forms" 15 when the ticket that writes them merges.
 const POS_RULES_PER_TOPIC: readonly { topic: RuleTopic; count: number }[] = [
   { topic: "pos targets", count: 43 },
+  { topic: "pos components", count: 55 },
+  { topic: "forms", count: 15 },
   { topic: "pos device", count: 25 },
   { topic: "errors", count: 19 },
   { topic: "empty states", count: 4 },

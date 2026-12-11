@@ -79,7 +79,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 
 - Check: lint
 - Surfaces: pos
-- Rule: Draw the empty state graphic with an s-icon of type alert-circle, search, info or circle-info. Nothing else.
+- Rule: Draw the empty state graphic with an s-icon of type alert-circle, search or info. Nothing else.
 - Reason: Shopify's Empty state page says so. Read the source for the original wording.
 - Source: [Empty state](https://shopify.dev/docs/api/pos-ui-extensions/latest/web-components/layout-and-structure/empty-state)
 

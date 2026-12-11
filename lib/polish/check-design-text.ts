@@ -10,7 +10,7 @@ export type CheckDesignTextInput = CheckDesignInput & { surface?: Surface; targe
 
 export function checkDesignText({ surface = "admin", target, ...input }: CheckDesignTextInput): string {
   if (surface === "pos") {
-    const { flags, skippedNote } = checkPosDesign({ code: input.code, target });
+    const { flags, skippedNote } = checkPosDesign({ code: input.code, target, language: input.language });
     return renderDesignFlags(flags, { reminder: POS_CHECKLIST_REMINDER, skippedNote });
   }
   return renderDesignFlags(checkDesign(input));

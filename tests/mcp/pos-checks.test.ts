@@ -72,6 +72,31 @@ describe("check_design for POS, called the way an agent calls it", () => {
     expect(text).toContain("POS-MOD-02 at line 2, column 14");
   });
 
+  it("flags a div, and a style attribute, as POS-VIS-03", async () => {
+    const { text } = await checkPosDesign('<div style={{ color: "red" }}><s-text>a</s-text></div>', "pos.home.modal.render");
+
+    expect(text).toContain("POS-VIS-03 at line 1, column 1");
+    expect(text).toContain("<div> is an HTML element");
+  });
+
+  it("flags a whole CSS file once, when the language is css", async () => {
+    const { text, isError } = await client.callTool("check_design", { code: ".a { color: red; }", language: "css", surface: "pos" });
+
+    expect(isError).toBe(false);
+    expect(text.match(/^\d+\. POS-/gm)).toHaveLength(1);
+    expect(text).toContain("POS-VIS-03 at line 1, column 1");
+    expect(text).not.toContain("No target given");
+  });
+
+  it("flags a button that starts async work with no loading, and a modal nothing opens", async () => {
+    const code = '<s-page heading={shopify.i18n.translate("a")}>\n  <s-button onClick={async () => {}}>{shopify.i18n.translate("b")}</s-button>\n  <s-modal id="m" heading={shopify.i18n.translate("c")} />\n</s-page>';
+
+    const { text } = await checkPosDesign(code, "pos.home.modal.render");
+
+    expect(text).toContain("POS-ACT-04 at line 2, column 3");
+    expect(text).toContain("POS-ACT-08 at line 3, column 3");
+  });
+
   it("still works when the target is sent with the admin surface, and changes nothing there", async () => {
     const code = ".a { transition: all 1s; }";
     const withTarget = await client.callTool("check_design", { code, language: "css", surface: "admin", target: "pos.home.tile.render" });
@@ -95,5 +120,25 @@ describe("get_rules for the POS targets topic, called the way an agent calls it"
     const { text } = await client.callTool("get_rules", { topic: "pos targets" });
 
     expect(text).toContain('There are no admin rules for the topic "pos targets". Topics with admin rules: copy, design, layout');
+  });
+});
+
+describe("get_rules for the POS components topic and the forms topic, called the way an agent calls it", () => {
+  it("returns the 55 POS components rules for surface pos", async () => {
+    const { text, isError } = await client.callTool("get_rules", { topic: "pos components", surface: "pos" });
+
+    expect(isError).toBe(false);
+    expect(text.startsWith("Surface: pos\n\n# POS components rules")).toBe(true);
+    expect(text.match(/^## POS-/gm)).toHaveLength(55);
+    expect(text).not.toContain("Surfaces:");
+  });
+
+  it("returns only the 15 POS rules of the forms topic for surface pos, and only the admin rules for admin", async () => {
+    const pos = await client.callTool("get_rules", { topic: "forms", surface: "pos" });
+    const admin = await client.callTool("get_rules", { topic: "forms", surface: "admin" });
+
+    expect(pos.text.match(/^## POS-FRM-/gm)).toHaveLength(15);
+    expect(pos.text).not.toMatch(/^## FRM-/m);
+    expect(admin.text).not.toContain("POS-FRM-");
   });
 });
