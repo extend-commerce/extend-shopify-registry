@@ -1,0 +1,74 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  buildAgentPrompt,
+  buildInstallCommand,
+  describeUnknownTemplate,
+  findTemplate,
+  listTemplates,
+  type TemplateEntry,
+} from "./catalogue";
+
+function makeEntry(name: string): TemplateEntry {
+  return {
+    name,
+    title: name,
+    surface: "admin app page",
+    whenToUse: "When testing.",
+    notes: [],
+    sampleCopy: [],
+    ruleIds: [],
+    keptExceptions: [],
+    registryDependencies: [],
+    galleryPath: `/gallery/${name}`,
+    codeSource: name,
+    optionalParts: [],
+  };
+}
+
+const entries = [makeEntry("list-page"), makeEntry("detail-page")];
+
+describe("findTemplate", () => {
+  it("finds a template by its name", () => {
+    expect(findTemplate(entries, "detail-page")?.name).toBe("detail-page");
+  });
+
+  it("returns undefined for a name nobody registered", () => {
+    expect(findTemplate(entries, "checkout")).toBeUndefined();
+  });
+});
+
+describe("listTemplates", () => {
+  it("lists every template when no surface is given", () => {
+    expect(listTemplates(entries).map((entry) => entry.name)).toEqual(["list-page", "detail-page"]);
+  });
+
+  it("lists the templates of the surface asked for", () => {
+    expect(listTemplates(entries, "admin app page")).toHaveLength(2);
+  });
+});
+
+describe("describeUnknownTemplate", () => {
+  it("names the template that was asked for and the ones that exist", () => {
+    const message = describeUnknownTemplate(entries, "checkout");
+
+    expect(message).toContain('"checkout"');
+    expect(message).toContain("list-page, detail-page");
+  });
+});
+
+describe("buildAgentPrompt", () => {
+  it("is one line that names the template and tells the agent to call get_template", () => {
+    const prompt = buildAgentPrompt(entries[0]);
+
+    expect(prompt).not.toContain("\n");
+    expect(prompt).toContain("list-page");
+    expect(prompt).toContain('get_template with name "list-page"');
+  });
+});
+
+describe("buildInstallCommand", () => {
+  it("installs from the extend-shopify registry", () => {
+    expect(buildInstallCommand("list-page")).toBe("npx shadcn@latest add @extend-shopify/list-page");
+  });
+});

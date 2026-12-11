@@ -1,0 +1,135 @@
+export type PreviewChoice = { key: string; label: string };
+
+export type PreviewOption = { key: string; label: string; choices: PreviewChoice[] };
+
+export type PreviewDefinition = {
+  /** What the preview frame's nav calls the page. */
+  navLabel: string;
+  states: PreviewChoice[];
+  /** The frame's nav item that stands for this template. Defaults to the list page's. */
+  currentNavItem?: string;
+  /** A line under the frame for a state that needs a word of explanation, by state key. */
+  stateHints?: Record<string, string>;
+  /** Extra switches beside the states, such as an optional part. The first choice is the default. */
+  options: PreviewOption[];
+};
+
+export type PreviewSelection = { state: string; options: Record<string, string> };
+
+export type SearchParamValues = Record<string, string | string[] | undefined>;
+
+export const PREVIEW_WIDTHS: PreviewChoice[] = [
+  { key: "desktop", label: "Desktop" },
+  { key: "mobile", label: "Mobile" },
+];
+
+// Register a template's states here, and its renderer in preview-renderers.tsx.
+export const PREVIEW_DEFINITIONS: Record<string, PreviewDefinition> = {
+  "list-page": {
+    navLabel: "Price lists",
+    states: [
+      { key: "data", label: "Data" },
+      { key: "loading", label: "Loading" },
+      { key: "empty", label: "Empty" },
+      { key: "no-matches", label: "No matches" },
+      { key: "worst-case", label: "Worst case" },
+    ],
+    options: [
+      {
+        key: "views",
+        label: "Saved views",
+        choices: [
+          { key: "off", label: "Off" },
+          { key: "on", label: "On" },
+        ],
+      },
+    ],
+  },
+  "detail-page": {
+    navLabel: "Price lists",
+    states: [
+      { key: "data", label: "Data" },
+      { key: "loading", label: "Loading" },
+      { key: "load-error", label: "Load error" },
+      { key: "no-customers", label: "No customers" },
+      { key: "save-error", label: "Save error" },
+      { key: "worst-case", label: "Worst case" },
+    ],
+    options: [],
+    stateHints: {
+      "load-error": "Press Retry. The preview loads the price list after a short wait.",
+      "save-error": "Change a field and press Save in the save bar. The preview makes every save fail.",
+    },
+  },
+  "settings-page": {
+    navLabel: "Price lists",
+    states: [
+      { key: "data", label: "Data" },
+      { key: "loading", label: "Loading" },
+      { key: "load-error", label: "Load error" },
+      { key: "save-error", label: "Save error" },
+      { key: "worst-case", label: "Worst case" },
+    ],
+    currentNavItem: "Settings",
+    options: [],
+    stateHints: {
+      "load-error": "Press Retry. The preview loads the settings after a short wait.",
+      "save-error": "Change a field and press Save in the save bar. The preview makes every save fail.",
+    },
+  },
+  "empty-state": {
+    navLabel: "Price lists",
+    states: [
+      { key: "nothing-yet", label: "Nothing yet" },
+      { key: "setup-needed", label: "Setup needed" },
+      { key: "no-matches", label: "No matches" },
+      { key: "search-no-matches", label: "Search, no matches" },
+      { key: "worst-case", label: "Worst case" },
+    ],
+    options: [],
+    stateHints: {
+      "no-matches": "The empty state sits in the table body, below the header row. It has no create action, only a way to change the filter.",
+    },
+  },
+  onboarding: {
+    navLabel: "Price lists",
+    states: [
+      { key: "fresh", label: "Fresh" },
+      { key: "in-progress", label: "In progress" },
+      { key: "all-done", label: "All done" },
+      { key: "dismissed", label: "Dismissed" },
+      { key: "loading", label: "Loading" },
+      { key: "worst-case", label: "Worst case" },
+    ],
+    currentNavItem: "Home",
+    options: [],
+    stateHints: {
+      fresh: "Tick a step to play it completing. In your app, a step completes when its work is done.",
+      "all-done": "Press Remove guide to remove it. The rest of the home page stays.",
+      dismissed: "Press Show setup guide to bring the guide back.",
+    },
+  },
+};
+
+function pickChoice(choices: PreviewChoice[], value: string | string[] | undefined): string {
+  const requested = Array.isArray(value) ? value[0] : value;
+  return choices.find((choice) => choice.key === requested)?.key ?? choices[0].key;
+}
+
+export function parseWidth(value: string | string[] | undefined): string {
+  return pickChoice(PREVIEW_WIDTHS, value);
+}
+
+export function parseSelection(definition: PreviewDefinition, params: SearchParamValues): PreviewSelection {
+  return {
+    state: pickChoice(definition.states, params.state),
+    options: Object.fromEntries(
+      definition.options.map((option) => [option.key, pickChoice(option.choices, params[option.key])]),
+    ),
+  };
+}
+
+export function toSearchString(selection: PreviewSelection, extra: Record<string, string> = {}): string {
+  const params = new URLSearchParams({ state: selection.state, ...selection.options, ...extra });
+  return params.toString();
+}

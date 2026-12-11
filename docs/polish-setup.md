@@ -1,0 +1,236 @@
+# Set up Polish in an app repo
+
+Polish helps coding agents build Shopify admin pages that look and read like the admin. This guide gets one app repo ready to use it. It takes about ten minutes.
+
+You will do five things:
+
+1. Run Polish on your machine.
+2. Connect three MCP servers to your agent.
+3. Add one line to the agent's instructions.
+4. Install eight design skills.
+5. Write the app word list.
+
+The terms used here are in the [glossary](../GLOSSARY.md).
+
+## 1. Run Polish locally
+
+Polish is a Next.js app in this repo. It serves the MCP endpoint your agent calls.
+
+```bash
+git clone https://github.com/extend-commerce/extend-shopify-registry
+cd extend-shopify-registry
+pnpm install
+pnpm dev
+```
+
+When it says `Ready`, the MCP endpoint is `http://localhost:3000/mcp`. A plain browser visit to that URL answers `405`. That is normal. Only an MCP client can talk to it.
+
+Keep `pnpm dev` running while you work. If your app also uses port 3000, start Polish on another port and use that port in every URL below:
+
+```bash
+pnpm dev --port 3100
+```
+
+The endpoint only answers requests for `localhost`, `127.0.0.1` and `[::1]` on its own port. That stops a web page on another site from calling it through your browser. A request body over 1 MB is refused.
+
+On a Vercel deployment Polish also answers its own addresses with no setup. It reads the `VERCEL_URL`, `VERCEL_BRANCH_URL` and `VERCEL_PROJECT_PRODUCTION_URL` variables that Vercel sets on every deployment, and accepts those host names and their `https` origins. Any other host is still refused.
+
+To serve Polish from another host name, set these before you start it:
+
+| Variable | Meaning |
+| --- | --- |
+| `POLISH_MCP_ALLOWED_HOSTS` | Comma-separated `Host` header values to accept instead of the local ones, such as `polish.example.com`. Include the port when the address has one. The Vercel host names stay allowed. |
+| `POLISH_MCP_ALLOWED_ORIGINS` | Comma-separated `Origin` values to accept. Default: `http` and `https` versions of the allowed hosts. The `https` origins of the Vercel host names stay allowed. A request with no `Origin` header, which is how agents call, always passes. |
+| `POLISH_MCP_TRUSTED_PROXY` | Set to `true` only when a proxy you control sits in front and sets `X-Forwarded-Host` and `X-Forwarded-Proto`. Without it Polish ignores those headers when it builds template links. |
+
+## 2. Connect the three MCPs
+
+Your agent uses three MCP servers. Each has its own job.
+
+| MCP | Job |
+| --- | --- |
+| Polish | Templates, rules, checks and taste. |
+| Shopify Dev MCP | Checks your code against Shopify's components and APIs. |
+| shadcn MCP | Installs registry components from the extend-shopify registry. |
+
+Run these in your app repo.
+
+### Polish
+
+For Claude Code:
+
+```bash
+claude mcp add --transport http polish http://localhost:3000/mcp
+```
+
+This saves the server for you only, in this project. To share it with the team, add `--scope project`. That writes a `.mcp.json` file in the repo. Claude Code asks each person to approve a project server the first time.
+
+For any other agent that reads a `.mcp.json` file:
+
+```json
+{
+  "mcpServers": {
+    "polish": {
+      "type": "http",
+      "url": "http://localhost:3000/mcp"
+    }
+  }
+}
+```
+
+### Shopify Dev MCP
+
+Shopify's own page for this is [Dev MCP server](https://shopify.dev/docs/apps/build/devmcp). It runs locally and needs no sign-in.
+
+For Claude Code:
+
+```bash
+claude mcp add --transport stdio shopify-dev-mcp -- npx -y @shopify/dev-mcp@latest
+```
+
+For any other agent, add this to its MCP config:
+
+```json
+{
+  "mcpServers": {
+    "shopify-dev-mcp": {
+      "command": "npx",
+      "args": ["-y", "@shopify/dev-mcp@latest"]
+    }
+  }
+}
+```
+
+### shadcn MCP with the extend-shopify registry
+
+Two steps. Run both in the app repo. It needs [shadcn initialized](https://ui.shadcn.com/docs/installation), so a `components.json` file must exist.
+
+First, add the shadcn MCP. This writes `.mcp.json` and adds `shadcn` as a dev dependency:
+
+```bash
+npx shadcn@latest mcp init --client claude
+```
+
+Second, register our registry so the MCP can find our components:
+
+```bash
+npx shadcn@latest registry add @extend-shopify=https://extend-shopify-registry.vercel.app/r/{name}.json
+```
+
+That adds this to `components.json`:
+
+```json
+{
+  "registries": {
+    "@extend-shopify": "https://extend-shopify-registry.vercel.app/r/{name}.json"
+  }
+}
+```
+
+### All three in one file
+
+If you share one `.mcp.json` with the team, this is the whole file:
+
+```json
+{
+  "mcpServers": {
+    "polish": {
+      "type": "http",
+      "url": "http://localhost:3000/mcp"
+    },
+    "shopify-dev-mcp": {
+      "command": "npx",
+      "args": ["-y", "@shopify/dev-mcp@latest"]
+    },
+    "shadcn": {
+      "command": "npx",
+      "args": ["shadcn@latest", "mcp"]
+    }
+  }
+}
+```
+
+### Check it works
+
+Restart your agent. In Claude Code, run `/mcp`, or run this in the terminal:
+
+```bash
+claude mcp list
+```
+
+Each server should say `Connected`. A project server that says `Pending approval` needs you to open `claude` once and approve it. The Polish server says `Failed` when `pnpm dev` is not running.
+
+## 3. Tell your agent to use Polish
+
+Add this line to the app repo's `CLAUDE.md` or `AGENTS.md`:
+
+```md
+For any UI or copy, call Polish's `start_here` tool first.
+```
+
+`start_here` returns the workflow, the component order and which MCP does what. The agent takes it from there.
+
+## 4. Install the eight design skills
+
+Polish recommends eight skills from Emil Kowalski. He writes about design engineering, the small details that make software feel right. The skills are his work, [published here](https://github.com/emilkowalski/skills) under the MIT license. Thank you, Emil.
+
+| Skill | What it does |
+| --- | --- |
+| `emil-design-eng` | His design-engineering philosophy for polish, component design and animation decisions. |
+| `break-ui` | Feeds a UI worst-case data, such as long names and missing fields, and reports what breaks. |
+| `fix-layout-shift` | Finds content that jumps when fonts, images or data arrive. |
+| `prototype` | Builds several different versions of a UI piece behind a picker, so you can choose. |
+| `apple-design` | Apple's approach to interface design and fluid motion, for the web. |
+| `interrupt-ui` | Makes every animation interruptible. |
+| `learn-taste` | Turns your design corrections into written rules. |
+| `pick-ui-library` | Picks a library for a frontend task from a curated list. |
+
+Run this in the app repo:
+
+```bash
+npx skills@latest add emilkowalski/skills --skill emil-design-eng break-ui fix-layout-shift prototype apple-design interrupt-ui learn-taste pick-ui-library --agent claude-code --yes
+```
+
+This puts the skills in the repo, not in your home folder. For Claude Code that is `.claude/skills/`. It also writes `skills-lock.json`. Commit both so the team gets the same skills.
+
+For another agent, change the `--agent` value. Run `npx skills@latest add --help` to see the options. Drop `--yes` if you want to confirm each step.
+
+`pick-ui-library` may point at a component from outside Shopify. Do not use it in an app straight away. It is rebuilt in the registry on Shopify's tokens and approved first. That is part of the component order.
+
+## 5. Write the app word list
+
+The app word list keeps one name for one concept across your app. If your app says "Discount code", the check flags "promo code" and "coupon".
+
+Create `polish-words.json` at the root of the app repo. It lives in the app repo and never in Polish.
+
+```json polish-words.json
+{
+  "terms": [
+    {
+      "preferred": "Discount code",
+      "synonyms": ["promo code", "coupon"]
+    },
+    {
+      "preferred": "Loyalty tier",
+      "synonyms": ["loyalty level", "membership rank"]
+    }
+  ],
+  "properNouns": ["Acme Rewards"]
+}
+```
+
+- `terms` has one entry per concept. `preferred` is the term your app uses. `synonyms` are the words it does not use. Each entry needs at least one synonym.
+- `properNouns` is optional. List your app's own name and product names. The check keeps their capital letters.
+- Matching ignores capital letters and also catches plurals.
+
+Polish never reads this file by itself. The agent sends its contents to `check_copy` as `appWordList`. Add a second line to `CLAUDE.md` or `AGENTS.md` so it does:
+
+```md
+When you call Polish's `check_copy`, pass the contents of `polish-words.json` as `appWordList`.
+```
+
+Keep to the format in the example. Polish rejects an entry with no `preferred` or no `synonyms`.
+
+## What happens next
+
+When an agent builds a page, it follows the workflow from `start_here`. It picks a template, builds, runs `check_copy` and `check_design`, answers both checklists, then fixes every flag or writes the reason in the pull request. A flag is never an optional warning.

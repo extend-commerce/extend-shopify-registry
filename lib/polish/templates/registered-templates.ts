@@ -1,0 +1,15 @@
+import { type TemplateEntry } from "./catalogue";
+import { DETAIL_PAGE_TEMPLATE } from "./detail-page-template";
+import { EMPTY_STATE_TEMPLATE } from "./empty-state-template";
+import { LIST_PAGE_TEMPLATE } from "./list-page-template";
+import { ONBOARDING_TEMPLATE } from "./onboarding-template";
+import { SETTINGS_PAGE_TEMPLATE } from "./settings-page-template";
+
+// Add a new template here, and import its built registry JSON in built-registry.ts.
+export const REGISTERED_TEMPLATES: readonly TemplateEntry[] = [
+  LIST_PAGE_TEMPLATE,
+  DETAIL_PAGE_TEMPLATE,
+  SETTINGS_PAGE_TEMPLATE,
+  EMPTY_STATE_TEMPLATE,
+  ONBOARDING_TEMPLATE,
+];

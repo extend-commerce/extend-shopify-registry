@@ -8,7 +8,10 @@
       "type": "registry:component",
       "title": "Combobox",
       "description": "Polaris-styled combobox built on Base UI: search field with magnifier prefix, action row, two-line options, disabled rows with suffix text, loading/empty states, async filtering.",
-      "dependencies": ["@base-ui/react", "@shopify/polaris-icons"],
+      "dependencies": [
+        "@base-ui/react",
+        "@shopify/polaris-icons"
+      ],
       "files": [
         {
           "path": "registry/extend-shopify/ui/combobox.tsx",
@@ -25,13 +28,432 @@
       "type": "registry:block",
       "title": "Customer Picker",
       "description": "Example block reproducing the Shopify admin customer picker: create-action row, customers with emails, disabled rows with reasons.",
-      "registryDependencies": ["@extend-shopify/combobox"],
+      "registryDependencies": [
+        "@extend-shopify/combobox"
+      ],
       "files": [
         {
           "path": "registry/extend-shopify/blocks/customer-picker/customer-picker.tsx",
           "type": "registry:component"
         }
       ]
+    },
+    {
+      "name": "polish-rules-copy",
+      "type": "registry:file",
+      "title": "Copy rules",
+      "description": "Polish copy rules as markdown. Each rule has an ID, check type, reason and source.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/polish/rules/copy.md",
+          "type": "registry:file",
+          "target": "~/polish/rules/copy.md"
+        }
+      ]
+    },
+    {
+      "name": "polish-rules-design",
+      "type": "registry:file",
+      "title": "Design rules",
+      "description": "Polish design rules as markdown. Each rule has an ID, check type, reason and source.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/polish/rules/design.md",
+          "type": "registry:file",
+          "target": "~/polish/rules/design.md"
+        }
+      ]
+    },
+    {
+      "name": "polish-rules-layout",
+      "type": "registry:file",
+      "title": "Layout rules",
+      "description": "Polish layout rules as markdown. Each rule has an ID, check type, reason and source.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/polish/rules/layout.md",
+          "type": "registry:file",
+          "target": "~/polish/rules/layout.md"
+        }
+      ]
+    },
+    {
+      "name": "polish-rules-tables",
+      "type": "registry:file",
+      "title": "Tables rules",
+      "description": "Polish tables rules as markdown. Each rule has an ID, check type, reason and source.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/polish/rules/tables.md",
+          "type": "registry:file",
+          "target": "~/polish/rules/tables.md"
+        }
+      ]
+    },
+    {
+      "name": "polish-rules-forms",
+      "type": "registry:file",
+      "title": "Forms rules",
+      "description": "Polish forms rules as markdown. Each rule has an ID, check type, reason and source.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/polish/rules/forms.md",
+          "type": "registry:file",
+          "target": "~/polish/rules/forms.md"
+        }
+      ]
+    },
+    {
+      "name": "polish-rules-errors",
+      "type": "registry:file",
+      "title": "Errors rules",
+      "description": "Polish errors rules as markdown. Each rule has an ID, check type, reason and source.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/polish/rules/errors.md",
+          "type": "registry:file",
+          "target": "~/polish/rules/errors.md"
+        }
+      ]
+    },
+    {
+      "name": "polish-rules-empty-states",
+      "type": "registry:file",
+      "title": "Empty states rules",
+      "description": "Polish empty states rules as markdown. Each rule has an ID, check type, reason and source.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/polish/rules/empty-states.md",
+          "type": "registry:file",
+          "target": "~/polish/rules/empty-states.md"
+        }
+      ]
+    },
+    {
+      "name": "polish-rules-onboarding",
+      "type": "registry:file",
+      "title": "Onboarding rules",
+      "description": "Polish onboarding rules as markdown. Each rule has an ID, check type, reason and source.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/polish/rules/onboarding.md",
+          "type": "registry:file",
+          "target": "~/polish/rules/onboarding.md"
+        }
+      ]
+    },
+    {
+      "name": "polish-checklists",
+      "type": "registry:file",
+      "title": "Polish checklists",
+      "description": "The 12 copy questions and the 10 design questions an agent answers before handing work back.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/polish/checklists.md",
+          "type": "registry:file",
+          "target": "~/polish/checklists.md"
+        }
+      ]
+    },
+    {
+      "name": "polish-banned-words",
+      "type": "registry:file",
+      "title": "Polish banned word list",
+      "description": "Words and phrases that AI copy leans on, each with a suggested replacement. Grows by pull request.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/polish/banned-words.json",
+          "type": "registry:file",
+          "target": "~/polish/banned-words.json"
+        }
+      ]
+    },
+    {
+      "name": "use-wc",
+      "type": "registry:hook",
+      "title": "Web component hooks",
+      "description": "React hooks for Shopify's s-* web components: set value, checked and values as DOM properties once the element is defined, and listen for Shopify's own lowercase events such as nextpage.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/hooks/use-wc.ts",
+          "type": "registry:hook"
+        }
+      ]
+    },
+    {
+      "name": "list-page",
+      "type": "registry:block",
+      "title": "List page",
+      "description": "Shopify's resource index as a page, for any resource you describe with a config of columns, search, filters and sorts: s-page with one primary and two secondary actions, a table with search, status and currency filters, sort, filter chips, row selection with the bulk actions your app passes in, pagination, and the loading, empty and no-matches states. The sample resource is price lists. Polish's fill_table writes the config for your own data.",
+      "devDependencies": [
+        "@shopify/polaris-types@2.0.0"
+      ],
+      "registryDependencies": [
+        "@extend-shopify/use-wc"
+      ],
+      "files": [
+        {
+          "path": "registry/extend-shopify/blocks/list-page/list-page.tsx",
+          "type": "registry:component",
+          "target": "components/list-page/list-page.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/list-page/list-page-cells.tsx",
+          "type": "registry:component",
+          "target": "components/list-page/list-page-cells.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/list-page/list-page-controls.tsx",
+          "type": "registry:component",
+          "target": "components/list-page/list-page-controls.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/list-page/list-page-types.ts",
+          "type": "registry:component",
+          "target": "components/list-page/list-page-types.ts"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/list-page/list-page-query.ts",
+          "type": "registry:component",
+          "target": "components/list-page/list-page-query.ts"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/list-page/use-list-page-query.ts",
+          "type": "registry:component",
+          "target": "components/list-page/use-list-page-query.ts"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/list-page/table-columns.ts",
+          "type": "registry:component",
+          "target": "components/list-page/table-columns.ts"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/list-page/format-cell-value.ts",
+          "type": "registry:component",
+          "target": "components/list-page/format-cell-value.ts"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/list-page/price-list.ts",
+          "type": "registry:component",
+          "target": "components/list-page/price-list.ts"
+        }
+      ],
+      "docs": "Load https://cdn.shopify.com/shopifycloud/polaris-2.js on the page (inside the Shopify admin it is already there). Replace the price list config in price-list.ts with your resource's, or generate one from sample rows with Polish's fill_table tool."
+    },
+    {
+      "name": "list-page-saved-views",
+      "type": "registry:block",
+      "title": "List page saved views",
+      "description": "Optional saved views for the list page, built the way Shopify's IndexFilters migration guide documents: a saved-view select, a Custom state once a filter changes, and a Save as view popover. Persist views through your backend.",
+      "registryDependencies": [
+        "@extend-shopify/list-page"
+      ],
+      "files": [
+        {
+          "path": "registry/extend-shopify/blocks/list-page/saved-views.tsx",
+          "type": "registry:component",
+          "target": "components/list-page/saved-views.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/list-page/saved-views-query.ts",
+          "type": "registry:component",
+          "target": "components/list-page/saved-views-query.ts"
+        }
+      ]
+    },
+    {
+      "name": "form-fields",
+      "type": "registry:ui",
+      "title": "Form fields",
+      "description": "Controlled wrappers for Shopify's form fields (text field, text area, number field, money field, select, switch, choice list). Each sets its value as a DOM property once the element is defined, listens for Shopify's own events, and shows an error under the field.",
+      "devDependencies": [
+        "@shopify/polaris-types@2.0.0"
+      ],
+      "registryDependencies": [
+        "@extend-shopify/use-wc"
+      ],
+      "files": [
+        {
+          "path": "registry/extend-shopify/ui/form-fields.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "save-bar-form",
+      "type": "registry:hook",
+      "title": "Save bar form",
+      "description": "A form hook and a SaveBar component for the App Bridge save bar: the bar shows while the values differ from the saved ones, errors show under a field once the merchant has left it, and a failed save keeps the values and the bar.",
+      "devDependencies": [
+        "@shopify/app-bridge-types@0.7.5"
+      ],
+      "files": [
+        {
+          "path": "registry/extend-shopify/hooks/use-save-bar-form.ts",
+          "type": "registry:hook"
+        },
+        {
+          "path": "registry/extend-shopify/ui/save-bar.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "docs": "The page must run inside the Shopify admin with App Bridge loaded, which embedded apps already do. If your JSX types don't know <ui-save-bar>, declare it as the one gap: see app-bridge-types.d.ts in this repo."
+    },
+    {
+      "name": "detail-page",
+      "type": "registry:block",
+      "title": "Detail page",
+      "description": "Shopify's Details template as a page: breadcrumb, Duplicate and Delete actions, editable sections in the main column, a customers table with count, search and pagination, and a summary and notes in the sidebar. Saves through the App Bridge save bar. Sample domain is a price list.",
+      "devDependencies": [
+        "@shopify/polaris-types@2.0.0"
+      ],
+      "registryDependencies": [
+        "@extend-shopify/use-wc",
+        "@extend-shopify/form-fields",
+        "@extend-shopify/save-bar-form"
+      ],
+      "files": [
+        {
+          "path": "registry/extend-shopify/blocks/detail-page/detail-page.tsx",
+          "type": "registry:component",
+          "target": "components/detail-page/detail-page.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/detail-page/detail-page-sections.tsx",
+          "type": "registry:component",
+          "target": "components/detail-page/detail-page-sections.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/detail-page/detail-page-states.tsx",
+          "type": "registry:component",
+          "target": "components/detail-page/detail-page-states.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/detail-page/customers-section.tsx",
+          "type": "registry:component",
+          "target": "components/detail-page/customers-section.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/detail-page/customer-query.ts",
+          "type": "registry:component",
+          "target": "components/detail-page/customer-query.ts"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/detail-page/price-list-detail.ts",
+          "type": "registry:component",
+          "target": "components/detail-page/price-list-detail.ts"
+        }
+      ],
+      "docs": "Load https://cdn.shopify.com/shopifycloud/polaris-2.js on the page (inside the Shopify admin it is already there). Replace the price list fields with your resource's, and call your backend in onSave."
+    },
+    {
+      "name": "settings-page",
+      "type": "registry:block",
+      "title": "Settings page",
+      "description": "Shopify's Settings template as a page: grouped sections with a heading and subheading, a connected account, preference links and tools, with a reset confirmation modal. Saves through the App Bridge save bar. Sample domain is a price list app.",
+      "devDependencies": [
+        "@shopify/polaris-types@2.0.0"
+      ],
+      "registryDependencies": [
+        "@extend-shopify/use-wc",
+        "@extend-shopify/form-fields",
+        "@extend-shopify/save-bar-form"
+      ],
+      "files": [
+        {
+          "path": "registry/extend-shopify/blocks/settings-page/settings-page.tsx",
+          "type": "registry:component",
+          "target": "components/settings-page/settings-page.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/settings-page/settings-page-sections.tsx",
+          "type": "registry:component",
+          "target": "components/settings-page/settings-page-sections.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/settings-page/settings-page-states.tsx",
+          "type": "registry:component",
+          "target": "components/settings-page/settings-page-states.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/settings-page/app-settings.ts",
+          "type": "registry:component",
+          "target": "components/settings-page/app-settings.ts"
+        }
+      ],
+      "docs": "Load https://cdn.shopify.com/shopifycloud/polaris-2.js on the page (inside the Shopify admin it is already there). Replace the settings with your app's, and call your backend in onSave."
+    },
+    {
+      "name": "empty-state",
+      "type": "registry:block",
+      "title": "Empty state",
+      "description": "Shopify's empty state as pages: nothing created yet (graphic, subheading, Learn more, primary create action), a feature that needs setup, and a table that a search or filter has emptied. The heading names the cause, the action names the next step, and each case has its own copy. Sample domain is a price list app.",
+      "devDependencies": [
+        "@shopify/polaris-types@2.0.0"
+      ],
+      "files": [
+        {
+          "path": "registry/extend-shopify/blocks/empty-state/empty-state-pages.tsx",
+          "type": "registry:component",
+          "target": "components/empty-state/empty-state-pages.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/empty-state/empty-states.tsx",
+          "type": "registry:component",
+          "target": "components/empty-state/empty-states.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/empty-state/empty-state-text.ts",
+          "type": "registry:component",
+          "target": "components/empty-state/empty-state-text.ts"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/empty-state/empty-state-types.ts",
+          "type": "registry:component",
+          "target": "components/empty-state/empty-state-types.ts"
+        }
+      ],
+      "docs": "Load https://cdn.shopify.com/shopifycloud/polaris-2.js on the page (inside the Shopify admin it is already there). Replace the price list wording with your resource's, and make the primary action do the real task. The list page template already has these empty states built in."
+    },
+    {
+      "name": "onboarding",
+      "type": "registry:block",
+      "title": "Onboarding",
+      "description": "Shopify's Setup guide composition on a home page: at most five steps, each with a heading, a short description and an action that goes to the right page. Steps mark themselves complete from your data, a progress bar and count show how far along the merchant is, the guide can be dismissed and brought back, and it can be removed once every step is done. Sample domain is a price list app.",
+      "devDependencies": [
+        "@shopify/polaris-types@2.0.0"
+      ],
+      "registryDependencies": [
+        "@extend-shopify/use-wc"
+      ],
+      "files": [
+        {
+          "path": "registry/extend-shopify/blocks/onboarding/onboarding-page.tsx",
+          "type": "registry:component",
+          "target": "components/onboarding/onboarding-page.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/onboarding/setup-guide.tsx",
+          "type": "registry:component",
+          "target": "components/onboarding/setup-guide.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/onboarding/setup-guide-steps.tsx",
+          "type": "registry:component",
+          "target": "components/onboarding/setup-guide-steps.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/onboarding/setup-guide-states.tsx",
+          "type": "registry:component",
+          "target": "components/onboarding/setup-guide-states.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/onboarding/setup-guide-model.ts",
+          "type": "registry:component",
+          "target": "components/onboarding/setup-guide-model.ts"
+        }
+      ],
+      "docs": "Load https://cdn.shopify.com/shopifycloud/polaris-2.js on the page (inside the Shopify admin it is already there). Work completedStepIds out from your app's data, and keep the guide's status on your backend."
     }
   ]
 }

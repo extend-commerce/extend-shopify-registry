@@ -57,14 +57,21 @@ function ComboboxLabel({
   ...props
 }: React.ComponentProps<"label">) {
   return (
-    <label className={cn(baseText, "mb-1 block", className)} {...props} />
+    <label
+      className={cn(
+        baseText,
+        "mb-1.5 block font-(--es-font-weight-medium)",
+        className
+      )}
+      {...props}
+    />
   );
 }
 
 /**
  * Input wrapper + magnifier icon + input, replicating s-search-field.
- * The hairline border is an inset box-shadow (as in the native component);
- * focus shows a 1px active border plus the 2px blue focus ring offset 1px.
+ * The ring is a box-shadow (as in the native component); focus swaps it for
+ * the soft blue focus shadow.
  */
 function ComboboxControl({
   className,
@@ -80,11 +87,10 @@ function ComboboxControl({
       className={cn(
         baseText,
         "flex items-center gap-(--es-input-gap) h-(--es-input-height) px-(--es-input-padding-inline) rounded-(--es-input-radius)",
-        "bg-(--es-input-bg-surface) shadow-[inset_0_0_0_var(--es-input-border-width)_var(--es-input-border)]",
+        "[corner-shape:var(--es-corner-shape)] bg-(--es-input-bg-surface) shadow-(--es-shadow-input)",
         "transition-[background-color,box-shadow] duration-100",
-        "hover:bg-(--es-input-bg-surface-hover) hover:shadow-[inset_0_0_0_var(--es-input-border-width)_var(--es-input-border-hover)]",
-        "focus-within:shadow-[inset_0_0_0_var(--es-input-border-width-active)_var(--es-input-border-active)]",
-        "focus-within:outline-2 focus-within:outline-offset-(--es-focus-ring-offset) focus-within:outline-(color:--es-border-focus)",
+        "hover:bg-(--es-input-bg-surface-hover)",
+        "focus-within:bg-(--es-input-bg-surface-active) focus-within:shadow-(--es-shadow-input-focus)",
         "[&_svg]:size-(--es-icon-size) [&_svg]:shrink-0 [&_svg]:fill-(--es-icon-secondary)",
         "hover:[&_svg]:fill-(--es-icon-secondary-hover) focus-within:[&_svg]:fill-(--es-icon-secondary-active)",
         className
@@ -124,7 +130,7 @@ function ComboboxContent({
           className={cn(
             baseText,
             "w-(--anchor-width) max-h-[min(24rem,var(--available-height))] overflow-y-auto overscroll-contain",
-            "rounded-(--es-popover-radius) bg-(--es-surface) shadow-(--es-shadow-popover)",
+            "rounded-(--es-popover-radius) [corner-shape:var(--es-corner-shape)] bg-(--es-surface) shadow-(--es-shadow-popover)",
             "data-starting-style:opacity-0 data-ending-style:opacity-0 transition-opacity duration-100",
             className
           )}
@@ -155,7 +161,7 @@ function ComboboxAction({
         type="button"
         className={cn(
           baseText,
-          "flex w-full items-center gap-(--es-input-gap) h-(--es-input-height) px-2 rounded-(--es-input-radius)",
+          "flex w-full items-center gap-(--es-input-gap) h-(--es-input-height) px-2 rounded-(--es-input-radius) [corner-shape:var(--es-corner-shape)]",
           "bg-(--es-surface-tertiary) hover:bg-(--es-surface-tertiary-hover) active:bg-(--es-surface-tertiary-active)",
           "cursor-pointer outline-none focus-visible:outline-2 focus-visible:outline-offset-(--es-focus-ring-offset) focus-visible:outline-(color:--es-border-focus)",
           "[&_svg]:size-(--es-icon-size) [&_svg]:shrink-0 [&_svg]:fill-(--es-icon)",
@@ -199,7 +205,7 @@ function ComboboxItem({
         baseText,
         "flex items-center gap-(--es-input-gap) px-(--es-input-padding-inline) py-2",
         "cursor-pointer select-none outline-none",
-        "not-last:border-b not-last:border-(color:--es-border-subdued)",
+        "not-last:border-b not-last:border-(color:--es-border-secondary)",
         "data-highlighted:bg-(--es-fill-transparent-hover)",
         "data-disabled:cursor-default",
         "[&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:fill-(--es-icon-secondary)",

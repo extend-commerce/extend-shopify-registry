@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 
 import { CodeBlock } from "@/components/code-block";
+import { SiteFooter } from "@/components/site-footer";
 import {
   CustomerPicker,
   type Customer,
@@ -96,13 +97,13 @@ function Section({
 
 function Card({ children }: { children: React.ReactNode }) {
   return (
-    <div className="rounded-(--es-popover-radius) bg-(--es-surface) p-4 shadow-[0_0.0625rem_0_0_rgba(26,26,26,0.07),0_0_0_0.0325rem_rgba(0,0,0,0.08)]">
+    <div className="rounded-(--es-popover-radius) bg-(--es-surface) p-4 ring-1 ring-(color:--es-border)">
       {children}
     </div>
   );
 }
 
-export default function Home() {
+export default function ComponentsPage() {
   // Rendered origin defaults to the production URL and corrects itself on
   // the client, so copied commands always match the domain you're on.
   const [origin, setOrigin] = React.useState(
@@ -115,16 +116,16 @@ export default function Home() {
   const [selected, setSelected] = React.useState<Customer | null>(null);
 
   return (
-    <main className="mx-auto flex min-h-svh w-full max-w-[44rem] flex-col gap-10 px-6 py-16">
+    <main className="mx-auto flex w-full max-w-[44rem] flex-col gap-10 px-6 py-16">
       <header className="flex flex-col gap-3">
         <h1 className="text-[1.25rem] leading-7 font-(--es-font-weight-bold)">
-          extend-shopify
+          Components
         </h1>
         <p className="text-(color:--es-text-secondary)">
           Components the Shopify admin has but Polaris doesn&apos;t ship —
           rebuilt on{" "}
           <a
-            className="text-(color:--es-text-link) hover:underline"
+            className="text-(color:--es-text-link) fine-hover:underline"
             href="https://base-ui.com"
           >
             Base UI
@@ -132,15 +133,15 @@ export default function Home() {
           and Tailwind CSS, pixel-matched to the current admin design, and
           distributed as a{" "}
           <a
-            className="text-(color:--es-text-link) hover:underline"
+            className="text-(color:--es-text-link) fine-hover:underline"
             href="https://ui.shadcn.com/docs/registry"
           >
             shadcn registry
           </a>
-          . Design tokens are extracted from Shopify&apos;s own polaris.js
+          . Design tokens are extracted from Shopify&apos;s own polaris-2.js
           bundle.{" "}
           <Link
-            className="text-(color:--es-text-link) hover:underline"
+            className="text-(color:--es-text-link) fine-hover:underline"
             href="/compare"
           >
             See the native-vs-ours comparison
@@ -153,7 +154,7 @@ export default function Home() {
         <p>
           Requires a React project with{" "}
           <a
-            className="text-(color:--es-text-link) hover:underline"
+            className="text-(color:--es-text-link) fine-hover:underline"
             href="https://ui.shadcn.com/docs/installation"
           >
             shadcn initialized
@@ -193,13 +194,13 @@ export default function Home() {
 
       <Section title="Font">
         <p>
-          Inside the Shopify admin (App Home), InterVariable is already loaded
+          Inside the Shopify admin (App Home), ShopifyInter is already loaded
           and everything matches out of the box. Outside the admin, load the
           same stylesheet Shopify uses:
         </p>
         <CodeBlock
           lang="html"
-          code={`<link rel="stylesheet" href="https://cdn.shopify.com/static/fonts/inter/v4/styles.css" />`}
+          code={`<link rel="stylesheet" href="https://cdn.shopify.com/static/fonts/shopifyinter/v0/styles.css" />`}
         />
       </Section>
 
@@ -207,7 +208,7 @@ export default function Home() {
         <p>
           Composable combobox following the{" "}
           <a
-            className="text-(color:--es-text-link) hover:underline"
+            className="text-(color:--es-text-link) fine-hover:underline"
             href="https://base-ui.com/react/components/combobox"
           >
             Base UI Combobox anatomy
@@ -259,7 +260,7 @@ export default function Home() {
               {PARTS.map(([name, description]) => (
                 <tr
                   key={name}
-                  className="border-b border-(color:--es-border-subdued) bg-(--es-surface) last:border-b-0"
+                  className="border-b border-(color:--es-border-secondary) bg-(--es-surface) last:border-b-0"
                 >
                   <td className="whitespace-nowrap px-3 py-2 align-top">
                     <code className="text-[0.75rem]">{name}</code>
@@ -290,8 +291,8 @@ export default function Home() {
           Components style themselves with{" "}
           <code className="text-[0.75rem]">--es-*</code> CSS variables from{" "}
           <code className="text-[0.75rem]">extend-shopify-tokens.css</code>.
-          The 100 semantic color tokens are extracted programmatically from
-          Shopify&apos;s polaris.js bundle by{" "}
+          The semantic color tokens are extracted programmatically from
+          Shopify&apos;s polaris-2.js bundle by{" "}
           <code className="text-[0.75rem]">scripts/extract-tokens.mjs</code>;
           structural metrics (heights, radii, the elevation shadow, the focus
           ring) are verified against live-rendered native components. When
@@ -300,16 +301,7 @@ export default function Home() {
         </p>
       </Section>
 
-      <footer className="border-t border-(color:--es-border) pt-6 text-(color:--es-text-secondary)">
-        <a
-          className="text-(color:--es-text-link) hover:underline"
-          href="https://github.com/extend-commerce/extend-shopify-registry"
-        >
-          GitHub
-        </a>{" "}
-        · Not affiliated with Shopify. &ldquo;Polaris&rdquo; and the admin
-        design belong to Shopify; this project only helps your app match them.
-      </footer>
+      <SiteFooter />
     </main>
   );
 }

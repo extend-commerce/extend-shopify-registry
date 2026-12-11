@@ -1,0 +1,15 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "polish-banned-words",
+  "type": "registry:file",
+  "title": "Polish banned word list",
+  "description": "Words and phrases that AI copy leans on, each with a suggested replacement. Grows by pull request.",
+  "files": [
+    {
+      "path": "registry/extend-shopify/polish/banned-words.json",
+      "content": "{\n  \"words\": [\n    { \"term\": \"seamlessly\", \"replacement\": \"Remove it. Say what happens.\" },\n    { \"term\": \"effortlessly\", \"replacement\": \"Remove it. Say what happens.\" },\n    { \"term\": \"unlock\", \"replacement\": \"use, turn on or get\" },\n    { \"term\": \"elevate\", \"replacement\": \"improve\" },\n    { \"term\": \"streamline\", \"replacement\": \"simplify\" },\n    { \"term\": \"supercharge\", \"replacement\": \"speed up or improve\" },\n    { \"term\": \"empower\", \"replacement\": \"let or help\" },\n    { \"term\": \"robust\", \"replacement\": \"Remove it, or say what it handles.\" },\n    { \"term\": \"leverage\", \"replacement\": \"use\" },\n    { \"term\": \"Oops\", \"replacement\": \"Say what happened and how to fix it.\" },\n    {\n      \"term\": \"Something went wrong\",\n      \"replacement\": \"Say what went wrong and how to fix it.\",\n      \"note\": \"Banned only when no reason follows.\"\n    },\n    { \"term\": \"successfully\", \"replacement\": \"Remove it. Write the result: Product saved.\" },\n    {\n      \"term\": \"emoji\",\n      \"kind\": \"emoji\",\n      \"replacement\": \"Use words, or a Polaris icon.\",\n      \"note\": \"Any emoji character.\"\n    }\n  ]\n}\n",
+      "type": "registry:file",
+      "target": "~/polish/banned-words.json"
+    }
+  ]
+}
