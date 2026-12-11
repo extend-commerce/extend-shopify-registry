@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import bannedWordsItem from "@/public/r/polish-banned-words.json";
 import checklistsItem from "@/public/r/polish-checklists.json";
+import checklistsPosItem from "@/public/r/polish-checklists-pos.json";
 import copyRulesItem from "@/public/r/polish-rules-copy.json";
 import designRulesItem from "@/public/r/polish-rules-design.json";
 import detailPageItem from "@/public/r/detail-page.json";
@@ -15,6 +16,7 @@ import listPageSavedViewsItem from "@/public/r/list-page-saved-views.json";
 import onboardingItem from "@/public/r/onboarding.json";
 import onboardingRulesItem from "@/public/r/polish-rules-onboarding.json";
 import posComponentsRulesItem from "@/public/r/polish-rules-pos-components.json";
+import posDeviceRulesItem from "@/public/r/polish-rules-pos-device.json";
 import posTargetsRulesItem from "@/public/r/polish-rules-pos-targets.json";
 import settingsPageItem from "@/public/r/settings-page.json";
 import tablesRulesItem from "@/public/r/polish-rules-tables.json";
@@ -40,6 +42,7 @@ const RULES_ITEMS: Record<RuleTopic, unknown> = {
   onboarding: onboardingRulesItem,
   "pos targets": posTargetsRulesItem,
   "pos components": posComponentsRulesItem,
+  "pos device": posDeviceRulesItem,
 };
 
 function readContent(item: unknown): string {
@@ -53,6 +56,7 @@ export function readBuiltRulesMarkdown(topic: RuleTopic): string {
 // One checklists item per surface. A surface with no item has no checklists yet.
 const CHECKLISTS_ITEMS: Partial<Record<Surface, unknown>> = {
   admin: checklistsItem,
+  pos: checklistsPosItem,
 };
 
 export function hasBuiltChecklists(surface: Surface): boolean {

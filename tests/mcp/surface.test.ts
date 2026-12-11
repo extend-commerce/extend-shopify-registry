@@ -93,7 +93,7 @@ describe("the surface parameter, called the way an agent calls it", () => {
   });
 
   describe("surface pos, where there is no POS content yet", () => {
-    it.each(SURFACE_CALLS.filter((call) => !["get_rules", "check_copy", "check_design"].includes(call.tool)))(
+    it.each(SURFACE_CALLS.filter((call) => !["start_here", "get_rules", "check_copy", "check_design"].includes(call.tool)))(
       "$tool starts with the Surface line and says there is nothing yet",
       async ({ tool, args }) => {
         const { text, isError } = await client.callTool(tool, { ...args, surface: "pos" });
@@ -110,14 +110,14 @@ describe("the surface parameter, called the way an agent calls it", () => {
       expect(text).toContain("No templates for the pos surface yet.");
     });
 
-    it.each(RULE_TOPICS.filter((topic) => !["copy", "design"].includes(topic)))(
+    it.each(["layout", "tables", "forms", "onboarding"])(
       "get_rules for %s says there are no rules and names the topics that have some",
       async (topic) => {
         const { text, isError } = await client.callTool("get_rules", { topic, surface: "pos" });
 
         expect(isError).toBe(false);
         expect(text).toBe(
-          `Surface: pos\n\nThere are no pos rules for the topic "${topic}". Topics with pos rules: copy, design, pos targets, pos components.\n`,
+          `Surface: pos\n\nThere are no pos rules for the topic "${topic}". Topics with pos rules: copy, design, errors, empty states, pos targets, pos components, pos device, checklists.\n`,
         );
       },
     );
