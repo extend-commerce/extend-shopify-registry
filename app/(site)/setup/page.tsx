@@ -48,7 +48,7 @@ export default function SetupPage() {
         <p>For another agent that reads a .mcp.json file, add this:</p>
         <OriginCodeBlock lang="json" code={guide.polishConfigJson} />
         <p className="text-(color:--es-text-secondary)">
-          Polish only answers requests for localhost unless you allow another host. The guide shows how.
+          On Vercel, Polish answers its own addresses with no setup. Anywhere else it only answers requests for localhost unless you allow another host. The guide shows how.
         </p>
       </Section>
 

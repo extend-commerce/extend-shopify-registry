@@ -31,12 +31,16 @@ Keep `pnpm dev` running while you work. If your app also uses port 3000, start P
 pnpm dev --port 3100
 ```
 
-The endpoint only answers requests for `localhost`, `127.0.0.1` and `[::1]` on its own port. That stops a web page on another site from calling it through your browser. A request body over 1 MB is refused. To serve Polish from another host name, set these before you start it:
+The endpoint only answers requests for `localhost`, `127.0.0.1` and `[::1]` on its own port. That stops a web page on another site from calling it through your browser. A request body over 1 MB is refused.
+
+On a Vercel deployment Polish also answers its own addresses with no setup. It reads the `VERCEL_URL`, `VERCEL_BRANCH_URL` and `VERCEL_PROJECT_PRODUCTION_URL` variables that Vercel sets on every deployment, and accepts those host names and their `https` origins. Any other host is still refused.
+
+To serve Polish from another host name, set these before you start it:
 
 | Variable | Meaning |
 | --- | --- |
-| `POLISH_MCP_ALLOWED_HOSTS` | Comma-separated `Host` header values to accept instead of the local ones, such as `polish.example.com`. Include the port when the address has one. |
-| `POLISH_MCP_ALLOWED_ORIGINS` | Comma-separated `Origin` values to accept. Default: `http` and `https` versions of the allowed hosts. A request with no `Origin` header, which is how agents call, always passes. |
+| `POLISH_MCP_ALLOWED_HOSTS` | Comma-separated `Host` header values to accept instead of the local ones, such as `polish.example.com`. Include the port when the address has one. The Vercel host names stay allowed. |
+| `POLISH_MCP_ALLOWED_ORIGINS` | Comma-separated `Origin` values to accept. Default: `http` and `https` versions of the allowed hosts. The `https` origins of the Vercel host names stay allowed. A request with no `Origin` header, which is how agents call, always passes. |
 | `POLISH_MCP_TRUSTED_PROXY` | Set to `true` only when a proxy you control sits in front and sets `X-Forwarded-Host` and `X-Forwarded-Proto`. Without it Polish ignores those headers when it builds template links. |
 
 ## 2. Connect the three MCPs
