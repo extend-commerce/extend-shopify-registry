@@ -87,16 +87,20 @@ describe("the built registry files", () => {
 });
 
 describe("the rules", () => {
-  it.each(RULE_TOPICS)("in %s can be written back to the same markdown they were read from", (topic) => {
+  it.each(RULE_TOPICS)("in %s can be written back to the markdown they were read from, without the Surfaces lines", (topic) => {
     const markdown = readBuiltRulesMarkdown(topic);
+    const markdownWithoutSurfaces = markdown.replace(/^- Surfaces: .+\n/gm, "");
 
-    expect(renderRulesMarkdown(topic, parseRulesMarkdown(markdown, topic))).toBe(markdown);
+    expect(renderRulesMarkdown(topic, parseRulesMarkdown(markdown, topic))).toBe(markdownWithoutSurfaces);
   });
 
-  it("are all for the admin only until a Surfaces line says otherwise", () => {
-    const surfaceLists = parseAllRules().map((rule) => rule.surfaces.join(","));
+  it("are for the admin unless a Surfaces line says otherwise, and POS rules are for POS only", () => {
+    const rules = parseAllRules();
+    const surfaceListOf = (isPosRule: boolean): Set<string> =>
+      new Set(rules.filter((rule) => rule.id.startsWith("POS-") === isPosRule).map((rule) => rule.surfaces.join(",")));
 
-    expect(new Set(surfaceLists)).toEqual(new Set(["admin"]));
+    expect([...surfaceListOf(false)].sort()).toEqual(["admin", "admin,pos"]);
+    expect([...surfaceListOf(true)]).toEqual(["pos"]);
   });
 
   it("have a unique ID each across every topic", () => {

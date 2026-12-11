@@ -92,8 +92,8 @@ describe("the surface parameter, called the way an agent calls it", () => {
     expect(filled.text).not.toContain(FOOTER);
   });
 
-  describe("surface pos, while there is no POS content", () => {
-    it.each(SURFACE_CALLS.filter((call) => call.tool !== "get_rules"))(
+  describe("surface pos, where there is no POS content yet", () => {
+    it.each(SURFACE_CALLS.filter((call) => !["get_rules", "check_copy"].includes(call.tool)))(
       "$tool starts with the Surface line and says there is nothing yet",
       async ({ tool, args }) => {
         const { text, isError } = await client.callTool(tool, { ...args, surface: "pos" });
@@ -110,13 +110,45 @@ describe("the surface parameter, called the way an agent calls it", () => {
       expect(text).toContain("No templates for the pos surface yet.");
     });
 
-    it.each(RULE_TOPICS)("get_rules for %s says there are no rules and names the topics that have some", async (topic) => {
-      const { text, isError } = await client.callTool("get_rules", { topic, surface: "pos" });
+    it.each(RULE_TOPICS.filter((topic) => !["copy", "design"].includes(topic)))(
+      "get_rules for %s says there are no rules and names the topics that have some",
+      async (topic) => {
+        const { text, isError } = await client.callTool("get_rules", { topic, surface: "pos" });
+
+        expect(isError).toBe(false);
+        expect(text).toBe(
+          `Surface: pos\n\nThere are no pos rules for the topic "${topic}". Topics with pos rules: copy, design.\n`,
+        );
+      },
+    );
+  });
+
+  describe("surface pos, for the copy tools", () => {
+    it("get_rules for copy returns the shared rules, the eight POS rules and the banned words", async () => {
+      const { text, isError } = await client.callTool("get_rules", { topic: "copy", surface: "pos" });
 
       expect(isError).toBe(false);
-      expect(text).toBe(
-        `Surface: pos\n\nThere are no pos rules for the topic "${topic}". Topics with pos rules: none yet.\n`,
-      );
+      expect(text.startsWith("Surface: pos\n\n")).toBe(true);
+      expect(text).toContain("## GRM-02");
+      expect(text).toContain("## POS-CPY-11");
+      expect(text).toContain("## Banned words");
+      expect(text).not.toContain("## CON-09");
+    });
+
+    it("check_copy flags OK as a button and Saved successfully as a banned word, without the footer", async () => {
+      const { text, isError } = await client.callTool("check_copy", {
+        strings: [
+          { text: "OK", role: "button" },
+          { text: "Saved successfully", role: "toast" },
+        ],
+        surface: "pos",
+      });
+
+      expect(isError).toBe(false);
+      expect(text.startsWith("Surface: pos\n\n")).toBe(true);
+      expect(text).toContain("POS-ACT-01");
+      expect(text).toContain("BANNED-WORD");
+      expect(text).not.toContain(FOOTER);
     });
   });
 });

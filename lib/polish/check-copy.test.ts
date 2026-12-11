@@ -27,10 +27,46 @@ describe("checkCopy", () => {
     expect(markdown).toContain('prefers "price list"');
   });
 
-  it("says there are no copy checks for POS yet, and does not run the admin ones", () => {
-    const markdown = checkCopy({ strings: [{ text: "Create Purchase Order", role: "heading" }], surface: "pos" });
+  describe("for the POS surface", () => {
+    it("flags OK and Submit as button text with POS-ACT-01", () => {
+      const markdown = checkCopy({
+        strings: [
+          { text: "OK", role: "button" },
+          { text: "submit", role: "button" },
+          { text: "Save customer", role: "button" },
+        ],
+        surface: "pos",
+      });
 
-    expect(markdown).toContain("No copy checks for the pos surface yet.");
-    expect(markdown).not.toContain("GRM-02");
+      expect(markdown).toContain("2 of 3 strings have problems");
+      expect(markdown).toContain("POS-ACT-01");
+      expect(markdown).toContain("Name the action: Save customer, Process payment.");
+      expect(markdown).toContain("No problems in string 3.");
+    });
+
+    it("flags Saved successfully through the banned word list", () => {
+      const markdown = checkCopy({ strings: [{ text: "Saved successfully", role: "toast" }], surface: "pos" });
+
+      expect(markdown).toContain("BANNED-WORD");
+    });
+
+    it("flags a Title Case heading with GRM-02", () => {
+      const markdown = checkCopy({ strings: [{ text: "Create Purchase Order", role: "heading" }], surface: "pos" });
+
+      expect(markdown).toContain("GRM-02");
+    });
+
+    it("skips the link checks, because the rules behind them are admin only", () => {
+      const strings = [{ text: "Click here", role: "button" as const }];
+
+      expect(checkCopy({ strings, surface: "admin" })).toContain("CON-09");
+      expect(checkCopy({ strings, surface: "pos" })).not.toContain("CON-09");
+    });
+  });
+
+  it("does not run the POS button check for admin", () => {
+    const markdown = checkCopy({ strings: [{ text: "OK", role: "button" }] });
+
+    expect(markdown).not.toContain("POS-ACT-01");
   });
 });
