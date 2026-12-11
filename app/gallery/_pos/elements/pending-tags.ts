@@ -1,7 +1,9 @@
 /**
  * The POS tags that Shopify's types declare and the previewer does not draw yet. The tag list test
  * demands that these and the defined elements together are exactly the package's tags. Whoever adds an
- * element takes its tag out of this list. When it is empty, delete it and the test turns strict.
+ * element takes its tag out of this list. When it is empty (P7 and P8 both merged, 40 tags defined),
+ * delete this file, drop its import from pos-types-drift.test.ts, and make the tag list test assert that
+ * the defined tags equal the package's tags, with a count of exactly 40. Whichever PR merges second does it.
  */
 export const PENDING_TAGS: readonly string[] = [
   // Actions
@@ -14,20 +16,6 @@ export const PENDING_TAGS: readonly string[] = [
   "s-banner",
   "s-modal",
   "s-spinner",
-  // Forms
-  "s-choice",
-  "s-choice-list",
-  "s-date-field",
-  "s-date-picker",
-  "s-date-spinner",
-  "s-email-field",
-  "s-number-field",
-  "s-search-field",
-  "s-switch",
-  "s-text-area",
-  "s-text-field",
-  "s-time-field",
-  "s-time-picker",
   // Media
   "s-embed",
   "s-icon",
