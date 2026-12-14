@@ -27,7 +27,9 @@ export default function GalleryIndexPage() {
                   className="flex h-full flex-col gap-1 rounded-(--es-popover-radius) bg-(--es-surface) p-4 ring-1 ring-(color:--es-border) outline-offset-2 transition-[box-shadow] duration-150 ease-[cubic-bezier(.19,.91,.38,1)] focus-visible:outline-2 focus-visible:outline-(--es-border-focus) fine-hover:ring-(color:--es-border-hover)"
                 >
                   <span className="font-(--es-font-weight-bold)">{entry.title}</span>
-                  {entry.pos ? <span className="text-(color:--es-text-secondary)">{describeTargetKinds(entry)}</span> : null}
+                  {entry.surface === "pos" ? (
+                    <span className="text-(color:--es-text-secondary)">{describeTargetKinds(entry)}</span>
+                  ) : null}
                   <span className="text-(color:--es-text-secondary)">{entry.whenToUse}</span>
                 </Link>
               </li>

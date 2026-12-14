@@ -16,7 +16,7 @@ import { findScenarioState, firstSearchValue, type PosScenario } from "./scenari
 const CONFIG_FILE_NAME = "shopify.extension.toml";
 const CONFIG_FILE_NOTE = "Not installed: the CLI writes this file";
 
-function readCodePanelFiles(entry: TemplateEntry): CodePanelFile[] {
+function readCodePanelFiles(entry: Extract<TemplateEntry, { surface: "pos" }>): CodePanelFile[] {
   const details = readPosDetails(entry);
   const builtFiles = readTemplateCode(entry).files;
   const targetByFile = new Map(details.targets.map(({ target, file }) => [file, target]));
@@ -33,7 +33,7 @@ export function PosTemplatePage({
   scenario,
   query,
 }: {
-  entry: TemplateEntry;
+  entry: Extract<TemplateEntry, { surface: "pos" }>;
   scenario: PosScenario;
   query: { state?: string | string[]; device?: string | string[]; mode?: string | string[] };
 }) {

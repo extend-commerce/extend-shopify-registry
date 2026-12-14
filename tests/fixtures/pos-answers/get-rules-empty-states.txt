@@ -1,0 +1,35 @@
+Surface: pos
+
+# Empty states rules
+
+Rules for the empty state component and the copy inside it.
+
+Check types: `lint` means a script can catch it, `review` needs a person or an agent to look, `measure` has a number to test.
+
+## POS-FDB-16
+
+- Check: review
+- Rule: Use s-empty-state for no results, an empty list, first use and no data. The heading and subheading say what is missing and what to do, and the primary-action slot holds the fix.
+- Reason: Shopify's Empty state page says so. Read the source for the original wording.
+- Source: [Empty state](https://shopify.dev/docs/api/pos-ui-extensions/latest/web-components/layout-and-structure/empty-state)
+
+## POS-FDB-17
+
+- Check: lint
+- Rule: Draw the empty state graphic with an s-icon of type alert-circle, search or info. Nothing else.
+- Reason: Shopify's Empty state page says so. Read the source for the original wording.
+- Source: [Empty state](https://shopify.dev/docs/api/pos-ui-extensions/latest/web-components/layout-and-structure/empty-state)
+
+## POS-FDB-18
+
+- Check: review
+- Rule: Write different empty copy for "nothing here yet" and "the filter matched nothing".
+- Reason: Shopify's Empty state page says so. Read the source for the original wording.
+- Source: [Empty state](https://shopify.dev/docs/api/pos-ui-extensions/latest/web-components/layout-and-structure/empty-state)
+
+## POS-FDB-22
+
+- Check: review
+- Rule: Use s-empty-state for an empty or error view. Do not build one by hand from a stack, an icon and a button.
+- Reason: Shopify says nothing on this as one rule. This is Polish's call, taken from Shopify's Empty state page.
+- Source: [Empty state](https://shopify.dev/docs/api/pos-ui-extensions/latest/web-components/layout-and-structure/empty-state)

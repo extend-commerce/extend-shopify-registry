@@ -1,0 +1,45 @@
+Surface: pos
+
+# Templates
+
+Call get_template with a name to get the code.
+
+## pos-smart-grid-tile
+
+- Title: POS smart grid tile and modal
+- Surface: pos
+- When to use: A shortcut on the POS home screen that opens a full-screen workflow: a tile that shows live context and says when it can't be used, and a modal that does the task and ends with a toast. Use it for a quick action that staff repeat all day, such as applying a discount or looking up a customer.
+- Gallery: <origin>/gallery/pos-smart-grid-tile
+- Targets: pos.home.tile.render, pos.home.modal.render
+
+## pos-action-menu-item
+
+- Title: POS action menu item and modal
+- Surface: pos
+- When to use: An action on a native POS detail screen: a menu item that names what happens to this customer, order or product, and a full-screen modal that loads data, does the work and ends with a toast. Use it to change a record from the screen where staff already are, such as updating a customer's loyalty tier.
+- Gallery: <origin>/gallery/pos-action-menu-item
+- Targets: pos.customer-details.action.menu-item.render, pos.customer-details.action.render
+
+## pos-detail-block
+
+- Title: POS detail screen block
+- Surface: pos
+- When to use: A short panel on a native POS detail screen that shows facts about the record staff are looking at, with one action. This one sits on the customer screen and shows loyalty tier and points, with a Redeem points action that asks for a confirm. Use it to put status next to what staff are already reading, and keep the work itself in a modal.
+- Gallery: <origin>/gallery/pos-detail-block
+- Targets: pos.customer-details.block.render
+
+## pos-form-modal
+
+- Title: POS form modal
+- Surface: pos
+- When to use: A full-screen form on the POS home screen that staff fill in and save, with checks before it saves and a clear answer when saving fails. This one records a contact note for the customer in the cart: a subject, a preferred contact method, an email address, how many follow-up attempts, a follow-up date and the note itself. Use it when staff type a record in during a sale.
+- Gallery: <origin>/gallery/pos-form-modal
+- Targets: pos.home.modal.render
+
+## pos-list-select
+
+- Title: POS list with search and a second screen
+- Surface: pos
+- When to use: A full-screen modal where staff find one thing in a long list, tap it and confirm on a second screen. This one searches the shop's products with a search field, loads the list page by page, and ends with the chosen product's variant added to the cart. Use it when staff have to pick from more rows than fit on a screen.
+- Gallery: <origin>/gallery/pos-list-select
+- Targets: pos.home.modal.render

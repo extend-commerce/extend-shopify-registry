@@ -13,17 +13,19 @@ describe("resolveSurface", () => {
     expect(resolveSurface("admin app page")).toBe("admin");
   });
 
-  it("keeps pos", () => {
+  it("keeps pos, checkout and customer account", () => {
     expect(resolveSurface("pos")).toBe("pos");
+    expect(resolveSurface("checkout")).toBe("checkout");
+    expect(resolveSurface("customer-account")).toBe("customer-account");
   });
 });
 
 describe("surfaceInputSchema", () => {
-  it("lists admin, pos and admin app page when the value is wrong", () => {
-    const parsed = surfaceInputSchema.safeParse("checkout");
+  it("lists every surface and the old admin name when the value is wrong", () => {
+    const parsed = surfaceInputSchema.safeParse("storefront");
 
     expect(parsed.success).toBe(false);
-    expect(JSON.stringify(parsed.error?.issues)).toMatch(/admin.*pos.*admin app page/);
+    expect(JSON.stringify(parsed.error?.issues)).toMatch(/admin.*pos.*checkout.*customer-account.*admin app page/);
   });
 });
 

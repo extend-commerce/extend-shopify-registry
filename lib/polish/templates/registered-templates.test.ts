@@ -62,13 +62,16 @@ describe("the registered POS templates", () => {
     expect(posTemplates.filter((entry) => !entry.name.startsWith("pos-"))).toEqual([]);
   });
 
-  it("are the only templates with POS details", () => {
-    expect(REGISTERED_TEMPLATES.filter((entry) => (entry.pos !== undefined) !== (entry.surface === "pos"))).toEqual([]);
+  it("carry extension details exactly when the surface is an extension, and a minimum POS version only on POS", () => {
+    const mismatched = REGISTERED_TEMPLATES.filter((entry) => ("extension" in entry) !== (entry.surface !== "admin"));
+    const posMissingVersion = posTemplates.filter((entry) => entry.extension.minimumPosVersion === "");
+
+    expect(mismatched).toEqual([]);
+    expect(posMissingVersion).toEqual([]);
   });
 
   it.each(posTemplates.map((entry) => [entry.name, entry] as const))("%s names targets that Polish knows, and files its registry item holds", (_name, entry) => {
-    const details = entry.pos;
-    if (!details) throw new Error(`${entry.name} has no POS details`);
+    const details = entry.extension;
     const builtTargets = readBuiltCodeFiles(entry.codeSource).map((file) => file.target);
 
     expect(details.targets.filter(({ target }) => findPosTarget(target) === null)).toEqual([]);

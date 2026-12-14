@@ -5,7 +5,7 @@ Polish gives coding agents and engineers the means to build Shopify admin app pa
 ## Language
 
 **Template**:
-A whole admin app page, such as a list page, written from Shopify's own pattern for that page.
+A whole admin app page or extension, such as a list page or a checkout block, written from Shopify's own pattern for that page or target.
 _Avoid_: Page, layout, boilerplate
 
 **Rule**:
@@ -53,11 +53,11 @@ The order in which to reach for a building block: a Shopify component first, the
 _Avoid_: Component priority, component hierarchy
 
 **Surface**:
-Where an extension runs in Shopify: the admin or POS. Polish's tools take a surface and answer for that one.
+Where the work runs in Shopify: the admin, POS, checkout or customer accounts. Polish's tools take a surface (`admin`, `pos`, `checkout` or `customer-account`) and answer for that one.
 _Avoid_: Platform, channel, product
 
 **Target**:
-The named spot in a surface where an extension appears, such as `pos.home.tile.render` for a tile on the POS home screen. The target decides which components the extension may use.
+The named spot in a surface where an extension appears, such as `pos.home.tile.render` on POS, `purchase.checkout.block.render` in checkout, or `customer-account.order-status.block.render` in customer accounts. The target decides which components the extension may use.
 _Avoid_: Slot, extension point, placement
 
 **POS template**:

@@ -74,4 +74,13 @@ describe("getRules for a surface", () => {
   it("answers for every topic with either rules or the message, never an empty string", () => {
     for (const topic of RULE_TOPICS) expect(getRules(topic, "pos")).not.toBe("");
   });
+
+  it("says none yet for checkout and customer account, which have no rules and no checklists", () => {
+    expect(getRules("copy", "checkout")).toBe(
+      'There are no checkout rules for the topic "copy". Topics with checkout rules: none yet.\n',
+    );
+    expect(getRules("checklists", "customer-account")).toBe(
+      'There are no customer-account rules for the topic "checklists". Topics with customer-account rules: none yet.\n',
+    );
+  });
 });

@@ -3,15 +3,16 @@ import { fileURLToPath } from "node:url";
 
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 
+import { OTHER_SURFACES_SECTION } from "../../lib/polish/start-here";
+import { OMITTED_SURFACE_FOOTER } from "../../lib/polish/surface";
 import { ADMIN_ANSWER_CASES } from "./admin-answer-cases";
 import { connectPolishClient, type PolishClient } from "./polish-client";
 
 const FIXTURE_DIRECTORY = fileURLToPath(new URL("../fixtures/admin-answers/", import.meta.url));
 const ORIGIN_PLACEHOLDER = "<origin>";
 
-// What an answer to a call with no surface adds after the admin body. The fixtures hold the body only.
-const OTHER_SURFACES_SECTION = '\n## Other surfaces\n\nPOS: call start_here with surface "pos".\n';
-const OMITTED_SURFACE_FOOTER = '\nNo surface given, so this is the admin answer. For POS, pass surface "pos".\n';
+// What an answer to a call with no surface adds after the admin body. The fixtures hold the body only,
+// so the strip uses the suffixes the server actually appends.
 
 let client: PolishClient;
 
@@ -26,7 +27,7 @@ function removeOptionalSuffix(text: string, suffix: string): string {
 }
 
 function toAdminBody(answer: string, origin: string): string {
-  const withoutFooter = removeOptionalSuffix(answer, OMITTED_SURFACE_FOOTER);
+  const withoutFooter = removeOptionalSuffix(answer, `\n${OMITTED_SURFACE_FOOTER}\n`);
   const withoutOtherSurfaces = removeOptionalSuffix(withoutFooter, OTHER_SURFACES_SECTION);
   return withoutOtherSurfaces.replaceAll(origin, ORIGIN_PLACEHOLDER);
 }

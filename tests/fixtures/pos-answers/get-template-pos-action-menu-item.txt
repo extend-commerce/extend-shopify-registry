@@ -1,0 +1,493 @@
+# POS action menu item and modal
+
+An action on a native POS detail screen: a menu item that names what happens to this customer, order or product, and a full-screen modal that loads data, does the work and ends with a toast. Use it to change a record from the screen where staff already are, such as updating a customer's loyalty tier.
+
+Surface: pos
+Gallery: <origin>/gallery/pos-action-menu-item
+Prompt for your agent: Build this extension from Polish's pos-action-menu-item template: call get_template with name "pos-action-menu-item" on the Polish MCP, then call start_here with surface "pos" and follow it.
+
+## Extension
+
+- API version: 2026-10
+- Minimum POS version: 10.19
+
+| Target | File |
+| --- | --- |
+| `pos.customer-details.action.menu-item.render` | `~/extensions/pos-action-menu-item/src/MenuItem.tsx` |
+| `pos.customer-details.action.render` | `~/extensions/pos-action-menu-item/src/ActionModal.tsx` |
+
+Locale file: `~/extensions/pos-action-menu-item/locales/en.default.json`
+
+Not installed: the Shopify CLI writes shopify.extension.toml with a uid and a handle that must stay. Add these lines to it.
+
+```toml
+api_version = "2026-10"
+
+[[extensions.targeting]]
+module = "./src/MenuItem.tsx"
+target = "pos.customer-details.action.menu-item.render"
+
+[[extensions.targeting]]
+module = "./src/ActionModal.tsx"
+target = "pos.customer-details.action.render"
+```
+
+## Registry components it needs
+
+None. POS extensions cannot use registry components, Tailwind or CSS.
+
+Install: `npx shadcn@latest add <origin>/r/pos-action-menu-item.json`
+
+## Notes
+
+- Built from Shopify's pos_action scaffold and the subscriptions reference app, written in Preact with s-* components on API version 2026-10. Preact and s-* only: no import from @shopify/ui-extensions-react or @shopify/ui-extensions/point-of-sale, no reactExtension and no onPress (POS-TGT-12). The minimum POS version for web components is 10.19, and 10.6 for Direct API access.
+- The template ships for the customer details screen: a menu item (MenuItem.tsx, pos.customer-details.action.menu-item.render) and the modal it opens (ActionModal.tsx, pos.customer-details.action.render). Every native detail screen has the same pair. The screens below tell you which targets and context API to use for another one.
+- A menu item target allows one s-button and nothing else. The button's click handler calls shopify.action.presentModal() and does no work of its own. The modal target that matches the menu item opens.
+- The label names what happens to this object (Update loyalty tier), never the app (Customer app). Not verified: how POS gets the label of a menu item. Shopify's scaffold and docs example render an s-button with no text, and nothing says where the label comes from. This template puts the label in the button as text and also in the extension's name (locales/en.default.json), so staff read the same words either way. Check the label on a device.
+- You can leave the menu item out. Delete MenuItem.tsx and its targeting block, and POS supplies a default menu item that opens the modal (POS-TGT-14). Keep MenuItem.tsx when you want a label of your own.
+- The customer API gives the customer's id as a number and nothing else (POS-TGT-13). The modal turns it into a global id and reads the name and the current tier through fetch("shopify:admin/api/graphql.json"). Direct API access needs the read_customers and write_customers access scopes in the app's TOML file. The tier lives in the customer metafield custom.loyalty_tier. Change TIER_METAFIELD and TIERS in ActionModal.tsx to match your shop.
+- The modal shows a spinner with its work named while the tier loads. Save stays off until the customer has loaded and staff pick a tier that differs from the current one. While the save runs its button shows loading, which also stops a double tap.
+- Every request is checked three ways: the request can fail, which gives a connection reason. The answer can carry GraphQL errors, such as a missing access scope. The mutation can carry userErrors, which means Shopify refused the change. Each one shows its message. A request that gets no answer in 10 seconds counts as failed. A failed save puts a critical banner above the form. It says the update did not finish, not that nothing changed, because a request that timed out may still have gone through. The save sends the compareDigest it read with the tier, so Shopify refuses it (STALE_OBJECT) when the stored tier has changed since. That keeps a timed-out save that lands late from replacing a newer tier. The template then loads the tier again, shows it and says it changed. A failed load shows an empty state with a Try again button (POS-FDB-22). Anything staff must act on stays on screen, not in a toast (POS-FDB-06).
+- A saved tier ends with a toast that names the customer and the tier (POS-FDB-07), then the modal closes with window.close() and staff are back on the customer screen.
+- Offline: Shopify's list of targets that run without a network does not include the customer details screen, and Direct API access does not work offline, so this template does not set runs_offline. POS may not open this screen without a network at all. When the connection drops while the modal is open, the modal reads the Connectivity API, says what is unavailable and what staff can do, and loads again when the connection returns.
+- The menu item and the modal run as separate screens that share nothing in memory (POS-NAV-06). Each one reads what it needs for itself.
+- Every string goes through shopify.i18n.translate() and lives in locales/en.default.json, with that file as the default locale. The locale file also holds the extension's name (t:name in shopify.extension.toml).
+- The files go in the extension folder that `shopify app generate extension` created. Do not hand-write shopify.extension.toml: the CLI writes it, with a uid and a handle that must stay. Add the two targets from the config snippet. The registry item does not install it.
+- Using another screen: change the two target names in the config snippet and in shopify.d.ts, and replace shopify.customer.id in ActionModal.tsx with that screen's context API. The context APIs give ids, so fetch the details. The screens, their targets and what each context API gives:
+- Customer details: menu item pos.customer-details.action.menu-item.render, modal pos.customer-details.action.render. shopify.customer gives the id. shopify.cart is there too.
+- Cart line item: menu item pos.cart.line-item-details.action.menu-item.render, modal pos.cart.line-item-details.action.render. shopify.cartLineItem gives the line item to read: uuid, title, quantity, price, variantId, productId, discounts and properties. Change it through shopify.cart.
+- Draft order details: menu item pos.draft-order-details.action.menu-item.render, modal pos.draft-order-details.action.render. shopify.draftOrder gives id, name and customerId when the draft has a customer. shopify.cart is there too.
+- Order details: menu item pos.order-details.action.menu-item.render, modal pos.order-details.action.render. shopify.order gives id, name and customerId when the order has a customer. shopify.cart is there too.
+- Product details: menu item pos.product-details.action.menu-item.render, modal pos.product-details.action.render. shopify.product gives id and variantId. shopify.cart is there too.
+- Post-purchase: menu item pos.purchase.post.action.menu-item.render, modal pos.purchase.post.action.render. shopify.order gives id, name and customerId when the order has a customer. There is no shopify.cart.
+- Register details: menu item pos.register-details.action.menu-item.render, modal pos.register-details.action.render. shopify.cashDrawer opens the drawer. No id is given and there is no shopify.cart.
+- A component with a bad property replaces the whole extension with an error screen on the device. Run the Shopify Dev MCP's validate on both files with their exact targets, then check on a device. The gallery preview is approximate.
+
+## Sample copy
+
+- heading: Update loyalty tier
+- button: Update loyalty tier
+- body: Loading loyalty tier
+- body: {{name}} is on the {{tier}} tier
+- body: {{name}} has no loyalty tier yet
+- heading: Choose a new tier
+- label: Bronze
+- label: Silver
+- label: Gold
+- label: Platinum
+- button: Save loyalty tier
+- toast: Loyalty tier updated to {{tier}} for {{name}}
+- heading: Loyalty tier update didn’t finish
+- error: Try saving again. Details: {{reason}}
+- heading: The tier changed after you opened this screen
+- body: An earlier save went through late, or someone else changed it. The tier saved now is shown below. If it isn’t right, save your choice again.
+- heading: Loyalty tier didn’t load
+- error: Check the connection and try again. Details: {{reason}}
+- button: Try again
+- heading: You’re offline
+- empty state: Loyalty tiers can’t be viewed or changed without a connection. This screen loads again when the connection returns.
+- error: The connection dropped
+- error: Shopify took too long to answer
+- error: Shopify’s server returned an error
+- error: Shopify’s answer wasn’t what this extension expected
+- error: Shopify has no customer with this ID
+
+## Rules it follows
+
+POS-TGT-01, POS-TGT-03, POS-TGT-04, POS-TGT-05, POS-TGT-11, POS-TGT-12, POS-TGT-13, POS-TGT-14, POS-MOD-08, POS-MOD-10, POS-MOD-13, POS-MOD-14, POS-MOD-16, POS-MOD-17, POS-ACT-01, POS-ACT-02, POS-ACT-03, POS-ACT-04, POS-ACT-05, POS-ACT-09, POS-FDB-05, POS-FDB-06, POS-FDB-07, POS-FDB-08, POS-FDB-15, POS-FDB-22, POS-FDB-23, POS-CPY-01, POS-CPY-02, POS-CPY-05, POS-TCH-01, POS-TCH-02, POS-TCH-03, POS-TCH-04, POS-OFF-03, POS-ACC-01, ACT-09, CON-04, ERR-15, ERR-16, GRM-02, GRM-04, GRM-07, GRM-13, VOI-10, WRD-01, WRD-05, WRD-07
+
+Call get_rules with surface "pos" to read each rule. Fix or justify every flag in the pull request.
+
+## Kept exceptions
+
+None.
+
+## Code
+
+#### `~/extensions/pos-action-menu-item/src/MenuItem.tsx`
+
+```tsx
+import "@shopify/ui-extensions/preact";
+import { render } from "preact";
+
+export default async () => {
+  render(<Extension />, document.body);
+};
+
+// A menu item holds one s-button and nothing else. Tapping it opens the modal and does no work of its own.
+function Extension() {
+  return <s-button onClick={() => shopify.action.presentModal()}>{shopify.i18n.translate("menu_item_label")}</s-button>;
+}
+```
+
+#### `~/extensions/pos-action-menu-item/src/ActionModal.tsx`
+
+```tsx
+import "@shopify/ui-extensions/preact";
+import { render } from "preact";
+import { useEffect, useState } from "preact/hooks";
+
+const DIRECT_API_URL = "shopify:admin/api/graphql.json";
+const REQUEST_TIMEOUT_MS = 10_000;
+const STALE_CODE = "STALE_OBJECT";
+const TIERS = ["bronze", "silver", "gold", "platinum"] as const;
+// The tier lives in a customer metafield. Change these to the metafield your shop already uses.
+const TIER_METAFIELD = { namespace: "custom", key: "loyalty_tier", type: "single_line_text_field" };
+
+// Direct API access needs the read_customers and write_customers access scopes in the app's TOML file.
+const LOYALTY_TIER_QUERY = `#graphql
+  query LoyaltyTier($id: ID!, $namespace: String!, $key: String!) {
+    customer(id: $id) {
+      displayName
+      metafield(namespace: $namespace, key: $key) {
+        value
+        compareDigest
+      }
+    }
+  }
+`;
+
+const SET_LOYALTY_TIER_MUTATION = `#graphql
+  mutation SetLoyaltyTier($metafields: [MetafieldsSetInput!]!) {
+    metafieldsSet(metafields: $metafields) {
+      metafields {
+        value
+      }
+      userErrors {
+        field
+        message
+        code
+      }
+    }
+  }
+`;
+
+type Customer = { name: string; tier: string | null; tierDigest: string | null };
+type SaveFailure = { status: "failed"; reason: string } | { status: "changed" };
+type LoadState = { status: "loading" } | { status: "failed"; reason: string } | { status: "ready"; customer: Customer };
+
+// Its message is safe to show staff. Any other error is a broken connection or an unexpected answer.
+class AdminRequestError extends Error {}
+
+// The stored tier is not the one this screen read: an earlier save landed late, or someone else saved.
+class TierChangedError extends Error {}
+
+export default async () => {
+  render(<Extension />, document.body);
+};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function readField(value: unknown, key: string): unknown {
+  return isRecord(value) ? value[key] : undefined;
+}
+
+function isKnownTier(value: string): value is (typeof TIERS)[number] {
+  return TIERS.some((tier) => tier === value);
+}
+
+function toCustomerGid(customerId: number): string {
+  return `gid://shopify/Customer/${customerId}`;
+}
+
+// GraphQL reports a failed request in `errors`, and a refused change in `userErrors`. Both carry messages.
+function joinMessages(entries: unknown): string | null {
+  if (!Array.isArray(entries) || entries.length === 0) return null;
+  const messages = entries.map((entry) => readField(entry, "message")).filter((message): message is string => typeof message === "string");
+  return messages.join(" ") || shopify.i18n.translate("reason_unexpected");
+}
+
+// A request that hangs would leave staff on a spinner, so give up after REQUEST_TIMEOUT_MS.
+function withTimeout<T>(request: Promise<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new AdminRequestError(shopify.i18n.translate("reason_timeout"))), REQUEST_TIMEOUT_MS);
+    request.then(resolve, reject).finally(() => clearTimeout(timer));
+  });
+}
+
+function requestAdmin(query: string, variables: Record<string, unknown>): Promise<unknown> {
+  return withTimeout(sendToAdmin(query, variables));
+}
+
+async function sendToAdmin(query: string, variables: Record<string, unknown>): Promise<unknown> {
+  const response = await fetch(DIRECT_API_URL, { method: "POST", body: JSON.stringify({ query, variables }) });
+  const payload: unknown = await response.json();
+  const errorMessages = joinMessages(readField(payload, "errors"));
+  if (errorMessages !== null) throw new AdminRequestError(errorMessages);
+  if (!response.ok) throw new AdminRequestError(shopify.i18n.translate("reason_server"));
+  return readField(payload, "data");
+}
+
+// Shopify's fingerprint of the stored value, or null when the customer has none yet. A save sends it back, and Shopify
+// refuses the save when the stored value is no longer the one this screen read.
+function readDigest(metafield: unknown): string | null {
+  if (!isRecord(metafield)) return null;
+  if (typeof metafield.compareDigest !== "string") throw new AdminRequestError(shopify.i18n.translate("reason_unexpected"));
+  return metafield.compareDigest;
+}
+
+function readCustomer(data: unknown): Customer {
+  const customer = readField(data, "customer");
+  if (customer === null) throw new AdminRequestError(shopify.i18n.translate("reason_no_customer"));
+  const name = readField(customer, "displayName");
+  if (typeof name !== "string") throw new AdminRequestError(shopify.i18n.translate("reason_unexpected"));
+  const metafield = readField(customer, "metafield");
+  const tier = readField(metafield, "value");
+  return { name, tier: typeof tier === "string" ? tier : null, tierDigest: readDigest(metafield) };
+}
+
+async function loadCustomer(customerId: number): Promise<Customer> {
+  const data = await requestAdmin(LOYALTY_TIER_QUERY, { id: toCustomerGid(customerId), namespace: TIER_METAFIELD.namespace, key: TIER_METAFIELD.key });
+  return readCustomer(data);
+}
+
+// A request that timed out can still reach Shopify later. Its digest is old by then, so it cannot replace a newer tier.
+async function saveTier(customerId: number, tier: string, tierDigest: string | null): Promise<void> {
+  const metafield = { ownerId: toCustomerGid(customerId), ...TIER_METAFIELD, value: tier, compareDigest: tierDigest };
+  const data = await requestAdmin(SET_LOYALTY_TIER_MUTATION, { metafields: [metafield] });
+  const userErrors = readField(readField(data, "metafieldsSet"), "userErrors");
+  if (!Array.isArray(userErrors)) throw new AdminRequestError(shopify.i18n.translate("reason_unexpected"));
+  if (userErrors.some((userError) => readField(userError, "code") === STALE_CODE)) throw new TierChangedError();
+  const refusal = joinMessages(userErrors);
+  if (refusal !== null) throw new AdminRequestError(refusal);
+}
+
+function describeFailure(error: unknown): string {
+  const { i18n } = shopify;
+  if (error instanceof AdminRequestError) return error.message;
+  // fetch rejects with a TypeError when the request never reached Shopify.
+  return i18n.translate(error instanceof TypeError ? "reason_connection" : "reason_unexpected");
+}
+
+function describeTier(tier: string): string {
+  return isKnownTier(tier) ? shopify.i18n.translate(`tier_${tier}`) : tier;
+}
+
+function describeCurrentTier(customer: Customer): string {
+  const { i18n } = shopify;
+  if (customer.tier === null) return i18n.translate("no_tier", { name: customer.name });
+  return i18n.translate("current_tier", { name: customer.name, tier: describeTier(customer.tier) });
+}
+
+function useIsConnected(): boolean {
+  const [isConnected, setIsConnected] = useState(shopify.connectivity.current.value.internetConnected === "Connected");
+  useEffect(() => shopify.connectivity.current.subscribe((state) => setIsConnected(state.internetConnected === "Connected")), []);
+  return isConnected;
+}
+
+// Loads again when the connection comes back, or when `attempt` changes because staff tapped Try again.
+function useLoadState(customerId: number, isConnected: boolean, attempt: number) {
+  const [loadState, setLoadState] = useState<LoadState>({ status: "loading" });
+
+  useEffect(() => {
+    if (!isConnected) return undefined;
+    let isCancelled = false;
+    setLoadState({ status: "loading" });
+    loadCustomer(customerId).then(
+      (customer) => {
+        if (!isCancelled) setLoadState({ status: "ready", customer });
+      },
+      (error: unknown) => {
+        if (!isCancelled) setLoadState({ status: "failed", reason: describeFailure(error) });
+      },
+    );
+    return () => {
+      isCancelled = true;
+    };
+  }, [customerId, isConnected, attempt]);
+
+  return { loadState, replaceCustomer: (customer: Customer) => setLoadState({ status: "ready", customer }) };
+}
+
+type TierSaveOptions = { customerId: number; customer: Customer | null; selectedTier: string | null; onCustomerChanged: (customer: Customer) => void };
+
+function useTierSave({ customerId, customer, selectedTier, onCustomerChanged }: TierSaveOptions) {
+  const [isSaving, setIsSaving] = useState(false);
+  const [failure, setFailure] = useState<SaveFailure | null>(null);
+  // A change to save: a tier is chosen, and it differs from the one the customer has.
+  const change = customer !== null && selectedTier !== null && selectedTier !== customer.tier ? { name: customer.name, tier: selectedTier, tierDigest: customer.tierDigest } : null;
+
+  // Puts the tier that is there now on the screen, so staff see it before they save over it.
+  async function showChangedTier(): Promise<SaveFailure> {
+    try {
+      onCustomerChanged(await loadCustomer(customerId));
+      return { status: "changed" };
+    } catch (error) {
+      return { status: "failed", reason: describeFailure(error) };
+    }
+  }
+
+  async function save() {
+    if (change === null || isSaving) return;
+    setIsSaving(true);
+    setFailure(null);
+    try {
+      await saveTier(customerId, change.tier, change.tierDigest);
+      shopify.toast.show(shopify.i18n.translate("toast_saved", { name: change.name, tier: describeTier(change.tier) }));
+      window.close();
+    } catch (error) {
+      setFailure(error instanceof TierChangedError ? await showChangedTier() : { status: "failed", reason: describeFailure(error) });
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  return { isSaving, canSave: change !== null && !isSaving, failure, save, clearFailure: () => setFailure(null) };
+}
+
+function LoadingView() {
+  const text = shopify.i18n.translate("loading_text");
+  return (
+    <s-stack gap="base" alignItems="center">
+      <s-spinner accessibilityLabel={text} />
+      <s-text>{text}</s-text>
+    </s-stack>
+  );
+}
+
+function OfflineView() {
+  const { i18n } = shopify;
+  return (
+    <s-empty-state heading={i18n.translate("offline_heading")} subheading={i18n.translate("offline_body")}>
+      <s-icon slot="graphic" type="info" />
+    </s-empty-state>
+  );
+}
+
+function LoadFailedView({ reason, onRetry }: { reason: string; onRetry: () => void }) {
+  const { i18n } = shopify;
+  return (
+    <s-empty-state heading={i18n.translate("load_failed_heading")} subheading={i18n.translate("load_failed_body", { reason })}>
+      <s-icon slot="graphic" type="alert-circle" />
+      <s-button slot="primary-action" onClick={onRetry}>
+        {i18n.translate("retry_button")}
+      </s-button>
+    </s-empty-state>
+  );
+}
+
+function SaveFailureBanner({ failure }: { failure: SaveFailure }) {
+  const { i18n } = shopify;
+  if (failure.status === "changed") {
+    return (
+      <s-banner tone="warning" heading={i18n.translate("tier_changed_heading")}>
+        {i18n.translate("tier_changed_body")}
+      </s-banner>
+    );
+  }
+  return (
+    <s-banner tone="critical" heading={i18n.translate("save_failed_heading")}>
+      {i18n.translate("save_failed_body", { reason: failure.reason })}
+    </s-banner>
+  );
+}
+
+function TierForm({ customer, selectedTier, failure, onSelect }: { customer: Customer; selectedTier: string | null; failure: SaveFailure | null; onSelect: (tier: string | null) => void }) {
+  const { i18n } = shopify;
+  return (
+    <s-stack gap="base">
+      {failure === null ? null : <SaveFailureBanner failure={failure} />}
+      <s-text>{describeCurrentTier(customer)}</s-text>
+      <s-section heading={i18n.translate("choose_heading")}>
+        <s-choice-list values={selectedTier === null ? [] : [selectedTier]} onChange={(event) => onSelect(event.currentTarget.values?.[0] ?? null)}>
+          {TIERS.map((tier) => (
+            <s-choice key={tier} value={tier}>
+              {i18n.translate(`tier_${tier}`)}
+            </s-choice>
+          ))}
+        </s-choice-list>
+      </s-section>
+    </s-stack>
+  );
+}
+
+function Extension() {
+  const { i18n } = shopify;
+  const customerId = shopify.customer.id;
+  const isConnected = useIsConnected();
+  const [attempt, setAttempt] = useState(0);
+  const { loadState, replaceCustomer } = useLoadState(customerId, isConnected, attempt);
+  const [chosenTier, setChosenTier] = useState<string | null>(null);
+
+  const customer = isConnected && loadState.status === "ready" ? loadState.customer : null;
+  const selectedTier = chosenTier ?? customer?.tier ?? null;
+  const tierSave = useTierSave({ customerId, customer, selectedTier, onCustomerChanged: replaceCustomer });
+
+  function renderBody() {
+    if (!isConnected) return <OfflineView />;
+    if (loadState.status === "loading") return <LoadingView />;
+    if (loadState.status === "failed") return <LoadFailedView reason={loadState.reason} onRetry={() => setAttempt(attempt + 1)} />;
+    return (
+      <TierForm
+        customer={loadState.customer}
+        selectedTier={selectedTier}
+        failure={tierSave.failure}
+        onSelect={(tier) => {
+          tierSave.clearFailure();
+          setChosenTier(tier);
+        }}
+      />
+    );
+  }
+
+  return (
+    <s-page heading={i18n.translate("modal_heading")}>
+      <s-button slot="secondary-actions" variant="primary" loading={tierSave.isSaving} disabled={!tierSave.canSave} onClick={tierSave.save}>
+        {i18n.translate("save_button")}
+      </s-button>
+      <s-scroll-box>
+        <s-box padding="base">{renderBody()}</s-box>
+      </s-scroll-box>
+    </s-page>
+  );
+}
+```
+
+#### `~/extensions/pos-action-menu-item/locales/en.default.json`
+
+```json
+{
+  "name": "Update loyalty tier",
+  "menu_item_label": "Update loyalty tier",
+  "modal_heading": "Update loyalty tier",
+  "loading_text": "Loading loyalty tier",
+  "current_tier": "{{name}} is on the {{tier}} tier",
+  "no_tier": "{{name}} has no loyalty tier yet",
+  "choose_heading": "Choose a new tier",
+  "tier_bronze": "Bronze",
+  "tier_silver": "Silver",
+  "tier_gold": "Gold",
+  "tier_platinum": "Platinum",
+  "save_button": "Save loyalty tier",
+  "toast_saved": "Loyalty tier updated to {{tier}} for {{name}}",
+  "save_failed_heading": "Loyalty tier update didn’t finish",
+  "save_failed_body": "Try saving again. Details: {{reason}}",
+  "tier_changed_heading": "The tier changed after you opened this screen",
+  "tier_changed_body": "An earlier save went through late, or someone else changed it. The tier saved now is shown below. If it isn’t right, save your choice again.",
+  "load_failed_heading": "Loyalty tier didn’t load",
+  "load_failed_body": "Check the connection and try again. Details: {{reason}}",
+  "retry_button": "Try again",
+  "offline_heading": "You’re offline",
+  "offline_body": "Loyalty tiers can’t be viewed or changed without a connection. This screen loads again when the connection returns.",
+  "reason_connection": "The connection dropped",
+  "reason_timeout": "Shopify took too long to answer",
+  "reason_server": "Shopify’s server returned an error",
+  "reason_unexpected": "Shopify’s answer wasn’t what this extension expected",
+  "reason_no_customer": "Shopify has no customer with this ID"
+}
+```
+
+## Next steps
+
+1. Call the Shopify Dev MCP's `learn_shopify_api` with `api: "pos-ui"` and `version: "2026-10"`.
+2. Validate each file with the Dev MCP's `validate`. Fix and validate again until clean.
+- `~/extensions/pos-action-menu-item/src/MenuItem.tsx`: `validate` with `api: "pos-ui"`, `version: "2026-10"`, `extensionTarget: "pos.customer-details.action.menu-item.render"`, the `conversationId` from `learn_shopify_api` and the code as `tsx`.
+- `~/extensions/pos-action-menu-item/src/ActionModal.tsx`: `validate` with `api: "pos-ui"`, `version: "2026-10"`, `extensionTarget: "pos.customer-details.action.render"`, the `conversationId` from `learn_shopify_api` and the code as `tsx`.
+3. Call `check_copy` with `surface: "pos"` on every value in `~/extensions/pos-action-menu-item/locales/en.default.json`, each with its role.
+4. Call `check_design` on each file.
+- `~/extensions/pos-action-menu-item/src/MenuItem.tsx`: `check_design` with `surface: "pos"` and `target: "pos.customer-details.action.menu-item.render"`.
+- `~/extensions/pos-action-menu-item/src/ActionModal.tsx`: `check_design` with `surface: "pos"` and `target: "pos.customer-details.action.render"`.
+5. Call `get_rules` with `topic: "checklists"` and `surface: "pos"`, and answer both checklists.
+6. Fix or justify every flag in the pull request. Check pos-action-menu-item on a device before release.

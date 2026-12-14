@@ -15,7 +15,7 @@ function joinWithAnd(words: readonly string[]): string {
 }
 
 /** What a POS template is made of, in plain words for its gallery card: "Tile and modal". */
-export function describeTargetKinds(entry: TemplateEntry): string {
+export function describeTargetKinds(entry: Extract<TemplateEntry, { surface: "pos" }>): string {
   const labels = readPosDetails(entry).targets.map(({ target }) => {
     const found = findPosTarget(target);
     if (!found) throw new Error(`${target} is not a POS target Polish knows`);

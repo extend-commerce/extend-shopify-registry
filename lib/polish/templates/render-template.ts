@@ -36,7 +36,7 @@ export function renderTemplateList(entries: readonly TemplateEntry[], galleryOri
       `- Surface: ${SURFACE_LABELS[entry.surface]}`,
       `- When to use: ${entry.whenToUse}`,
       `- Gallery: ${galleryOrigin}${entry.galleryPath}`,
-      ...(entry.pos ? [`- Targets: ${entry.pos.targets.map(({ target }) => target).join(", ")}`] : []),
+      ...("extension" in entry ? [`- Targets: ${entry.extension.targets.map(({ target }) => target).join(", ")}`] : []),
       "",
     ].join("\n"),
   );

@@ -14,7 +14,7 @@ export const LIST_MODAL_TARGETS = [
   "pos.register-details.action.render",
 ];
 
-export const POS_LIST_SELECT_TEMPLATE: TemplateEntry = {
+export const POS_LIST_SELECT_TEMPLATE = {
   name: "pos-list-select",
   title: "POS list with search and a second screen",
   surface: "pos",
@@ -164,11 +164,11 @@ export const POS_LIST_SELECT_TEMPLATE: TemplateEntry = {
   galleryPath: "/gallery/pos-list-select",
   codeSource: "pos-list-select",
   optionalParts: [],
-  pos: {
+  extension: {
     apiVersion: "2026-10",
     minimumPosVersion: "11.17.0",
     targets: [{ target: "pos.home.modal.render", file: `${EXTENSION_FOLDER}/src/ListModal.tsx` }],
     localeFile: `${EXTENSION_FOLDER}/locales/en.default.json`,
     configSnippet: ['api_version = "2026-10"', "", "[[extensions.targeting]]", 'module = "./src/ListModal.tsx"', 'target = "pos.home.modal.render"'].join("\n"),
   },
-};
+} satisfies TemplateEntry;

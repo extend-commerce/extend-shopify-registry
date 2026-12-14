@@ -61,7 +61,7 @@ function describeScreen({ screen, menuItemTarget, modalTarget, contextApi }: Scr
   return `${screen}: menu item ${menuItemTarget}, modal ${modalTarget}. ${contextApi}`;
 }
 
-export const POS_ACTION_MENU_ITEM_TEMPLATE: TemplateEntry = {
+export const POS_ACTION_MENU_ITEM_TEMPLATE = {
   name: "pos-action-menu-item",
   title: "POS action menu item and modal",
   surface: "pos",
@@ -168,7 +168,7 @@ export const POS_ACTION_MENU_ITEM_TEMPLATE: TemplateEntry = {
   galleryPath: "/gallery/pos-action-menu-item",
   codeSource: "pos-action-menu-item",
   optionalParts: [],
-  pos: {
+  extension: {
     apiVersion: "2026-10",
     minimumPosVersion: "10.19",
     targets: [
@@ -188,4 +188,4 @@ export const POS_ACTION_MENU_ITEM_TEMPLATE: TemplateEntry = {
       'target = "pos.customer-details.action.render"',
     ].join("\n"),
   },
-};
+} satisfies TemplateEntry;

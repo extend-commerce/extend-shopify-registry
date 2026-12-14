@@ -50,7 +50,7 @@ describe("the setup page", () => {
     expect(section?.textContent).toContain("send tool inputs and results to Shopify");
     expect(section?.textContent).toContain("OPT_OUT_INSTRUMENTATION=true");
     expect([...(section?.querySelectorAll("code") ?? [])].map((code) => code.textContent)).toContain("learn_shopify_api");
-    expect(container.textContent).toContain("This one line works for admin pages and for POS extensions");
-    expect(readShownSnippets().at(-1)).toBe('For any Shopify UI or copy, call Polish\'s `start_here` first and pass surface "admin" or "pos" for the app you are building for.');
+    expect(container.textContent).toContain("This one line works for admin pages and for POS, checkout, and customer account extensions");
+    expect(readShownSnippets().at(-1)).toBe('For any Shopify UI or copy, call Polish\'s `start_here` first and pass surface "admin", "pos", "checkout", or "customer-account" for the app you are building for.');
   });
 });

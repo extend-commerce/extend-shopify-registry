@@ -89,7 +89,9 @@ export default function SetupPage() {
         <h2 className={HEADING_CLASS}>Tell your agent to use Polish</h2>
         <p>Add this line to your app repo&apos;s CLAUDE.md or AGENTS.md:</p>
         <CodeBlock lang="md" overflow="wrap" code={guide.agentInstruction} />
-        <p className="text-(color:--es-text-secondary)">This one line works for admin pages and for POS extensions</p>
+        <p className="text-(color:--es-text-secondary)">
+          This one line works for admin pages and for POS, checkout, and customer account extensions
+        </p>
       </Section>
 
       <Section>
