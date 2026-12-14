@@ -1,7 +1,7 @@
 import { checkDesign, type CheckDesignInput } from "./check-design/check-design";
 import { renderDesignFlags } from "./check-design/render-design-flags";
+import { checkExtensionDesign } from "./check-extension/check-extension-design";
 import { checkPosDesign } from "./check-pos/check-pos-design";
-import { EXTENSION_SURFACE_DESCRIPTIONS } from "./templates/extension-surface";
 import { type Surface } from "./surface";
 
 const POS_CHECKLIST_REMINDER =
@@ -9,10 +9,8 @@ const POS_CHECKLIST_REMINDER =
 
 export type CheckDesignTextInput = CheckDesignInput & { surface?: Surface; target?: string };
 
-function describeNoDesignChecks(surface: "checkout" | "customer-account"): string {
-  const api = EXTENSION_SURFACE_DESCRIPTIONS[surface].devMcpApi;
-  const label = surface === "checkout" ? "checkout" : "customer account";
-  return `Polish has no design checks for ${label} yet. Validate each file with the Shopify Dev MCP's \`validate\` (\`api: "${api}"\`, the file's \`extensionTarget\`).\n`;
+function extensionReminder(surface: "checkout" | "customer-account"): string {
+  return `This check covers the lint rules only. Still answer the design checklist (get_rules with topic "checklists" and surface "${surface}") and run the Shopify Dev MCP's validate.`;
 }
 
 export function checkDesignText({ surface = "admin", target, ...input }: CheckDesignTextInput): string {
@@ -20,6 +18,9 @@ export function checkDesignText({ surface = "admin", target, ...input }: CheckDe
     const { flags, skippedNote } = checkPosDesign({ code: input.code, target, language: input.language });
     return renderDesignFlags(flags, { reminder: POS_CHECKLIST_REMINDER, skippedNote });
   }
-  if (surface === "checkout" || surface === "customer-account") return describeNoDesignChecks(surface);
+  if (surface === "checkout" || surface === "customer-account") {
+    const { flags, skippedNote } = checkExtensionDesign({ code: input.code, target, surface, language: input.language });
+    return renderDesignFlags(flags, { reminder: extensionReminder(surface), skippedNote });
+  }
   return renderDesignFlags(checkDesign(input));
 }

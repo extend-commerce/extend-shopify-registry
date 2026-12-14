@@ -65,20 +65,22 @@ describe("checkDesignText", () => {
     expect(checkDesignText({ code: "<s-tile />", surface: "pos", target: TILE_TARGET })).not.toContain("skipped");
   });
 
-  it("says checkout has no design checks yet and names the Dev MCP validate api", () => {
-    const text = checkDesignText({ code: ADMIN_CODE, language: "tsx", surface: "checkout", target: "purchase.checkout.block.render" });
+  it("runs the extension checks for checkout and does not run the admin CSS checks", () => {
+    const text = checkDesignText({
+      code: "<s-text>Add gift wrap</s-text>",
+      language: "tsx",
+      surface: "checkout",
+      target: "purchase.checkout.block.render",
+    });
 
-    expect(text).toBe(
-      'Polish has no design checks for checkout yet. Validate each file with the Shopify Dev MCP\'s `validate` (`api: "polaris-checkout-extensions"`, the file\'s `extensionTarget`).\n',
-    );
+    expect(text).toContain("EXT-CPY-01");
+    expect(text).toContain('surface "checkout"');
     expect(text).not.toContain("DES-");
   });
 
-  it("says customer account has no design checks yet and does not run the admin checks", () => {
-    const text = checkDesignText({ code: ADMIN_CODE, surface: "customer-account" });
+  it("names the current target when the code uses a deprecated Checkout:: name", () => {
+    const text = checkDesignText({ code: "<s-text></s-text>", surface: "checkout", target: "Checkout::Dynamic::Render" });
 
-    expect(text).toContain("no design checks for customer account yet");
-    expect(text).toContain('`api: "polaris-customer-account-extensions"`');
-    expect(text).not.toContain("DES-");
+    expect(text).toContain('The target "Checkout::Dynamic::Render" is deprecated. Use purchase.checkout.block.render.');
   });
 });

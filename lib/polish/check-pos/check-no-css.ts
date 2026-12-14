@@ -1,11 +1,11 @@
 import { readKeyBefore } from "../check-design/check-script";
 import { findRawColours } from "../check-design/colours";
 import { type DesignFlag } from "../check-design/design-flag";
+import { findMarkupStyleHits } from "../check-jsx/find-markup-style";
 import { describeTag, type PosCheck, type PosRawFlag } from "./pos-check";
 import { type JsxTag } from "./scan-jsx-tags";
 
 const RULE_ID = "POS-VIS-03";
-const STYLE_ATTRIBUTES = ["class", "className", "style"];
 const COLOUR_KEY = /colou?r|background|fill|stroke|border|shadow/i;
 const NUMBERS_ONLY_HEX = /^#\d+$/;
 
@@ -16,18 +16,12 @@ function toFlag(offset: number, found: string, message: string): PosRawFlag {
   return { ruleId: RULE_ID, offset, found, message, fixHint: FIX_HINT };
 }
 
-// A capitalized name is a component of the extension. The scanner does not follow it, so it is not read as HTML.
-function isHtmlElement(tag: JsxTag): boolean {
-  return /^[a-z]/.test(tag.name) && !tag.name.startsWith("s-");
-}
-
 function findStyleFlags(tag: JsxTag): PosRawFlag[] {
-  if (tag.name === "style") return [toFlag(tag.offset, describeTag(tag), "A <style> element has no effect in a POS extension. POS takes no CSS.")];
-  const elementFlags = isHtmlElement(tag) ? [toFlag(tag.offset, describeTag(tag), `${describeTag(tag)} is an HTML element. A POS extension renders s-* components only.`)] : [];
-  const attributeFlags = tag.attributes
-    .filter((attribute) => STYLE_ATTRIBUTES.includes(attribute.name))
-    .map((attribute) => toFlag(attribute.offset, attribute.name, `The ${attribute.name} attribute has no effect on an s-* component. POS takes no CSS.`));
-  return [...elementFlags, ...attributeFlags];
+  return findMarkupStyleHits(tag).map((hit) => {
+    if (hit.kind === "style-element") return toFlag(hit.offset, describeTag(tag), "A <style> element has no effect in a POS extension. POS takes no CSS.");
+    if (hit.kind === "html-element") return toFlag(hit.offset, describeTag(tag), `${describeTag(tag)} is an HTML element. A POS extension renders s-* components only.`);
+    return toFlag(hit.offset, hit.name, `The ${hit.name} attribute has no effect on an s-* component. POS takes no CSS.`);
+  });
 }
 
 /**

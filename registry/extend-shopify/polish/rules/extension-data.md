@@ -115,3 +115,11 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 - Rule: If the app stores name, address, phone or email, the level 2 duties apply as well: encrypted backups, test data kept off production, limited staff access, an access log and an incident policy.
 - Reason: Storing those fields raises the protected-data level. The extra duties are part of that level.
 - Source: [Protected customer data](https://shopify.dev/docs/apps/launch/protected-customer-data)
+
+## EXT-PRV-09
+
+- Check: lint
+- Surfaces: checkout, customer-account
+- Rule: Put no secrets or tokens in extension code, such as an Admin API token, a payment key or a client secret.
+- Reason: This is Polish's call. The bundle runs in the buyer's browser, so anyone can open it and read what is in it. Call your app's backend, which keeps the secret, or use the session token.
+- Source: [Checkout capabilities](https://shopify.dev/docs/apps/build/checkout/capabilities)

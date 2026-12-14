@@ -201,10 +201,10 @@ describe("the surface parameter, called the way an agent calls it", () => {
 
       expect(isError).toBe(false);
       expect(text.startsWith(`Surface: ${surface}\n\n`)).toBe(true);
-      expect(text).toContain("no design checks");
-      expect(text).toContain(`\`api: "${api}"\``);
       expect(text).toContain("validate");
+      expect(text).toContain(`surface "${surface}"`);
       expect(text).not.toContain("DES-");
+      expect(text).not.toContain("no design checks");
       expect(text).not.toContain(FOOTER);
     });
   });

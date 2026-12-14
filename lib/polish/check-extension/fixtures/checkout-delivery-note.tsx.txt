@@ -1,0 +1,83 @@
+import "@shopify/ui-extensions/preact";
+import { render } from "preact";
+import { useEffect, useRef, useState } from "preact/hooks";
+
+const NOTE_LIMIT = 200;
+
+export default function extension() {
+  render(<DeliveryNote />, document.body);
+}
+
+function DeliveryNote() {
+  const { instructions, note } = shopify;
+  const canEditNote = instructions.value.attributes.canUpdateAttributes;
+  const [draft, setDraft] = useState(note.value ?? "");
+  const [status, setStatus] = useState<"idle" | "saving" | "saved" | "failed">("idle");
+  const latestRequest = useRef(0);
+
+  useEffect(() => {
+    if (status !== "saved") return;
+    const timer = setTimeout(() => setStatus("idle"), 4000);
+    return () => clearTimeout(timer);
+  }, [status]);
+
+  async function save() {
+    const request = ++latestRequest.current;
+    setStatus("saving");
+    const change = await shopify.applyNoteChange({ type: "updateNote", note: draft.trim() });
+    if (request !== latestRequest.current) return;
+    setStatus(change.type === "error" ? "failed" : "saved");
+  }
+
+  if (!canEditNote) return null;
+
+  return (
+    <s-section heading={shopify.i18n.translate("deliveryNote.heading")}>
+      <s-stack gap="base">
+        <s-text-area
+          label={shopify.i18n.translate("deliveryNote.label")}
+          details={shopify.i18n.translate("deliveryNote.details", { limit: NOTE_LIMIT })}
+          value={draft}
+          maxLength={NOTE_LIMIT}
+          onInput={(event) => setDraft(event.currentTarget.value)}
+        />
+        <NoteStatus status={status} />
+        <s-button
+          variant="secondary"
+          loading={status === "saving"}
+          disabled={draft.trim() === (note.value ?? "")}
+          onClick={save}
+        >
+          {shopify.i18n.translate("deliveryNote.save")}
+        </s-button>
+      </s-stack>
+    </s-section>
+  );
+}
+
+function NoteStatus({ status }: { status: "idle" | "saving" | "saved" | "failed" }) {
+  if (status === "failed") {
+    return (
+      <s-banner tone="critical">
+        {shopify.i18n.translate("deliveryNote.failed")}
+      </s-banner>
+    );
+  }
+  if (status === "saved") {
+    return (
+      <s-stack direction="inline" gap="small-200" alignItems="center">
+        <s-icon type="check-circle" tone="success" />
+        <s-text>{shopify.i18n.translate("deliveryNote.saved")}</s-text>
+      </s-stack>
+    );
+  }
+  if (status === "saving") {
+    return (
+      <s-stack direction="inline" gap="small-200" alignItems="center">
+        <s-spinner size="small" />
+        <s-text color="subdued">{shopify.i18n.translate("deliveryNote.saving")}</s-text>
+      </s-stack>
+    );
+  }
+  return null;
+}

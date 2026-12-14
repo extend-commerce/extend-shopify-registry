@@ -12,6 +12,11 @@ export type PosSection = {
   telemetryNote: string;
 };
 
+export type ExtensionSection = {
+  intro: string;
+  devMcpSteps: string[];
+};
+
 export type SetupGuide = {
   runPolishCommands: string;
   polishAddCommand: string;
@@ -23,6 +28,8 @@ export type SetupGuide = {
   agentInstruction: string;
   mcps: McpSummary[];
   pos: PosSection;
+  checkout: ExtensionSection;
+  customerAccount: ExtensionSection;
 };
 
 // The setup page is built once, from the project root.
@@ -52,6 +59,14 @@ function readMcpSummaries(markdown: string): McpSummary[] {
   return rows.filter((row) => row.name !== "MCP" && !row.name.startsWith("---"));
 }
 
+function readExtensionSection(markdown: string, heading: string, label: string): ExtensionSection {
+  const section = new RegExp(`^## ${heading}\\n\\n([^\\n]+)\\n([\\s\\S]*?)(?=^## |(?![\\s\\S]))`, "m").exec(markdown);
+  if (!section) throw new Error(`The setup guide has no section for ${label}`);
+  const devMcpSteps = [...section[2].matchAll(NUMBERED_STEP)].map((step) => step[1]);
+  if (devMcpSteps.length === 0) throw new Error(`The ${label} section of the setup guide has no numbered Dev MCP steps`);
+  return { intro: section[1], devMcpSteps };
+}
+
 function readPosSection(markdown: string): PosSection {
   const section = POS_SECTION.exec(markdown);
   if (!section) throw new Error("The setup guide has no section 6 for POS");
@@ -75,6 +90,8 @@ export function parseSetupGuide(markdown: string): SetupGuide {
     agentInstruction: readBlock(markdown, "md", "start_here"),
     mcps: readMcpSummaries(markdown),
     pos: readPosSection(markdown),
+    checkout: readExtensionSection(markdown, "7\\. Build for checkout", "checkout"),
+    customerAccount: readExtensionSection(markdown, "8\\. Build for customer accounts", "customer accounts"),
   };
 }
 
