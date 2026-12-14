@@ -90,9 +90,11 @@ export function PosPreviewHost({ scenario, stateKey, device, mode, entryBaseUrl 
 
   useEffect(() => {
     if (!session || !sheetMount || !layout.modalTarget) return;
-    session.runTarget(layout.modalTarget, sheetMount).catch((error: unknown) => setErrorMessage(describeError(error)));
+    const { openScreen } = findScenarioState(scenario, stateKey).overrides;
+    const start = session.runTarget(layout.modalTarget, sheetMount).then(() => (openScreen ? session.navigate(openScreen.url, openScreen.state) : undefined));
+    start.catch((error: unknown) => setErrorMessage(describeError(error)));
     return () => session.stopTarget(sheetMount);
-  }, [session, sheetMount, layout]);
+  }, [session, sheetMount, layout, scenario, stateKey]);
 
   return (
     <div ref={rootRef} className="host" data-testid="pos-preview-host" data-device={device} data-mode={mode}>

@@ -38,6 +38,8 @@ export interface StandInSettings {
   cart: Partial<Cart>;
   cartCalls?: CartCallSettings;
   catalogue: Record<string, CatalogueVariant>;
+  /** Knows variants the plain `catalogue` does not hold, for a scenario whose shop has too many to list. */
+  lookupVariant?: (variantId: number) => CatalogueVariant | undefined;
   context: StandInContext;
   translations: TranslationTree;
   session: Partial<Session>;

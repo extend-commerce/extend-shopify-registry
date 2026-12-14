@@ -76,16 +76,19 @@ test("a button with a command opens the confirm modal", async ({ page }) => {
   await expect(preview.locator("s-modal")).not.toHaveAttribute("data-open", "");
 });
 
-test("navigation draws the second screen and back draws the first", async ({ page }) => {
+test("navigation draws the second screen over the first and back removes it", async ({ page }) => {
   await page.goto(FIXTURE_PAGE);
   const preview = await openModal(page);
+  const layers = preview.locator(".screen-layer");
   await preview.locator("s-button", { hasText: "Check points" }).click();
   await expect(preview.locator("s-page s-text").first()).toContainText("Alex Example");
   await preview.locator("s-button", { hasText: "Show tier details" }).click();
-  await expect(preview.locator("s-page")).toHaveJSProperty("heading", "Tier details");
-  await expect(preview.locator("s-page s-text").first()).toHaveText("Alex Example is on the Silver tier.");
-  await preview.locator("s-button", { hasText: "Back" }).click();
-  await expect(preview.locator("s-page")).toHaveJSProperty("heading", "Loyalty points");
+  await expect(layers).toHaveCount(2);
+  await expect(layers.last().locator("s-page")).toHaveJSProperty("heading", "Tier details");
+  await expect(layers.last().locator("s-page s-text").first()).toHaveText("Alex Example is on the Silver tier.");
+  await layers.last().locator("s-button", { hasText: "Back" }).click();
+  await expect(layers).toHaveCount(1);
+  await expect(layers.last().locator("s-page")).toHaveJSProperty("heading", "Loyalty points");
 });
 
 for (const [state, message] of [

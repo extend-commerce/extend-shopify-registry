@@ -146,6 +146,29 @@ describe("getTemplateText for the POS detail block", () => {
   });
 });
 
+describe("getTemplateText for the POS list with search", () => {
+  const text = getTemplateText("pos-list-select", ORIGIN);
+
+  it("lists it for POS with its one target, and not for admin", () => {
+    expect(getListTemplatesText(ORIGIN, "pos")).toContain("- Targets: pos.home.modal.render");
+    expect(getListTemplatesText(ORIGIN)).not.toContain("pos-list-select");
+  });
+
+  it("gives the target and file, the locale file, the config snippet and the minimum POS version", () => {
+    expect(text).toContain("| `pos.home.modal.render` | `~/extensions/pos-list-select/src/ListModal.tsx` |");
+    expect(text).toContain("#### `~/extensions/pos-list-select/locales/en.default.json`");
+    expect(text).toContain('target = "pos.home.modal.render"');
+    expect(text).toContain("11.17.0");
+  });
+
+  it("ends with validate for the modal's exact target and both checks for POS", () => {
+    const nextSteps = text.slice(text.indexOf("## Next steps"));
+
+    expect(nextSteps).toContain('`extensionTarget: "pos.home.modal.render"`');
+    expect(nextSteps).toContain('`check_design` with `surface: "pos"` and `target: "pos.home.modal.render"`');
+  });
+});
+
 describe("getTemplateText for the pages with a save bar", () => {
   it("shows the save bar and form field imports as the app gets them after shadcn add", () => {
     const text = getTemplateText("settings-page", ORIGIN);

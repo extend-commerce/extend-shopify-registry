@@ -31,3 +31,19 @@ export function createCloseGlyph(): SVGElement {
   glyph.append(path);
   return glyph;
 }
+
+export function createBackGlyph(): SVGElement {
+  const namespace = "http://www.w3.org/2000/svg";
+  const glyph = document.createElementNS(namespace, "svg");
+  glyph.setAttribute("viewBox", "0 0 24 24");
+  glyph.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS(namespace, "path");
+  path.setAttribute("d", "M15 4 7 12l8 8");
+  path.setAttribute("fill", "none");
+  path.setAttribute("stroke", "currentColor");
+  path.setAttribute("stroke-width", "2");
+  path.setAttribute("stroke-linecap", "round");
+  path.setAttribute("stroke-linejoin", "round");
+  glyph.append(path);
+  return glyph;
+}

@@ -43,6 +43,14 @@ describe("the cart stand-in", () => {
     await expect(cart.addLineItem(99, 1)).rejects.toThrow("no variant 99");
   });
 
+  it("adds a variant that only the scenario's lookup knows", async () => {
+    const lookupVariant = (variantId: number) => (variantId === 99 ? { title: "Invented", price: 5, productId: 1 } : undefined);
+    const cart = createCartStandIn(createSignalFactory(), {}, {}, {}, lookupVariant);
+    await cart.addLineItem(99, 3);
+    expect(cart.current.value.subtotal).toBe("15.00");
+    await expect(cart.addLineItem(98, 1)).rejects.toThrow("no variant 98");
+  });
+
   it("takes a percentage discount off the grand total", async () => {
     const cart = createCartStandIn(createSignalFactory(), { lineItems: [{ ...LINE, uuid: "a", price: 100, quantity: 1 }] }, {});
     await cart.applyCartDiscount("Percentage", "Loyalty", "10");

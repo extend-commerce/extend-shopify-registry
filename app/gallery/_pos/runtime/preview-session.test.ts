@@ -47,6 +47,13 @@ function findButton(mount: ParentNode, label: string): HTMLElement {
   return button;
 }
 
+function readActiveScreen(mount: ParentNode): HTMLElement {
+  const layers = mount.querySelectorAll<HTMLElement>(".screen-layer");
+  const active = layers[layers.length - 1];
+  if (!active) throw new Error("No screen is drawn.");
+  return active;
+}
+
 function readPageHeading(mount: ParentNode): unknown {
   const page = mount.querySelector("s-page");
   return page ? Reflect.get(page, "heading") : undefined;
@@ -96,17 +103,39 @@ describe("running the throwaway extension from its unmodified source", () => {
     await vi.waitFor(() => expect(mount.querySelector("s-banner")?.textContent).toContain("The points service is down"));
   });
 
-  it("draws the second screen after a navigation and the first again after back", async () => {
+  it("draws the second screen over the first and removes it on back, leaving the first as staff left it", async () => {
     startSession();
     const mount = createMount();
     await session?.runTarget(MODAL_TARGET, mount);
     findButton(mount, "Check points").click();
     await vi.waitFor(() => expect(mount.querySelector("s-text")?.textContent).toContain("Alex Example"));
     findButton(mount, "Show tier details").click();
-    await vi.waitFor(() => expect(readPageHeading(mount)).toBe("Tier details"));
-    expect(mount.querySelector("s-text")?.textContent).toBe("Alex Example is on the Silver tier.");
-    findButton(mount, "Back").click();
-    await vi.waitFor(() => expect(readPageHeading(mount)).toBe("Loyalty points"));
+    await vi.waitFor(() => expect(readPageHeading(readActiveScreen(mount))).toBe("Tier details"));
+    expect(readActiveScreen(mount).querySelector("s-text")?.textContent).toBe("Alex Example is on the Silver tier.");
+    expect(mount.querySelectorAll(".screen-layer")).toHaveLength(2);
+    expect(mount.querySelector(".screen-layer")?.hasAttribute("data-covered")).toBe(true);
+    findButton(readActiveScreen(mount), "Back").click();
+    await vi.waitFor(() => expect(mount.querySelectorAll(".screen-layer")).toHaveLength(1));
+    expect(readPageHeading(readActiveScreen(mount))).toBe("Loyalty points");
+    expect(readActiveScreen(mount).hasAttribute("data-covered")).toBe(false);
+    expect(readActiveScreen(mount).querySelector("s-text")?.textContent).toContain("Alex Example has 1280 points");
+  });
+
+  it("goes back when the back control of the pushed screen's page is tapped", async () => {
+    startSession();
+    const mount = createMount();
+    await session?.runTarget(MODAL_TARGET, mount);
+    await session?.navigate("TierDetails", { displayName: "Alex Example", tier: "Silver" });
+    await vi.waitFor(() => expect(readActiveScreen(mount).querySelector("s-page")).not.toBeNull());
+    readActiveScreen(mount).querySelector("s-page")?.shadowRoot?.querySelector<HTMLElement>(".back")?.click();
+    await vi.waitFor(() => expect(mount.querySelectorAll(".screen-layer")).toHaveLength(1));
+  });
+
+  it("does not stack screens for a target that is not a modal", async () => {
+    startSession();
+    const mount = createMount();
+    await session?.runTarget(TILE_TARGET, mount);
+    expect(mount.querySelector(".screen-layer")).toBeNull();
   });
 
   it("opens the confirm modal through command and commandFor", async () => {
