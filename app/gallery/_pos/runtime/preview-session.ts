@@ -40,9 +40,9 @@ interface ScreenLayer {
   element: HTMLElement;
 }
 
-type RestoreGlobal = () => void;
+export type RestoreGlobal = () => void;
 
-function installGlobal(scope: object, name: string, value: unknown): RestoreGlobal {
+export function installGlobal(scope: object, name: string, value: unknown): RestoreGlobal {
   const previous = Object.getOwnPropertyDescriptor(scope, name);
   Object.defineProperty(scope, name, { value, configurable: true, writable: true, enumerable: true });
   return () => {
@@ -51,7 +51,7 @@ function installGlobal(scope: object, name: string, value: unknown): RestoreGlob
   };
 }
 
-function readEntryFunction(loaded: unknown, moduleName: string): () => unknown {
+export function readEntryFunction(loaded: unknown, moduleName: string): () => unknown {
   const entry = typeof loaded === "object" && loaded !== null ? Reflect.get(loaded, "default") : undefined;
   if (typeof entry !== "function") throw new Error(`${moduleName} has no default export. A target file exports an async function that calls render().`);
   return () => entry();

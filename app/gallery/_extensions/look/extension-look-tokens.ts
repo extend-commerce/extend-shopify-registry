@@ -57,7 +57,7 @@ export const EXTENSION_LOOK_TOKENS = {
   "color.border-subdued": measured("#e3e3e3", checkoutShot("banner-default.png"), "The banner edge."),
   "color.banner-fill": measured("#f5f5f5", checkoutShot("banner-default.png"), "The info banner. The file does not show the other tones."),
   "color.banner-border": measured("#e3e3e3", checkoutShot("banner-default.png")),
-  "color.page": measured("#f6f5ff", checkoutShot("supported-locations-information.png"), "The pale page behind the checkout sheet."),
+  "color.page": guessed("#fafafa", "supported-locations-information.png has a pale violet backdrop, but that file is a documentation diagram and not a checkout page.", "A very light grey stands in for the page behind the stand-in hosts. No image shows a real checkout page colour."),
   "color.scrim": measured("#646464", checkoutShot("modal-default.png")),
   "color.account-page": measured("#fafbfb", accountShot("page-default.png"), "The page behind the customer account card."),
   "color.success-fill": guessed("#e7f6ec", "Success, warning and critical banner fills are not in banner-default.png.", NO_PIXELS),

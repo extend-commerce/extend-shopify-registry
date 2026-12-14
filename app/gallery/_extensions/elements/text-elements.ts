@@ -34,14 +34,11 @@ export class STextElement extends ExtensionElement {
   static readonly spec = TEXT_SPEC;
   static readonly styles = TEXT_STYLES;
 
-  protected buildContent(root: ShadowRoot): void {
+  protected buildBody(root: ShadowRoot): void {
     const frame = document.createElement("span");
     frame.className = "frame";
     frame.append(createSlot());
     root.append(frame);
-    const responsive = document.createElement("style");
-    responsive.className = "responsive";
-    root.append(responsive);
   }
 
   protected describeHost(): string[] {
@@ -103,13 +100,10 @@ export class SHeadingElement extends ExtensionElement {
   static readonly spec = HEADING_SPEC;
   static readonly styles = HEADING_STYLES;
 
-  protected buildContent(root: ShadowRoot): void {
+  protected buildBody(root: ShadowRoot): void {
     const heading = document.createElement("h2");
     heading.append(createSlot());
     root.append(heading);
-    const responsive = document.createElement("style");
-    responsive.className = "responsive";
-    root.append(responsive);
   }
 
   // The types say a host that already renders an h2 should not also set role=heading.
@@ -180,13 +174,10 @@ export class STimeElement extends ExtensionElement {
   static readonly spec = TIME_SPEC;
   static readonly styles = TIME_STYLES;
 
-  protected buildContent(root: ShadowRoot): void {
+  protected buildBody(root: ShadowRoot): void {
     const time = document.createElement("time");
     time.append(createSlot());
     root.append(time);
-    const responsive = document.createElement("style");
-    responsive.className = "responsive";
-    root.append(responsive);
   }
 
   protected renderContent(root: ShadowRoot): void {

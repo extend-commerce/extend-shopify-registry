@@ -47,9 +47,15 @@ export class ExtensionElement extends PosElement {
 
   protected buildContent(root: ShadowRoot): void {
     super.buildContent(root);
+    this.buildBody(root);
     const responsive = document.createElement("style");
     responsive.className = "responsive";
     root.append(responsive);
+  }
+
+  /** What an element draws inside its shadow root. The base adds the style element for container queries after it, so no element appends its own. */
+  protected buildBody(root: ShadowRoot): void {
+    void root;
   }
 
   protected renderContent(root: ShadowRoot): void {

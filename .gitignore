@@ -40,8 +40,10 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# POS previews bundled by scripts/build-pos-previews.mjs
+# Previews bundled by scripts/build-pos-previews.mjs
 /public/gallery-pos/
+/public/gallery-checkout/
+/public/gallery-customer-account/
 
 # playwright
 /test-results/

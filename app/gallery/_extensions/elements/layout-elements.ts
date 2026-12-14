@@ -68,11 +68,8 @@ export class SSectionElement extends ExtensionElement {
   static readonly spec = SECTION_SPEC;
   static readonly styles = SECTION_STYLES;
 
-  protected buildContent(root: ShadowRoot): void {
+  protected buildBody(root: ShadowRoot): void {
     root.append(createElementWith("h2", "heading"), createSlot());
-    const responsive = document.createElement("style");
-    responsive.className = "responsive";
-    root.append(responsive);
   }
 
   protected describeHost(): string[] {
