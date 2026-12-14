@@ -146,6 +146,33 @@ describe("getTemplateText for the POS detail block", () => {
   });
 });
 
+describe("getTemplateText for the POS form modal", () => {
+  const text = getTemplateText("pos-form-modal", ORIGIN);
+
+  it("lists it for POS with its one target, and not for admin", () => {
+    expect(getListTemplatesText(ORIGIN, "pos")).toContain("- Targets: pos.home.modal.render");
+    expect(getListTemplatesText(ORIGIN)).not.toContain("pos-form-modal");
+  });
+
+  it("gives the target and file, the locale file and the config snippet", () => {
+    expect(text).toContain("| `pos.home.modal.render` | `~/extensions/pos-form-modal/src/FormModal.tsx` |");
+    expect(text).toContain("#### `~/extensions/pos-form-modal/locales/en.default.json`");
+    expect(text).toContain('module = "./src/FormModal.tsx"');
+  });
+
+  it("says which customer the form is about, and that the extension needs a tile to open it", () => {
+    expect(text).toContain("shopify.cart.current.value.customer");
+    expect(text).toContain("the extension also needs a tile target");
+  });
+
+  it("ends with validate for the modal's exact target and both checks for POS", () => {
+    const nextSteps = text.slice(text.indexOf("## Next steps"));
+
+    expect(nextSteps).toContain('`extensionTarget: "pos.home.modal.render"`');
+    expect(nextSteps).toContain('`check_design` with `surface: "pos"` and `target: "pos.home.modal.render"`');
+  });
+});
+
 describe("getTemplateText for the pages with a save bar", () => {
   it("shows the save bar and form field imports as the app gets them after shadcn add", () => {
     const text = getTemplateText("settings-page", ORIGIN);

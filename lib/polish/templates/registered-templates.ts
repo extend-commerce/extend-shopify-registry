@@ -5,6 +5,7 @@ import { LIST_PAGE_TEMPLATE } from "./list-page-template";
 import { ONBOARDING_TEMPLATE } from "./onboarding-template";
 import { POS_ACTION_MENU_ITEM_TEMPLATE } from "./pos-action-menu-item-template";
 import { POS_DETAIL_BLOCK_TEMPLATE } from "./pos-detail-block-template";
+import { POS_FORM_MODAL_TEMPLATE } from "./pos-form-modal-template";
 import { POS_SMART_GRID_TILE_TEMPLATE } from "./pos-smart-grid-tile-template";
 import { SETTINGS_PAGE_TEMPLATE } from "./settings-page-template";
 
@@ -18,4 +19,5 @@ export const REGISTERED_TEMPLATES: readonly TemplateEntry[] = [
   POS_SMART_GRID_TILE_TEMPLATE,
   POS_ACTION_MENU_ITEM_TEMPLATE,
   POS_DETAIL_BLOCK_TEMPLATE,
+  POS_FORM_MODAL_TEMPLATE,
 ];
