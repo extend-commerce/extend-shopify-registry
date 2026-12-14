@@ -4,7 +4,7 @@ import type { GraphqlFixture } from "../apis/fetch-stand-in";
 import type { PosScenario } from "./pos-scenario";
 
 const CUSTOMER_ID = 1001;
-// Long enough that the query never answers while a screenshot is taken or a test looks at the loading view.
+// The query never answers, so the loading view stays until the template's own timeout turns it into the failed view.
 const HOLD_LOADING_MS = 10 * 60 * 1000;
 const SAVE_DELAY_MS = 4000;
 

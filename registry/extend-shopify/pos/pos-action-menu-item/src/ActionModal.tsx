@@ -3,6 +3,7 @@ import { render } from "preact";
 import { useEffect, useState } from "preact/hooks";
 
 const DIRECT_API_URL = "shopify:admin/api/graphql.json";
+const REQUEST_TIMEOUT_MS = 10_000;
 const TIERS = ["bronze", "silver", "gold", "platinum"] as const;
 // The tier lives in a customer metafield. Change these to the metafield your shop already uses.
 const TIER_METAFIELD = { namespace: "custom", key: "loyalty_tier", type: "single_line_text_field" };
@@ -36,7 +37,7 @@ const SET_LOYALTY_TIER_MUTATION = `#graphql
 type Customer = { name: string; tier: string | null };
 type LoadState = { status: "loading" } | { status: "failed"; reason: string } | { status: "ready"; customer: Customer };
 
-// The reason is Shopify's own message, which is safe to show staff. Any other error is a broken connection or an unexpected answer.
+// Its message is safe to show staff. Any other error is a broken connection or an unexpected answer.
 class AdminRequestError extends Error {}
 
 export default async () => {
@@ -66,7 +67,19 @@ function joinMessages(entries: unknown): string | null {
   return messages.join(" ") || shopify.i18n.translate("reason_unexpected");
 }
 
-async function requestAdmin(query: string, variables: Record<string, unknown>): Promise<unknown> {
+// A request that hangs would leave staff on a spinner, so give up after REQUEST_TIMEOUT_MS.
+function withTimeout<T>(request: Promise<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new AdminRequestError(shopify.i18n.translate("reason_timeout"))), REQUEST_TIMEOUT_MS);
+    request.then(resolve, reject).finally(() => clearTimeout(timer));
+  });
+}
+
+function requestAdmin(query: string, variables: Record<string, unknown>): Promise<unknown> {
+  return withTimeout(sendToAdmin(query, variables));
+}
+
+async function sendToAdmin(query: string, variables: Record<string, unknown>): Promise<unknown> {
   const response = await fetch(DIRECT_API_URL, { method: "POST", body: JSON.stringify({ query, variables }) });
   const payload: unknown = await response.json();
   const errorMessages = joinMessages(readField(payload, "errors"));

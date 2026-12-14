@@ -153,6 +153,17 @@ test.describe("the POS action menu item page", () => {
     });
   });
 
+  test("a load that gets no answer turns into the failed view after 10 seconds, instead of a spinner with no end", async ({ page }) => {
+    await page.clock.install();
+    await page.goto(`${TEMPLATE_PAGE}?state=loading`);
+    const preview = previewOf(page);
+    await expect(preview.locator("s-spinner")).toHaveCount(1);
+
+    await page.clock.fastForward(10_000);
+
+    await expect(preview.locator("s-empty-state")).toHaveJSProperty("subheading", "Check the connection and try again. Details: Shopify took too long to answer");
+  });
+
   test("a refused save shows the banner, keeps the form and clears the banner when staff change the tier", async ({ page }) => {
     await page.goto(`${TEMPLATE_PAGE}?state=failed`);
     const preview = previewOf(page);
@@ -160,8 +171,8 @@ test.describe("the POS action menu item page", () => {
     await saveNewTier(preview);
 
     await expect(preview.locator("s-banner")).toHaveJSProperty("tone", "critical");
-    await expect(preview.locator("s-banner")).toHaveJSProperty("heading", "Loyalty tier wasn’t updated");
-    await expect(preview.locator("s-banner")).toContainText("The tier is unchanged. Try again. Details: The metafield value is not valid for this shop.");
+    await expect(preview.locator("s-banner")).toHaveJSProperty("heading", "Loyalty tier update didn’t finish");
+    await expect(preview.locator("s-banner")).toContainText("Try saving again. Details: The metafield value is not valid for this shop.");
     await expect(preview.getByRole("status")).toHaveCount(0);
     await expect(saveButtonOf(preview)).toHaveJSProperty("loading", false);
     await chooseTier(preview, "bronze");
@@ -279,7 +290,7 @@ async function expectMarkerOf(key: StateKey, preview: FrameLocator): Promise<voi
   }
   if (key === "failed") {
     await saveNewTier(preview);
-    await expect(preview.locator("s-banner")).toHaveJSProperty("heading", "Loyalty tier wasn’t updated");
+    await expect(preview.locator("s-banner")).toHaveJSProperty("heading", "Loyalty tier update didn’t finish");
   }
   if (key === "denied") {
     await saveNewTier(preview);
