@@ -554,6 +554,25 @@
         }
       ],
       "docs": "Move the files into the extension folder that `shopify app generate extension` created, and keep the shopify.extension.toml the CLI wrote. Add the two targets from the template's config snippet, then run the Shopify Dev MCP's validate on each file."
+    },
+    {
+      "name": "pos-detail-block",
+      "type": "registry:item",
+      "title": "POS detail screen block",
+      "description": "A Shopify POS block for the customer details screen, in Preact with s-* components on API version 2026-10. It shows loyalty tier and points from the Direct API, has loading, empty and error views built from text, an icon and a section, and one action that opens an s-modal to confirm redeeming points. Files go in the extension folder that the Shopify CLI created: the CLI writes shopify.extension.toml.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/pos/pos-detail-block/src/Block.tsx",
+          "type": "registry:file",
+          "target": "~/extensions/pos-detail-block/src/Block.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/pos/pos-detail-block/locales/en.default.json",
+          "type": "registry:file",
+          "target": "~/extensions/pos-detail-block/locales/en.default.json"
+        }
+      ],
+      "docs": "Move the files into the extension folder that `shopify app generate extension` created, and keep the shopify.extension.toml the CLI wrote. Add the target from the template's config snippet, declare the read_customers and write_customers access scopes, then run the Shopify Dev MCP's validate on Block.tsx."
     }
   ]
 }

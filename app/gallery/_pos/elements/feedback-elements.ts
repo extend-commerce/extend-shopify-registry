@@ -6,7 +6,7 @@ import { createElementWith, createSlot, hasAssignedContent, queryRequired } from
 import { ID_PROP } from "./shared-specs";
 
 const BADGE_STYLES = `
-  :host { display: inline-flex; align-items: center; box-sizing: border-box; block-size: var(--pos-size-badge-height); padding-inline: var(--pos-size-badge-padding-inline); border-radius: var(--pos-radius-pill); font-family: var(--pos-font-family); font-size: var(--pos-font-size-small); font-weight: var(--pos-font-weight-medium); line-height: 1; white-space: nowrap; }
+  :host { display: inline-flex; align-items: center; box-sizing: border-box; block-size: var(--pos-size-badge-height); padding-inline: var(--pos-size-badge-padding-inline) !important; border-radius: var(--pos-radius-pill); font-family: var(--pos-font-family); font-size: var(--pos-font-size-small); font-weight: var(--pos-font-weight-medium); line-height: 1; white-space: nowrap; }
 `;
 
 /** A tone name as the colour tokens spell it. `auto` is neutral, as in Shopify's other surfaces. */
@@ -115,7 +115,7 @@ const SPINNER_BAR_COUNT = 3;
 const SPINNER_BAR_DELAYS = ["0s", "-0.4s", "-0.8s"];
 
 const SPINNER_STYLES = `
-  :host { display: flex; flex-direction: column; gap: calc(var(--pos-size-spinner-gap) - var(--pos-size-spinner-bar-height)); inline-size: var(--pos-size-spinner-width); margin-inline: auto; }
+  :host { display: flex; flex-direction: column; gap: calc(var(--pos-size-spinner-gap) - var(--pos-size-spinner-bar-height)); inline-size: var(--pos-size-spinner-width); margin-inline: auto !important; }
   .bar { position: relative; overflow: hidden; block-size: var(--pos-size-spinner-bar-height); border-radius: var(--pos-radius-pill); background: var(--pos-color-spinner-track); }
   .bar i { position: absolute; inset-block: 0; inline-size: 35%; border-radius: var(--pos-radius-pill); background: var(--pos-color-spinner-segment); animation: slide var(--pos-motion-loading-duration) ease-in-out infinite alternate; }
   @keyframes slide { from { inset-inline-start: 0; } to { inset-inline-start: 65%; } }

@@ -1,0 +1,26 @@
+{
+  "name": "Loyalty status",
+  "block_heading": "Loyalty",
+  "tier_label": "Tier",
+  "tier_none": "No tier yet",
+  "points_label": "Points",
+  "points_amount": {
+    "one": "{{points}} point",
+    "other": "{{points}} points"
+  },
+  "points_below_minimum": "Redeeming starts at {{amount}}",
+  "redeem_action": "Redeem points",
+  "loading": "Loading loyalty details",
+  "empty": "{{name}} has no loyalty points yet",
+  "error_heading": "Loyalty details didn’t load",
+  "error_body": "Check the connection, then try again",
+  "try_again": "Try again",
+  "redeeming": "Redeeming {{amount}}",
+  "redeem_failed_heading": "Redeeming didn’t finish",
+  "redeem_failed_body": "Check the balance before you try again",
+  "confirm_heading": "Redeem {{amount}}",
+  "confirm_body": "This takes {{amount}} off {{name}}’s balance of {{balance}}",
+  "confirm_button": "Redeem {{amount}}",
+  "cancel_button": "Cancel",
+  "toast_redeemed": "{{amount}} redeemed for {{name}}"
+}

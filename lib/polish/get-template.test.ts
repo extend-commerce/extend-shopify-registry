@@ -119,6 +119,33 @@ describe("getTemplateText for the POS smart grid tile", () => {
   });
 });
 
+describe("getTemplateText for the POS detail block", () => {
+  const text = getTemplateText("pos-detail-block", ORIGIN);
+
+  it("lists it for POS with its one target, and not for admin", () => {
+    expect(getListTemplatesText(ORIGIN, "pos")).toContain("- Targets: pos.customer-details.block.render");
+    expect(getListTemplatesText(ORIGIN)).not.toContain("pos-detail-block");
+  });
+
+  it("gives the target and file, the locale file and the config snippet", () => {
+    expect(text).toContain("| `pos.customer-details.block.render` | `~/extensions/pos-detail-block/src/Block.tsx` |");
+    expect(text).toContain("#### `~/extensions/pos-detail-block/locales/en.default.json`");
+    expect(text).toContain('target = "pos.customer-details.block.render"');
+  });
+
+  it("carries one line in the notes for each of the other block screens", () => {
+    expect(text).toContain("pos.product-details.block.render: read shopify.product");
+    expect(text).toContain("pos.register-details.block.render: read shopify.cashDrawer");
+  });
+
+  it("ends with validate for the block's exact target and both checks for POS", () => {
+    const nextSteps = text.slice(text.indexOf("## Next steps"));
+
+    expect(nextSteps).toContain('`extensionTarget: "pos.customer-details.block.render"`');
+    expect(nextSteps).toContain('`check_design` with `surface: "pos"` and `target: "pos.customer-details.block.render"`');
+  });
+});
+
 describe("getTemplateText for the pages with a save bar", () => {
   it("shows the save bar and form field imports as the app gets them after shadcn add", () => {
     const text = getTemplateText("settings-page", ORIGIN);

@@ -50,30 +50,30 @@ describe("resolveScenarioRun for the cart and translation overrides", () => {
   });
 });
 
-describe("findScenarioState", () => {
-  it("falls back to the first state for a key it does not know", () => {
-    expect(findScenarioState(POS_FIXTURE_SCENARIO, "nope").key).toBe("ready");
-  });
-});
-
-describe("resolveScenarioRun for a state that answers one GraphQL operation differently", () => {
+describe("resolveScenarioRun for the Direct API answers of a state", () => {
   const scenario: PosScenario = {
     ...POS_FIXTURE_SCENARIO,
-    graphql: { ...POS_FIXTURE_SCENARIO.graphql, SavePoints: { data: { saved: true } } },
+    graphql: { LoyaltyPoints: { data: { customer: { tier: "Silver" } } }, OtherQuery: { data: {} } },
     states: [
       { key: "ready", label: "Ready", overrides: {} },
-      { key: "save-fails", label: "Save fails", overrides: { graphql: { SavePoints: { errors: [{ message: "Denied" }] } } } },
+      { key: "gold", label: "Gold", overrides: { graphql: { LoyaltyPoints: { data: { customer: { tier: "Gold" } } } } } },
     ],
   };
 
-  it("replaces that operation's answer and keeps the rest", () => {
-    const { graphql } = resolveScenarioRun(scenario, "save-fails", "ipad").fetch;
+  it("replaces the answer of the operation a state names and keeps the others", () => {
+    const { graphql } = resolveScenarioRun(scenario, "gold", "ipad").fetch;
 
-    expect(graphql.SavePoints).toEqual({ errors: [{ message: "Denied" }] });
-    expect(graphql.LoyaltyPoints).toEqual(POS_FIXTURE_SCENARIO.graphql.LoyaltyPoints);
+    expect(graphql.LoyaltyPoints).toEqual({ data: { customer: { tier: "Gold" } } });
+    expect(graphql.OtherQuery).toEqual({ data: {} });
   });
 
-  it("leaves the scenario's answers alone in a state that overrides nothing", () => {
-    expect(resolveScenarioRun(scenario, "ready", "ipad").fetch.graphql.SavePoints).toEqual({ data: { saved: true } });
+  it("keeps the scenario's own answers for a state with none", () => {
+    expect(resolveScenarioRun(scenario, "ready", "ipad").fetch.graphql).toEqual(scenario.graphql);
+  });
+});
+
+describe("findScenarioState", () => {
+  it("falls back to the first state for a key it does not know", () => {
+    expect(findScenarioState(POS_FIXTURE_SCENARIO, "nope").key).toBe("ready");
   });
 });
