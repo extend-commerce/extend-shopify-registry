@@ -180,10 +180,26 @@ describe("POS-TGT-08: navigation and scanner only in a modal action target", () 
     expect(ruleIdsFor("shopify.navigation.navigate('screen'); shopify.scanner.subscribe(() => {});", MODAL)).toEqual([]);
   });
 
-  it("passes a file's own navigation value, and a property that has the name", () => {
-    expect(ruleIdsFor('import { navigation } from "./routes";\nnavigation.navigate("a");', TILE)).toEqual([]);
-    expect(ruleIdsFor("const navigation = createRouter();\nnavigation.back();", TILE)).toEqual([]);
-    expect(ruleIdsFor("props.navigation.navigate('a');", TILE)).toEqual([]);
+  it.each([
+    ["an import", 'import { navigation } from "./routes";\nnavigation.navigate("a");'],
+    ["a default import", 'import navigation from "./routes";\nnavigation.navigate("a");'],
+    ["a constant", "const navigation = createRouter();\nnavigation.back();"],
+    ["a parameter", "function goBack(navigation) { navigation.back(); }"],
+    ["a typed parameter", "const goBack = (navigation: Router) => navigation.back();"],
+    ["an arrow function's only parameter", "const goBack = navigation => navigation.back();"],
+    ["a destructured value", "const { navigation } = props;\nnavigation.back();"],
+    ["a renamed destructured value", "const { router: navigation } = props;\nnavigation.back();"],
+    ["a property", "props.navigation.navigate('a');"],
+  ])("passes %s that has the name navigation", (_kind, code) => {
+    expect(ruleIdsFor(code, TILE)).toEqual([]);
+  });
+
+  it("still flags window.navigation in a file that has its own navigation value", () => {
+    expect(ruleIdsFor("function goBack(navigation) { navigation.back(); }\nwindow.navigation.back();", TILE)).toEqual(["POS-TGT-08"]);
+  });
+
+  it("still flags the global when the word is also in the text on the screen", () => {
+    expect(ruleIdsFor("const label = <s-text>Open navigation</s-text>;\nnavigation.back();", BLOCK)).toEqual(["POS-TGT-08"]);
   });
 
   it("does not read a comment or a string", () => {
