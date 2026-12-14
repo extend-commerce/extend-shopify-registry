@@ -25,6 +25,7 @@ const SIZES = ["Small", "Medium", "Large", "Extra large"];
 const MANY_VARIANTS = 120;
 const FEW_VARIANTS = 4;
 const CURSOR_PREFIX = "offset:";
+const SHOP_CURRENCY = "USD";
 
 /** A product as the template's list rows and navigation state describe it. */
 export interface InventedProduct {
@@ -56,6 +57,10 @@ function variantPrice(number: number, variantIndex: number): number {
 
 function formatAmount(amount: number): string {
   return amount.toFixed(2);
+}
+
+function toMoney(amount: number) {
+  return { amount: formatAmount(amount), currencyCode: SHOP_CURRENCY };
 }
 
 // A third of the products have no photo, scattered so that every kind of title has both looks.
@@ -99,7 +104,7 @@ function toProductNode(number: number, options: ListSelectServerOptions) {
     id: productId(number),
     title: productTitle(number, options),
     variantsCount: { count },
-    priceRangeV2: { minVariantPrice: { amount: formatAmount(Math.min(...prices)) }, maxVariantPrice: { amount: formatAmount(Math.max(...prices)) } },
+    priceRangeV2: { minVariantPrice: toMoney(Math.min(...prices)), maxVariantPrice: toMoney(Math.max(...prices)) },
     featuredMedia: imageUrl === null ? null : { preview: { image: { url: imageUrl } } },
   };
 }
@@ -178,9 +183,9 @@ export function createListSelectServer(options: ListSelectServerOptions = {}): G
     const offset = readOffset(readStringVariable(variables, "after"));
     const number = id === null ? Number.NaN : Number(id.replace("gid://shopify/Product/", "")) - FIRST_PRODUCT_ID;
     if (pageSize < 1 || Number.isNaN(offset)) return rejectBadRequest("Variable $first or $after is not valid.");
-    if (!Number.isInteger(number) || number < 1 || number > productCount) return { data: { product: null } };
+    if (!Number.isInteger(number) || number < 1 || number > productCount) return { data: { shop: { currencyCode: SHOP_CURRENCY }, product: null } };
     const variantIndexes = Array.from({ length: countVariants(number) }, (_, index) => index);
-    return { data: { product: { variants: toConnection(variantIndexes, offset, pageSize, (variantIndex) => toVariantNode(number, variantIndex)) } } };
+    return { data: { shop: { currencyCode: SHOP_CURRENCY }, product: { variants: toConnection(variantIndexes, offset, pageSize, (variantIndex) => toVariantNode(number, variantIndex)) } } };
   }
 
   return (request) => {

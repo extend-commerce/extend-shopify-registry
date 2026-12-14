@@ -505,6 +505,11 @@ function readBannerBody(screen: ParentNode): string | undefined {
   return screen.querySelector("s-banner")?.textContent?.trim();
 }
 
+/** The same shop selling in euros, while the stand-in's POS location stays in dollars. */
+function answerInEuros(_request: GraphqlRequest, answer: GraphqlFixture | undefined): GraphqlFixture | undefined {
+  return answer === undefined ? undefined : JSON.parse(JSON.stringify(answer).replaceAll('"currencyCode":"USD"', '"currencyCode":"EUR"'));
+}
+
 async function startSecondScreen(stateKey: string, options: StartOptions = {}): Promise<Started> {
   const started = await startModal(stateKey, options);
   await waitForSecondScreen(started.mount);
@@ -519,6 +524,17 @@ describe("the second screen", () => {
     expect(requests.at(-1)).toMatchObject({ operation: "ProductVariants", variables: { id: "gid://shopify/Product/1001", first: 50, after: null } });
     expect(readRows(readActiveScreen(mount)).map((row) => row.title)).toEqual(["Small", "Medium", "Large", "Extra large"]);
     expect(readRows(readActiveScreen(mount)).every((row) => /^\$\d+\.\d\d$/.test(String(row.price)))).toBe(true);
+  });
+
+  it("shows prices in the shop's currency when the POS location uses another one", async () => {
+    const { mount } = await startModal("data", { wrapServer: answerInEuros });
+    await waitForRows(mount, FIRST_PAGE_SIZE);
+    expect(readRows(readActiveScreen(mount)).every((row) => /€/.test(String(row.subtitle)))).toBe(true);
+
+    pressRow(readActiveScreen(mount), 0);
+    await waitForSecondScreen(mount);
+    await waitForRows(mount, 4);
+    expect(readRows(readActiveScreen(mount)).every((row) => /^€/.test(String(row.price)))).toBe(true);
   });
 
   it("keeps Add to cart off until staff choose a variant, and picks none for them", async () => {

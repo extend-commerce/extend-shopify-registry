@@ -94,7 +94,7 @@ describe("the invented shop of the pos-list-select preview", () => {
 
   it("answers a product that does not exist with null", () => {
     const answer = createListSelectServer()({ operationName: "ProductVariants", variables: { id: "gid://shopify/Product/999999", first: PAGE_SIZE, after: null } });
-    expect(answer).toEqual({ data: { product: null } });
+    expect(answer).toEqual({ data: { shop: { currencyCode: "USD" }, product: null } });
   });
 
   it("does not answer an operation it does not know", () => {

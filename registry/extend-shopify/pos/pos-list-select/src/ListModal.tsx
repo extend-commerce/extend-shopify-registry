@@ -28,9 +28,11 @@ const FIND_PRODUCTS_QUERY = `#graphql
         priceRangeV2 {
           minVariantPrice {
             amount
+            currencyCode
           }
           maxVariantPrice {
             amount
+            currencyCode
           }
         }
         featuredMedia {
@@ -51,6 +53,9 @@ const FIND_PRODUCTS_QUERY = `#graphql
 
 const PRODUCT_VARIANTS_QUERY = `#graphql
   query ProductVariants($id: ID!, $first: Int!, $after: String) {
+    shop {
+      currencyCode
+    }
     product(id: $id) {
       variants(first: $first, after: $after) {
         nodes {
@@ -211,16 +216,22 @@ function readConnection(connection: unknown): { nodes: unknown[]; endCursor: str
   return { nodes, endCursor: cursor, hasNextPage: hasNextPage && cursor !== null };
 }
 
-function formatPrice(amount: unknown): string {
+// The Admin API answers in the shop's currency. The session's currency belongs to the POS location and can differ, so
+// the currency always comes from the answer.
+function formatPrice(amount: unknown, currency: unknown): string {
   const value = Number(amount);
-  if (typeof amount !== "string" || !Number.isFinite(value)) throw new AdminRequestError(shopify.i18n.translate("reason_unexpected"));
-  return shopify.i18n.formatCurrency(value, { currency: shopify.session.currentSession.currency });
+  if (typeof amount !== "string" || !Number.isFinite(value) || typeof currency !== "string") throw new AdminRequestError(shopify.i18n.translate("reason_unexpected"));
+  return shopify.i18n.formatCurrency(value, { currency });
+}
+
+function formatMoney(money: unknown): string {
+  return formatPrice(readPath(money, "amount"), readPath(money, "currencyCode"));
 }
 
 function describePriceRange(node: unknown): string {
   const { i18n } = shopify;
-  const lowest = formatPrice(readPath(node, "priceRangeV2", "minVariantPrice", "amount"));
-  const highest = formatPrice(readPath(node, "priceRangeV2", "maxVariantPrice", "amount"));
+  const lowest = formatMoney(readPath(node, "priceRangeV2", "minVariantPrice"));
+  const highest = formatMoney(readPath(node, "priceRangeV2", "maxVariantPrice"));
   return lowest === highest ? lowest : i18n.translate("price_range", { lowest, highest });
 }
 
@@ -241,7 +252,7 @@ function toProductRow(node: unknown): ProductRow {
   };
 }
 
-function toVariantRow(node: unknown): VariantRow {
+function toVariantRow(node: unknown, shopCurrency: unknown): VariantRow {
   const { i18n } = shopify;
   const id = readPath(node, "id");
   const title = readPath(node, "title");
@@ -252,7 +263,7 @@ function toVariantRow(node: unknown): VariantRow {
     templateFor: "variant",
     title,
     subtitle: typeof sku === "string" && sku !== "" ? i18n.translate("variant_sku", { sku }) : "",
-    price: formatPrice(readPath(node, "price")),
+    price: formatPrice(readPath(node, "price"), shopCurrency),
   };
 }
 
@@ -267,7 +278,8 @@ async function loadVariantsPage(productId: string, after: string | null): Promis
   const product = readPath(data, "product");
   if (product === null) throw new AdminRequestError(shopify.i18n.translate("reason_no_product"));
   const { nodes, endCursor, hasNextPage } = readConnection(readPath(product, "variants"));
-  return { rows: nodes.map(toVariantRow), endCursor, hasNextPage };
+  const shopCurrency = readPath(data, "shop", "currencyCode");
+  return { rows: nodes.map((node) => toVariantRow(node, shopCurrency)), endCursor, hasNextPage };
 }
 
 // The page can repeat a row that moved while staff scrolled. A repeated id may not render, so keep the first.
