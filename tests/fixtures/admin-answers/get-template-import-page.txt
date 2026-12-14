@@ -1,0 +1,597 @@
+# Import page
+
+A page for a job your app runs on its server, such as importing a CSV of price lists. The merchant picks a file, starts the job, and comes back to the same page to see progress and the rows that need a fix. The list page's Import action should open this page.
+
+Gallery: <origin>/gallery/import-page
+Prompt for your agent: Build this page from Polish's import-page template: call get_template with name "import-page" on the Polish MCP, then follow start_here.
+
+## Registry components it needs
+
+- @extend-shopify/use-wc
+
+Install: `npx shadcn@latest add @extend-shopify/import-page`
+
+## Notes
+
+- Built from Shopify's drop zone and progress components. There is no save bar: this is a job, not a form. One primary page action, Start import, and only after a file is accepted.
+- The job lives on your server. Pass its latest view in as job. Closing this page does not stop the job: the page never calls onCancel when it unmounts, and the copy says so. Cancel import is the only way to stop it. When the merchant opens the page again, pass the job your server still has, including one that is still running.
+- The drop zone accepts .csv and text/csv. A file of another type fires droprejected, or arrives on change when the file dialog allows it, and the page shows the type error. The drop zone has no size prop, so the page rejects a file over maxFileBytes (15 megabytes unless you pass another limit) and names that limit.
+- Uploading asks the merchant to stay, because the file is still on its way to your server. Once the job is running, the page says that closing it does not stop the import. A lost progress connection says the progress can't be shown and that the import is still running. It never says the import failed. Show the job-failed banner only when your server says the job failed.
+- While the total is unknown, show a spinner. Once you have done and total, show s-progress with those numbers as value and max, and the same counts in text beside the bar. The bar draws no label of its own, so accessibilityLabel names the task. Set value and max through use-wc. React renders before Shopify's script defines the elements.
+- A clean finish is a count in the past tense. Show that toast from your app with describeCleanImportToast, then go back to the index. This page stays on the result until you navigate. A finish with row errors stays on the page in one banner, with the failed rows in a table: row number, what is wrong, and how to fix it. One banner, not one per row. The table pages every row. Pass every row. There is no cap.
+- Download row errors gives your onDownloadRowErrors the CSV from buildRowErrorsCsv. Cells that start with =, +, - or @ are escaped so a spreadsheet does not run them. Download sample CSV is yours: pass a file that matches the columns you import.
+- Load polaris-2.js on the page. Inside the Shopify admin it is already loaded.
+- Swap the price list wording for your resource's. Keep the states: no file, wrong type, too large, ready, uploading, running with an unknown total, running with counts, all imported, some rows failed, all rows failed, the job failed, and progress unavailable.
+
+## Sample copy
+
+- heading: Import price lists
+- label: Price lists
+- heading: Price list CSV
+- body: Upload a CSV with a name, a currency, and a percent off for each list
+- heading: No price list file yet
+- empty state: Choose a CSV to import your price lists
+- button: Download sample CSV
+- label: Price list CSV
+- error: That file isn’t a CSV. Choose a .csv file.
+- error: That file is too large. Choose a CSV under 15 megabytes.
+- button: Start import
+- heading: Uploading
+- label: Uploading price list CSV
+- body: Stay on this page until the upload finishes
+- heading: Importing
+- label: Importing price lists
+- body: Closing this page doesn’t stop the import. Open it again to see progress.
+- body: 40 of 200 price lists
+- button: Cancel import
+- heading: 200 price lists imported
+- toast: 200 price lists imported
+- heading: 1 price list imported
+- heading: 160 price lists imported
+- body: 40 rows need a fix. Nothing was imported for those rows.
+- body: 1 row needs a fix. Nothing was imported for that row.
+- heading: No price lists imported
+- body: 40 rows need a fix. Nothing was imported.
+- button: Download row errors
+- heading: Rows to fix
+- label: Row
+- label: Problem
+- label: Fix
+- error: Enter a percent from 0 to 100
+- heading: Price lists couldn’t be imported
+- body: Check your connection and try again
+- button: Try again
+- heading: Import progress can’t be shown
+- body: The import is still running. Closing this page doesn’t stop it.
+- button: Check progress
+
+## Rules it follows
+
+LAY-01, LAY-04, LAY-05, LAY-20, ACT-01, ACT-02, EMP-01, EMP-02, EMP-03, ERR-01, ERR-03, ERR-04, ERR-07, ERR-13, TAB-01, TAB-04, TAB-06, TAB-07, BFS-10, WRD-06, WRD-07, GRM-01, GRM-02, DES-35
+
+Call get_rules to read each rule. Fix or justify every flag in the pull request.
+
+## Kept exceptions
+
+None.
+
+## Code
+
+#### `components/import-page/import-page.tsx`
+
+```tsx
+"use client";
+
+import { buildRowErrorsCsv, MAX_IMPORT_FILE_BYTES, type FileRejectionReason, type ImportJob } from "./import-job";
+import { FileSection, ProgressSection, RowErrorsTable } from "./import-page-sections";
+import { ImportedSection, JobFailedBanner, ProgressUnavailableBanner, RowErrorsBanner } from "./import-page-states";
+
+export type ImportPageProps = {
+  /** The latest view of the job. The app loads this from its server, including when the merchant comes back. */
+  job: ImportJob;
+  backHref: string;
+  /** Files larger than this are rejected before upload. Defaults to 15 megabytes. */
+  maxFileBytes?: number;
+  onFileAccepted: (file: File) => void;
+  onFileRejected: (reason: FileRejectionReason, fileName: string) => void;
+  onStart: () => void;
+  /** Stops the job. Leaving the page must not call this. */
+  onCancel: () => void;
+  onTryAgain: () => void;
+  onCheckProgress: () => void;
+  onDownloadRowErrors: (csv: string) => void;
+  onDownloadSample: () => void;
+};
+
+function fileNameOf(job: ImportJob): string {
+  return job.phase === "empty" ? "" : job.fileName;
+}
+
+export function ImportPage({
+  job,
+  backHref,
+  maxFileBytes = MAX_IMPORT_FILE_BYTES,
+  onFileAccepted,
+  onFileRejected,
+  onStart,
+  onCancel,
+  onTryAgain,
+  onCheckProgress,
+  onDownloadRowErrors,
+  onDownloadSample,
+}: ImportPageProps) {
+  const choosingFile = job.phase === "empty" || job.phase === "rejected" || job.phase === "ready";
+  const running = job.phase === "uploading" || job.phase === "running" || job.phase === "progress-unavailable";
+  const failedRows = job.phase === "finished" ? job.rowErrors : [];
+
+  return (
+    <s-page heading="Import price lists">
+      <s-link slot="breadcrumb-actions" href={backHref}>
+        Price lists
+      </s-link>
+      {job.phase === "ready" && (
+        <s-button slot="primary-action" variant="primary" onClick={onStart}>
+          Start import
+        </s-button>
+      )}
+      {running && (
+        <s-button slot="secondary-actions" variant="secondary" onClick={onCancel}>
+          Cancel import
+        </s-button>
+      )}
+      {job.phase === "finished" && failedRows.length > 0 && (
+        <s-button slot="secondary-actions" variant="secondary" onClick={onTryAgain}>
+          Try again
+        </s-button>
+      )}
+      {job.phase === "failed" && <JobFailedBanner onTryAgain={onTryAgain} />}
+      {job.phase === "progress-unavailable" && <ProgressUnavailableBanner onCheckProgress={onCheckProgress} />}
+      {job.phase === "finished" && failedRows.length > 0 && (
+        <RowErrorsBanner
+          importedCount={job.importedCount}
+          failedCount={failedRows.length}
+          onDownload={() => onDownloadRowErrors(buildRowErrorsCsv(failedRows))}
+        />
+      )}
+      {choosingFile && (
+        <FileSection
+          fileName={fileNameOf(job)}
+          rejection={job.phase === "rejected" ? job.reason : undefined}
+          maxFileBytes={maxFileBytes}
+          mode={job.phase === "empty" ? "empty" : "chosen"}
+          onFileAccepted={onFileAccepted}
+          onFileRejected={onFileRejected}
+          onDownloadSample={onDownloadSample}
+        />
+      )}
+      {job.phase === "uploading" && <ProgressSection fileName={job.fileName} mode="uploading" done={null} total={null} />}
+      {job.phase === "running" && <ProgressSection fileName={job.fileName} mode="running" done={job.done} total={job.total} />}
+      {job.phase === "finished" && failedRows.length === 0 && (
+        <ImportedSection importedCount={job.importedCount} fileName={job.fileName} />
+      )}
+      {failedRows.length > 0 && <RowErrorsTable rowErrors={failedRows} fileName={fileNameOf(job)} />}
+    </s-page>
+  );
+}
+```
+
+#### `components/import-page/import-page-sections.tsx`
+
+```tsx
+import { useRef, useState } from "react";
+
+import { useWcEvent, useWcProperty } from "@/hooks/use-wc";
+
+import {
+  CSV_FILE_ACCEPT,
+  ROW_ERROR_PAGE_SIZE,
+  classifyChosenFile,
+  clampRowErrorPage,
+  describeImportProgress,
+  getRowErrorPage,
+  getRowErrorPageCount,
+  hasKnownProgress,
+  progressBarValue,
+  type FileRejectionReason,
+  type ImportRowError,
+} from "./import-job";
+import { CLOSING_DOES_NOT_STOP_IMPORT, readFileRejection } from "./import-page-states";
+
+function FileName({ fileName }: { fileName: string }) {
+  if (fileName === "") return null;
+  return (
+    <div className="break-all">
+      <s-text>{fileName}</s-text>
+    </div>
+  );
+}
+
+function SampleFileButton({ onDownloadSample }: { onDownloadSample: () => void }) {
+  return (
+    <s-button variant="secondary" onClick={onDownloadSample}>
+      Download sample CSV
+    </s-button>
+  );
+}
+
+// The drop zone rejects a type that is outside `accept` and fires droprejected without adding the file.
+// It has no size prop, so a CSV that is too large arrives on change and the page rejects it.
+function PriceListDropZone({
+  error,
+  maxFileBytes,
+  onFileAccepted,
+  onFileRejected,
+}: {
+  error?: string;
+  maxFileBytes: number;
+  onFileAccepted: (file: File) => void;
+  onFileRejected: (reason: FileRejectionReason, fileName: string) => void;
+}) {
+  const ref = useRef<HTMLElementTagNameMap["s-drop-zone"]>(null);
+
+  useWcEvent(ref, "change", () => {
+    const file = ref.current?.files?.[0];
+    if (!file) return;
+    const outcome = classifyChosenFile(file, maxFileBytes);
+    if (outcome === "ready") onFileAccepted(file);
+    else onFileRejected(outcome, file.name);
+  });
+  useWcEvent(ref, "droprejected", () => onFileRejected("wrong-type", ""));
+
+  return (
+    <s-drop-zone
+      ref={ref}
+      label="Price list CSV"
+      labelAccessibilityVisibility="exclusive"
+      accept={CSV_FILE_ACCEPT}
+      error={error}
+    />
+  );
+}
+
+export function FileSection({
+  fileName,
+  rejection,
+  maxFileBytes,
+  mode,
+  onFileAccepted,
+  onFileRejected,
+  onDownloadSample,
+}: {
+  fileName: string;
+  rejection?: FileRejectionReason;
+  maxFileBytes: number;
+  mode: "empty" | "chosen";
+  onFileAccepted: (file: File) => void;
+  onFileRejected: (reason: FileRejectionReason, fileName: string) => void;
+  onDownloadSample: () => void;
+}) {
+  const error = rejection ? readFileRejection(rejection, maxFileBytes) : undefined;
+
+  return (
+    <s-section heading="Price list CSV">
+      <s-stack gap="base">
+        <s-text>Upload a CSV with a name, a currency, and a percent off for each list</s-text>
+        {mode === "empty" ? (
+          <s-empty-state heading="No price list file yet">
+            <s-text slot="subheading">Choose a CSV to import your price lists</s-text>
+            <s-button slot="secondary-actions" variant="secondary" onClick={onDownloadSample}>
+              Download sample CSV
+            </s-button>
+          </s-empty-state>
+        ) : (
+          <SampleFileButton onDownloadSample={onDownloadSample} />
+        )}
+        <FileName fileName={fileName} />
+        <PriceListDropZone
+          error={error}
+          maxFileBytes={maxFileBytes}
+          onFileAccepted={onFileAccepted}
+          onFileRejected={onFileRejected}
+        />
+      </s-stack>
+    </s-section>
+  );
+}
+
+function KnownProgress({ done, total }: { done: number; total: number }) {
+  const ref = useRef<HTMLElementTagNameMap["s-progress"]>(null);
+  useWcProperty(ref, "s-progress", "max", total);
+  useWcProperty(ref, "s-progress", "value", progressBarValue(done, total));
+
+  return (
+    <s-stack gap="small">
+      <s-progress ref={ref} accessibilityLabel="Importing price lists" />
+      <s-text>{describeImportProgress(done, total)}</s-text>
+    </s-stack>
+  );
+}
+
+function UnknownProgress({ label }: { label: string }) {
+  return (
+    <s-stack direction="inline" gap="small" alignItems="center">
+      <s-spinner accessibilityLabel={label} />
+      <s-text>{label}</s-text>
+    </s-stack>
+  );
+}
+
+export function ProgressSection({
+  fileName,
+  mode,
+  done,
+  total,
+}: {
+  fileName: string;
+  mode: "uploading" | "running";
+  done: number | null;
+  total: number | null;
+}) {
+  const known = mode === "running" && hasKnownProgress(done, total);
+
+  return (
+    <s-section heading={mode === "uploading" ? "Uploading" : "Importing"}>
+      <s-stack gap="base">
+        <FileName fileName={fileName} />
+        {mode === "uploading" && <UnknownProgress label="Uploading price list CSV" />}
+        {mode === "running" && !known && <UnknownProgress label="Importing price lists" />}
+        {known && done !== null && total !== null && <KnownProgress done={done} total={total} />}
+        {mode === "uploading" ? (
+          <s-text>Stay on this page until the upload finishes</s-text>
+        ) : (
+          <s-text>{CLOSING_DOES_NOT_STOP_IMPORT}</s-text>
+        )}
+      </s-stack>
+    </s-section>
+  );
+}
+
+export function RowErrorsTable({ rowErrors, fileName }: { rowErrors: readonly ImportRowError[]; fileName: string }) {
+  const [requestedPage, setRequestedPage] = useState(1);
+  const tableRef = useRef<HTMLElementTagNameMap["s-table"]>(null);
+  const page = clampRowErrorPage(requestedPage, rowErrors.length);
+  const pageCount = getRowErrorPageCount(rowErrors.length);
+  const start = (page - 1) * ROW_ERROR_PAGE_SIZE;
+
+  useWcEvent(tableRef, "nextpage", () => setRequestedPage(page + 1));
+  useWcEvent(tableRef, "previouspage", () => setRequestedPage(page - 1));
+
+  return (
+    <s-section heading="Rows to fix" padding="none">
+      <s-box padding="base">
+        <FileName fileName={fileName} />
+      </s-box>
+      <s-table ref={tableRef} paginate={pageCount > 1} hasPreviousPage={page > 1} hasNextPage={page < pageCount}>
+        <s-table-header-row>
+          <s-table-header listSlot="kicker" format="numeric">
+            Row
+          </s-table-header>
+          <s-table-header listSlot="primary">Problem</s-table-header>
+          <s-table-header listSlot="secondary">Fix</s-table-header>
+        </s-table-header-row>
+        <s-table-body>
+          {getRowErrorPage(rowErrors, page).map((rowError, index) => (
+            <s-table-row key={start + index}>
+              <s-table-cell>{rowError.rowNumber}</s-table-cell>
+              <s-table-cell>
+                <div className="break-words">{rowError.problem}</div>
+              </s-table-cell>
+              <s-table-cell>
+                <div className="break-words">{rowError.fix}</div>
+              </s-table-cell>
+            </s-table-row>
+          ))}
+        </s-table-body>
+      </s-table>
+    </s-section>
+  );
+}
+```
+
+#### `components/import-page/import-page-states.tsx`
+
+```tsx
+import {
+  describeCleanImportToast,
+  describeFailedRows,
+  describeFinishedHeading,
+  describeTooLargeFile,
+  type FileRejectionReason,
+} from "./import-job";
+
+export const WRONG_TYPE_MESSAGE = "That file isn’t a CSV. Choose a .csv file.";
+
+export const CLOSING_DOES_NOT_STOP_IMPORT =
+  "Closing this page doesn’t stop the import. Open it again to see progress.";
+
+export function readFileRejection(reason: FileRejectionReason, maxFileBytes: number): string {
+  if (reason === "wrong-type") return WRONG_TYPE_MESSAGE;
+  return describeTooLargeFile(maxFileBytes);
+}
+
+export function JobFailedBanner({ onTryAgain }: { onTryAgain: () => void }) {
+  return (
+    <s-banner tone="critical" heading="Price lists couldn’t be imported">
+      Check your connection and try again
+      <s-button slot="secondary-actions" onClick={onTryAgain}>
+        Try again
+      </s-button>
+    </s-banner>
+  );
+}
+
+export function ProgressUnavailableBanner({ onCheckProgress }: { onCheckProgress: () => void }) {
+  return (
+    <s-banner tone="warning" heading="Import progress can’t be shown">
+      The import is still running. Closing this page doesn’t stop it.
+      <s-button slot="secondary-actions" onClick={onCheckProgress}>
+        Check progress
+      </s-button>
+    </s-banner>
+  );
+}
+
+export function RowErrorsBanner({
+  importedCount,
+  failedCount,
+  onDownload,
+}: {
+  importedCount: number;
+  failedCount: number;
+  onDownload: () => void;
+}) {
+  return (
+    <s-banner tone={importedCount === 0 ? "critical" : "warning"} heading={describeFinishedHeading(importedCount, failedCount)}>
+      {describeFailedRows(importedCount, failedCount)}
+      <s-button slot="secondary-actions" onClick={onDownload}>
+        Download row errors
+      </s-button>
+    </s-banner>
+  );
+}
+
+export function ImportedSection({ importedCount, fileName }: { importedCount: number; fileName: string }) {
+  return (
+    <s-section heading={describeCleanImportToast(importedCount)}>
+      <div className="break-all">
+        <s-text>{fileName}</s-text>
+      </div>
+    </s-section>
+  );
+}
+```
+
+#### `components/import-page/import-job.ts`
+
+```tsx
+export const CSV_FILE_ACCEPT = ".csv,text/csv";
+
+/** 15 megabytes. The drop zone has no size prop, so the page enforces this itself. */
+export const MAX_IMPORT_FILE_BYTES = 15 * 1024 * 1024;
+
+export const ROW_ERROR_PAGE_SIZE = 10;
+
+const BYTES_PER_MEGABYTE = 1024 * 1024;
+const FORMULA_START = /^[=+\-@]/;
+const countFormatter = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
+
+export type FileRejectionReason = "wrong-type" | "too-large";
+
+export type ChosenFile = {
+  name: string;
+  type: string;
+  size: number;
+};
+
+export type ImportRowError = {
+  rowNumber: number;
+  problem: string;
+  fix: string;
+};
+
+/**
+ * The job lives on the server. This page only draws the latest view of it.
+ * Leaving the page does not change the job: pass the same job back when the merchant returns.
+ */
+export type ImportJob =
+  | { phase: "empty" }
+  | { phase: "rejected"; reason: FileRejectionReason; fileName: string }
+  | { phase: "ready"; fileName: string }
+  | { phase: "uploading"; fileName: string }
+  | { phase: "running"; fileName: string; done: number | null; total: number | null }
+  | { phase: "progress-unavailable"; fileName: string }
+  | { phase: "finished"; fileName: string; importedCount: number; rowErrors: ImportRowError[] }
+  | { phase: "failed"; fileName: string };
+
+export function isCsvFile(file: ChosenFile): boolean {
+  return file.name.toLowerCase().endsWith(".csv") || file.type === "text/csv";
+}
+
+export function classifyChosenFile(file: ChosenFile, maxBytes: number): "ready" | FileRejectionReason {
+  if (!isCsvFile(file)) return "wrong-type";
+  if (file.size > maxBytes) return "too-large";
+  return "ready";
+}
+
+export function formatCount(count: number): string {
+  return countFormatter.format(count);
+}
+
+export function formatMegabytes(bytes: number): string {
+  return countFormatter.format(Math.round((bytes / BYTES_PER_MEGABYTE) * 10) / 10);
+}
+
+export function formatPriceListCount(count: number): string {
+  return `${formatCount(count)} ${count === 1 ? "price list" : "price lists"}`;
+}
+
+export function describeTooLargeFile(maxBytes: number): string {
+  return `That file is too large. Choose a CSV under ${formatMegabytes(maxBytes)} megabytes.`;
+}
+
+export function describeImportProgress(done: number, total: number): string {
+  return `${formatCount(done)} of ${formatCount(total)} price lists`;
+}
+
+export function describeCleanImportToast(importedCount: number): string {
+  return `${formatPriceListCount(importedCount)} imported`;
+}
+
+export function describeFinishedHeading(importedCount: number, failedCount: number): string {
+  if (failedCount > 0 && importedCount === 0) return "No price lists imported";
+  return describeCleanImportToast(importedCount);
+}
+
+export function describeFailedRows(importedCount: number, failedCount: number): string {
+  const rowWord = failedCount === 1 ? "row needs" : "rows need";
+  const lead = `${formatCount(failedCount)} ${rowWord} a fix.`;
+  if (importedCount === 0) return `${lead} Nothing was imported.`;
+  const those = failedCount === 1 ? "that row" : "those rows";
+  return `${lead} Nothing was imported for ${those}.`;
+}
+
+/** Both numbers are required. A missing total is an unknown length, not zero. */
+export function hasKnownProgress(done: number | null, total: number | null): boolean {
+  return done !== null && total !== null && total > 0 && done >= 0;
+}
+
+/**
+ * s-progress ignores a value above max. The sentence beside the bar keeps the real counts.
+ */
+export function progressBarValue(done: number, total: number): number {
+  return Math.min(Math.max(0, done), total);
+}
+
+export function getRowErrorPageCount(rowCount: number): number {
+  return Math.max(1, Math.ceil(rowCount / ROW_ERROR_PAGE_SIZE));
+}
+
+export function clampRowErrorPage(page: number, rowCount: number): number {
+  return Math.min(Math.max(1, page), getRowErrorPageCount(rowCount));
+}
+
+export function getRowErrorPage(rowErrors: readonly ImportRowError[], page: number): ImportRowError[] {
+  const current = clampRowErrorPage(page, rowErrors.length);
+  const start = (current - 1) * ROW_ERROR_PAGE_SIZE;
+  return rowErrors.slice(start, start + ROW_ERROR_PAGE_SIZE);
+}
+
+/**
+ * A spreadsheet runs a cell that starts with =, +, - or @. A leading apostrophe makes it text.
+ * The apostrophe is inside quotes so the file still parses as one cell.
+ */
+export function escapeCsvCell(value: string): string {
+  const startsLikeFormula = FORMULA_START.test(value);
+  const neutralised = startsLikeFormula ? `'${value}` : value;
+  if (!startsLikeFormula && !/["\r\n,]/.test(neutralised)) return neutralised;
+  return `"${neutralised.replaceAll('"', '""')}"`;
+}
+
+export function buildRowErrorsCsv(rowErrors: readonly ImportRowError[]): string {
+  const header = ["Row", "Problem", "Fix"].map(escapeCsvCell).join(",");
+  const lines = rowErrors.map((rowError) =>
+    [String(rowError.rowNumber), rowError.problem, rowError.fix].map(escapeCsvCell).join(","),
+  );
+  return [header, ...lines].join("\n");
+}
+```

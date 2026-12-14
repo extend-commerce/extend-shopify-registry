@@ -109,6 +109,30 @@ export const PREVIEW_DEFINITIONS: Record<string, PreviewDefinition> = {
       dismissed: "Press Show setup guide to bring the guide back.",
     },
   },
+  "import-page": {
+    navLabel: "Price lists",
+    states: [
+      { key: "no-file", label: "No file" },
+      { key: "wrong-type", label: "Wrong type" },
+      { key: "too-large", label: "Too large" },
+      { key: "ready", label: "Ready" },
+      { key: "uploading", label: "Uploading" },
+      { key: "running-unknown", label: "Running, unknown total" },
+      { key: "running", label: "Running" },
+      { key: "all-imported", label: "All imported" },
+      { key: "some-failed", label: "Some rows failed" },
+      { key: "all-failed", label: "All rows failed" },
+      { key: "job-failed", label: "Job failed" },
+      { key: "progress-unavailable", label: "Progress unavailable" },
+      { key: "worst-case", label: "Worst case" },
+    ],
+    options: [],
+    stateHints: {
+      ready: "Press Start import. The preview starts the upload. Leaving the page does not stop a running import.",
+      "job-failed": "Press Try again. The preview returns to no file.",
+      "progress-unavailable": "Press Check progress. The import did not fail. The preview shows the running job.",
+    },
+  },
 };
 
 function pickChoice(choices: PreviewChoice[], value: string | string[] | undefined): string {

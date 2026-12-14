@@ -210,6 +210,18 @@ describe("the empty state and onboarding templates", () => {
     expect(text).toContain("npx shadcn@latest add @extend-shopify/empty-state");
   });
 
+  it("gives the import page code, the hook it needs and the drop zone", () => {
+    const text = getTemplateText("import-page", ORIGIN);
+
+    expect(text).toContain("export function ImportPage(");
+    expect(text).toContain('from "@/hooks/use-wc"');
+    expect(text).toContain("- @extend-shopify/use-wc");
+    expect(text).toContain("s-drop-zone");
+    expect(text).toMatch(/## Rules it follows\n\n.*TAB-07/);
+    expect(getListTemplatesText(ORIGIN)).toContain("## import-page");
+    expect(getListTemplatesText(ORIGIN)).toContain("- Gallery: http://polish.test/gallery/import-page");
+  });
+
   it("gives the onboarding code, the hook it needs and the step limit rule", () => {
     const text = getTemplateText("onboarding", ORIGIN);
 

@@ -132,3 +132,29 @@ describe("the onboarding preview", () => {
     expect(onboarding.stateHints?.dismissed).toContain("Show setup guide");
   });
 });
+
+describe("the import page preview", () => {
+  const importPage = PREVIEW_DEFINITIONS["import-page"];
+
+  it("offers every job state, including a lost connection that is not a failure, and the worst case", () => {
+    expect(importPage.states.map((state) => state.key)).toEqual([
+      "no-file",
+      "wrong-type",
+      "too-large",
+      "ready",
+      "uploading",
+      "running-unknown",
+      "running",
+      "all-imported",
+      "some-failed",
+      "all-failed",
+      "job-failed",
+      "progress-unavailable",
+      "worst-case",
+    ]);
+  });
+
+  it("tells the engineer that a lost connection is not a failed import", () => {
+    expect(importPage.stateHints?.["progress-unavailable"]).toContain("did not fail");
+  });
+});
