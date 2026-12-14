@@ -112,6 +112,36 @@ export default function SetupPage() {
         </p>
       </Section>
 
+      <Section>
+        <h2 className={HEADING_CLASS}>Building for checkout</h2>
+        <p>
+          <InlineText text={guide.checkout.intro} />
+        </p>
+        <p className="font-(--es-font-weight-medium)">The checks your agent runs</p>
+        <div role="list" className="flex flex-col gap-2">
+          {guide.checkout.devMcpSteps.map((step, index) => (
+            <p key={step} role="listitem">
+              <span className="font-(--es-font-weight-medium)">{formatStepNumber(index)}</span> <InlineText text={step} />
+            </p>
+          ))}
+        </div>
+      </Section>
+
+      <Section>
+        <h2 className={HEADING_CLASS}>Building for customer accounts</h2>
+        <p>
+          <InlineText text={guide.customerAccount.intro} />
+        </p>
+        <p className="font-(--es-font-weight-medium)">The checks your agent runs</p>
+        <div role="list" className="flex flex-col gap-2">
+          {guide.customerAccount.devMcpSteps.map((step, index) => (
+            <p key={step} role="listitem">
+              <span className="font-(--es-font-weight-medium)">{formatStepNumber(index)}</span> <InlineText text={step} />
+            </p>
+          ))}
+        </div>
+      </Section>
+
       <a className="w-fit text-(color:--es-text-link) fine-hover:underline" href={GUIDE_URL}>
         Read the full setup guide for the design skills, the app word list and the opt-out steps
       </a>

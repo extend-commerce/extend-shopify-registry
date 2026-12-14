@@ -39,6 +39,14 @@ describe("readSetupGuide", () => {
     expect(guide.pos.telemetryNote).toContain("OPT_OUT_INSTRUMENTATION=true");
   });
 
+  it("reads the checkout and customer account sections in the same shape as POS", () => {
+    expect(guide.checkout.intro).toContain('surface "checkout"');
+    expect(guide.checkout.devMcpSteps[0]).toContain('`api: "polaris-checkout-extensions"`');
+    expect(guide.customerAccount.intro).toContain('surface "customer-account"');
+    expect(guide.customerAccount.devMcpSteps).toHaveLength(3);
+    expect(guide.customerAccount.devMcpSteps[2]).toContain('surface "customer-account"');
+  });
+
   it("fails loudly when the guide loses a block the page shows", () => {
     expect(() => parseSetupGuide("# Set up\n")).toThrow(/no bash block/);
   });

@@ -272,6 +272,30 @@ To set the variable instead, add an `env` entry to the server in your MCP config
 
 Check what the team wants before you opt out or stay in. Polish does not decide this for you.
 
+## 7. Build for checkout
+
+A checkout UI extension is Preact code with `s-*` components that runs inside Shopify's checkout. Polish has rules and checks for it. An agent reaches them by passing surface "checkout". Before it draws a control it reads `shopify.instructions`, and it reads the result of every cart change, because a failure comes back as `{ type: "error" }` and does not throw. Check it in a dev store, including the checkout editor. There is no gallery preview for checkout yet.
+
+### The Shopify Dev MCP steps
+
+1. Call `learn_shopify_api` with `api: "polaris-checkout-extensions"` and `version: "2026-10"`. It returns a `conversationId` that the other Dev MCP tools need.
+2. Call `validate` for every file: the `conversationId` from step 1, `api: "polaris-checkout-extensions"`, `version: "2026-10"`, the file's exact `extensionTarget`, and the code as `code: [{ content, language: "tsx" }]`. Fix the file and validate again until it is clean.
+3. Run Polish's `check_copy` on every string and `check_design` on every file, with surface "checkout" and the file's target.
+
+`validate` comes before the checks. Polish's checks cover its lint rules. `validate` is what knows each target's components.
+
+## 8. Build for customer accounts
+
+A customer account UI extension is Preact code with `s-*` components that runs on the order index, the order status page, the profile and full pages. Polish has rules and checks for it. An agent reaches them by passing surface "customer-account". It reads `shopify.instructions` before it offers a control, and on an order-status block it renders nothing when it has nothing to show. Check it with the customer account preview in a dev store. There is no gallery preview for customer accounts yet.
+
+### The Shopify Dev MCP steps
+
+1. Call `learn_shopify_api` with `api: "polaris-customer-account-extensions"` and `version: "2026-10"`. It returns a `conversationId` that the other Dev MCP tools need.
+2. Call `validate` for every file: the `conversationId` from step 1, `api: "polaris-customer-account-extensions"`, `version: "2026-10"`, the file's exact `extensionTarget`, and the code as `code: [{ content, language: "tsx" }]`. Fix the file and validate again until it is clean.
+3. Run Polish's `check_copy` on every string and `check_design` on every file, with surface "customer-account" and the file's target.
+
+The note above about the Dev MCP sending data to Shopify applies here too.
+
 ## What happens next
 
 When an agent builds a page or an extension, it follows the workflow from `start_here`. It picks a template, builds, runs `check_copy` and `check_design`, answers both checklists, then fixes every flag or writes the reason in the pull request. A flag is never an optional warning.
