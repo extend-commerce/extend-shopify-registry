@@ -7,7 +7,7 @@ import { resolveHostLayout } from "../runtime/host-layout";
 import { resolveScenarioRun } from "./pos-scenario";
 import { POS_ACTION_MENU_ITEM_SCENARIO } from "./pos-action-menu-item-scenario";
 
-const STATE_KEYS = ["menu-item", "loading", "ready", "saving", "done", "failed", "denied", "load-failed", "offline", "worst-case", "worst-case-menu-item"];
+const STATE_KEYS = ["menu-item", "loading", "ready", "saving", "done", "failed", "denied", "changed", "load-failed", "offline", "worst-case", "worst-case-menu-item"];
 const MODAL_STATE_KEYS = STATE_KEYS.filter((key) => key !== "menu-item" && key !== "worst-case-menu-item");
 
 function runOf(stateKey: string) {

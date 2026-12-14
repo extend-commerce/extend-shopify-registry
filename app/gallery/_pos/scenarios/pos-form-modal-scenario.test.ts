@@ -7,7 +7,7 @@ import { resolveHostLayout } from "../runtime/host-layout";
 import { POS_FORM_MODAL_SCENARIO } from "./pos-form-modal-scenario";
 import { resolveScenarioRun } from "./pos-scenario";
 
-const STATE_KEYS = ["empty", "filled", "errors", "saving", "saved", "failed", "denied", "loading", "load-failed", "offline", "no-customer", "worst-case"];
+const STATE_KEYS = ["empty", "filled", "errors", "saving", "saved", "failed", "denied", "changed", "loading", "load-failed", "offline", "no-customer", "worst-case"];
 
 function runOf(stateKey: string) {
   return resolveScenarioRun(POS_FORM_MODAL_SCENARIO, stateKey, "ipad");

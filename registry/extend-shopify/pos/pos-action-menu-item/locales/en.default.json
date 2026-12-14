@@ -14,6 +14,8 @@
   "toast_saved": "Loyalty tier updated to {{tier}} for {{name}}",
   "save_failed_heading": "Loyalty tier update didn’t finish",
   "save_failed_body": "Try saving again. Details: {{reason}}",
+  "tier_changed_heading": "The tier changed after you opened this screen",
+  "tier_changed_body": "An earlier save went through late, or someone else changed it. The tier saved now is shown below. If it isn’t right, save your choice again.",
   "load_failed_heading": "Loyalty tier didn’t load",
   "load_failed_body": "Check the connection and try again. Details: {{reason}}",
   "retry_button": "Try again",

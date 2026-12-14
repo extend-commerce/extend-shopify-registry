@@ -114,6 +114,7 @@ test.describe("the POS calibration page", () => {
   });
 
   test("is kept out of search engines", async ({ page }) => {
+    await serveShopifyImages(page);
     await page.goto(CALIBRATION_PAGE);
 
     await expect(page.locator("meta[name=robots]")).toHaveAttribute("content", /noindex/);

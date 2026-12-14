@@ -38,7 +38,7 @@ function dateInDays(days: number): string {
 }
 
 function customerAnswer(displayName: string, note: SavedNote | null): GraphqlFixture {
-  return { data: { customer: { displayName, metafield: note === null ? null : { value: JSON.stringify(note) } } } };
+  return { data: { customer: { displayName, metafield: note === null ? null : { value: JSON.stringify(note), compareDigest: "preview-digest-1" } } } };
 }
 
 function createSavedNote(): SavedNote {
@@ -52,11 +52,16 @@ function createSavedNote(): SavedNote {
   };
 }
 
-const SAVED_ANSWER: GraphqlFixture = { data: { metafieldsSet: { metafields: [{ value: "{}" }], userErrors: [] } } };
+const SAVED_ANSWER: GraphqlFixture = { data: { metafieldsSet: { metafields: [{ compareDigest: "preview-digest-2" }], userErrors: [] } } };
 
 // Shopify refuses a change in `userErrors` and answers with HTTP 200.
 const REFUSED_ANSWER: GraphqlFixture = {
   data: { metafieldsSet: { metafields: null, userErrors: [{ field: ["metafields", "0", "value"], message: "The metafield value is not valid JSON." }] } },
+};
+
+// The stored note changed after the screen loaded it, so the save's digest no longer matches.
+const CHANGED_ANSWER: GraphqlFixture = {
+  data: { metafieldsSet: { metafields: null, userErrors: [{ field: ["metafields", "0"], message: "The resource has been updated since it was loaded.", code: "STALE_OBJECT" }] } },
 };
 
 // A request that fails as a whole, as when the app lacks an access scope, comes back in `errors`.
@@ -92,6 +97,7 @@ function createStates(): readonly PosScenarioState[] {
     { key: "saved", label: "Saved (tap Save)", overrides: {} },
     { key: "failed", label: "Save refused (tap Save)", overrides: { graphql: { [SAVE_MUTATION]: REFUSED_ANSWER } } },
     { key: "denied", label: "Save denied (tap Save)", overrides: { graphql: { [SAVE_MUTATION]: DENIED_ANSWER } } },
+    { key: "changed", label: "Note changed elsewhere (tap Save)", overrides: { graphql: { [SAVE_MUTATION]: CHANGED_ANSWER } } },
     { key: "loading", label: "Loading", overrides: { graphql: { [LOAD_QUERY]: { ...customerAnswer("Jordan Rivera", null), delayMs: HOLD_LOADING_MS } } } },
     { key: "load-failed", label: "Load fails", overrides: { fetch: { failureMessage: "The customer service is down" } } },
     { key: "offline", label: "Offline", overrides: { connectivity: "Disconnected" } },

@@ -12,7 +12,7 @@ const LOAD_QUERY = "LoyaltyTier";
 const SAVE_MUTATION = "SetLoyaltyTier";
 
 function customerAnswer(displayName: string, tier: string | null): GraphqlFixture {
-  return { data: { customer: { displayName, metafield: tier === null ? null : { value: tier } } } };
+  return { data: { customer: { displayName, metafield: tier === null ? null : { value: tier, compareDigest: `preview-digest-${tier}` } } } };
 }
 
 const SAVED_ANSWER: GraphqlFixture = { data: { metafieldsSet: { metafields: [{ value: "gold" }], userErrors: [] } } };
@@ -20,6 +20,11 @@ const SAVED_ANSWER: GraphqlFixture = { data: { metafieldsSet: { metafields: [{ v
 // Shopify refuses a change in `userErrors` and answers with HTTP 200.
 const REFUSED_ANSWER: GraphqlFixture = {
   data: { metafieldsSet: { metafields: null, userErrors: [{ field: ["metafields", "0", "value"], message: "The metafield value is not valid for this shop." }] } },
+};
+
+// The stored tier changed after the screen loaded it, so the save's digest no longer matches.
+const CHANGED_ANSWER: GraphqlFixture = {
+  data: { metafieldsSet: { metafields: null, userErrors: [{ field: ["metafields", "0"], message: "The resource has been updated since it was loaded.", code: "STALE_OBJECT" }] } },
 };
 
 // A request that fails as a whole, as when the app lacks an access scope, comes back in `errors`.
@@ -57,6 +62,7 @@ export const POS_ACTION_MENU_ITEM_SCENARIO: PosScenario = {
     { key: "done", label: "Done (change tier, tap Save)", overrides: { isModalOpen: true } },
     { key: "failed", label: "Save refused (change tier, tap Save)", overrides: { isModalOpen: true, graphql: { [SAVE_MUTATION]: REFUSED_ANSWER } } },
     { key: "denied", label: "Save denied (change tier, tap Save)", overrides: { isModalOpen: true, graphql: { [SAVE_MUTATION]: DENIED_ANSWER } } },
+    { key: "changed", label: "Tier changed elsewhere (change tier, tap Save)", overrides: { isModalOpen: true, graphql: { [SAVE_MUTATION]: CHANGED_ANSWER } } },
     { key: "load-failed", label: "Load fails", overrides: { isModalOpen: true, fetch: { failureMessage: "The customer service is down" } } },
     { key: "offline", label: "Offline", overrides: { isModalOpen: true, connectivity: "Disconnected" } },
     {

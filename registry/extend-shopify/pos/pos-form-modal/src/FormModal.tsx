@@ -13,6 +13,7 @@ const EMAIL_MAX_LENGTH = 254;
 const ATTEMPTS = { min: 1, max: 5, initial: 3 };
 // A text field shows how many characters are left once this share of its limit remains.
 const NEAR_LIMIT_SHARE = 0.2;
+const STALE_CODE = "STALE_OBJECT";
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Direct API access needs the read_customers and write_customers access scopes in the app's TOML file.
@@ -22,6 +23,7 @@ const CONTACT_NOTE_QUERY = `#graphql
       displayName
       metafield(namespace: $namespace, key: $key) {
         value
+        compareDigest
       }
     }
   }
@@ -31,11 +33,12 @@ const SAVE_CONTACT_NOTE_MUTATION = `#graphql
   mutation SaveContactNote($metafields: [MetafieldsSetInput!]!) {
     metafieldsSet(metafields: $metafields) {
       metafields {
-        value
+        compareDigest
       }
       userErrors {
         field
         message
+        code
       }
     }
   }
@@ -45,13 +48,17 @@ type ContactMethod = (typeof CONTACT_METHODS)[number];
 type FormValues = { subject: string; method: ContactMethod | null; email: string; attempts: string; followUpOn: string; note: string };
 type FieldName = keyof FormValues;
 type FieldErrors = Partial<Record<FieldName, string>>;
-type Customer = { name: string; values: FormValues };
+type Customer = { name: string; values: FormValues; noteDigest: string | null };
+type SaveFailure = { status: "failed"; reason: string } | { status: "changed" };
 type LoadState = { status: "loading" } | { status: "failed"; reason: string } | { status: "ready"; customer: Customer };
 
 const EMPTY_VALUES: FormValues = { subject: "", method: null, email: "", attempts: String(ATTEMPTS.initial), followUpOn: "", note: "" };
 
 // Its message is safe to show staff. Any other error is a broken connection or an unexpected answer.
 class AdminRequestError extends Error {}
+
+// The stored note is not the one this screen read: an earlier save landed late, or someone else saved.
+class NoteChangedError extends Error {}
 
 export default async () => {
   render(<Extension />, document.body);
@@ -177,12 +184,21 @@ function requestAdmin(query: string, variables: Record<string, unknown>): Promis
   return withTimeout(sendToAdmin(query, variables));
 }
 
+// Shopify's fingerprint of the stored value, or null when the customer has none yet. A save sends it back, and Shopify
+// refuses the save when the stored value is no longer the one this screen read.
+function readDigest(metafield: unknown): string | null {
+  if (!isRecord(metafield)) return null;
+  if (typeof metafield.compareDigest !== "string") throw new AdminRequestError(shopify.i18n.translate("reason_unexpected"));
+  return metafield.compareDigest;
+}
+
 function readCustomer(data: unknown): Customer {
   const customer = readField(data, "customer");
   if (customer === null) throw new AdminRequestError(shopify.i18n.translate("reason_no_customer"));
   const name = readField(customer, "displayName");
   if (typeof name !== "string") throw new AdminRequestError(shopify.i18n.translate("reason_unexpected"));
-  return { name, values: readSavedValues(readField(readField(customer, "metafield"), "value")) };
+  const metafield = readField(customer, "metafield");
+  return { name, values: readSavedValues(readField(metafield, "value")), noteDigest: readDigest(metafield) };
 }
 
 async function loadCustomer(customerId: number): Promise<Customer> {
@@ -201,13 +217,19 @@ function toSavedNote(values: FormValues) {
   };
 }
 
-async function saveContactNote(customerId: number, values: FormValues): Promise<void> {
-  const metafield = { ownerId: toCustomerGid(customerId), ...NOTE_METAFIELD, value: JSON.stringify(toSavedNote(values)) };
+// A request that timed out can still reach Shopify later. Its digest is old by then, so it cannot replace a newer note.
+// Returns the digest of the note it saved.
+async function saveContactNote(customerId: number, values: FormValues, noteDigest: string | null): Promise<string | null> {
+  const metafield = { ownerId: toCustomerGid(customerId), ...NOTE_METAFIELD, value: JSON.stringify(toSavedNote(values)), compareDigest: noteDigest };
   const data = await requestAdmin(SAVE_CONTACT_NOTE_MUTATION, { metafields: [metafield] });
-  const userErrors = readField(readField(data, "metafieldsSet"), "userErrors");
+  const answer = readField(data, "metafieldsSet");
+  const userErrors = readField(answer, "userErrors");
   if (!Array.isArray(userErrors)) throw new AdminRequestError(shopify.i18n.translate("reason_unexpected"));
+  if (userErrors.some((userError) => readField(userError, "code") === STALE_CODE)) throw new NoteChangedError();
   const refusal = joinMessages(userErrors);
   if (refusal !== null) throw new AdminRequestError(refusal);
+  const savedMetafields = readField(answer, "metafields");
+  return readDigest(Array.isArray(savedMetafields) ? savedMetafields[0] : undefined);
 }
 
 function describeFailure(error: unknown): string {
@@ -253,25 +275,37 @@ function useCustomerLoad(customerId: number | undefined, isConnected: boolean, a
   return loadState;
 }
 
-function useContactSave(customerId: number, customerName: string) {
+function useContactSave(customerId: number, customer: Customer) {
   const [isSaving, setIsSaving] = useState(false);
-  const [failureReason, setFailureReason] = useState<string | null>(null);
+  const [failure, setFailure] = useState<SaveFailure | null>(null);
+  const [noteDigest, setNoteDigest] = useState(customer.noteDigest);
+
+  // Reads the digest of the note that is there now, so staff can replace it on purpose with their next save.
+  async function acceptChangedNote(): Promise<SaveFailure> {
+    try {
+      const latest = await loadCustomer(customerId);
+      setNoteDigest(latest.noteDigest);
+      return { status: "changed" };
+    } catch (error) {
+      return { status: "failed", reason: describeFailure(error) };
+    }
+  }
 
   async function save(values: FormValues) {
     if (isSaving) return;
     setIsSaving(true);
-    setFailureReason(null);
+    setFailure(null);
     try {
-      await saveContactNote(customerId, values);
-      shopify.toast.show(shopify.i18n.translate("toast_saved", { name: customerName }));
+      setNoteDigest(await saveContactNote(customerId, values, noteDigest));
+      shopify.toast.show(shopify.i18n.translate("toast_saved", { name: customer.name }));
     } catch (error) {
-      setFailureReason(describeFailure(error));
+      setFailure(error instanceof NoteChangedError ? await acceptChangedNote() : { status: "failed", reason: describeFailure(error) });
     } finally {
       setIsSaving(false);
     }
   }
 
-  return { isSaving, failureReason, save, clearFailure: () => setFailureReason(null) };
+  return { isSaving, failure, save, clearFailure: () => setFailure(null) };
 }
 
 function PageShell({ isSaving, canSave, onSave, children }: { isSaving: boolean; canSave: boolean; onSave?: () => void; children: ComponentChildren }) {
@@ -334,7 +368,7 @@ function FieldError({ message }: { message: string | undefined }) {
 }
 
 // One banner at a time. Being offline matters most, then a save that did not finish, then fields to fix.
-function FormBanner({ isConnected, failureReason, invalidFieldCount }: { isConnected: boolean; failureReason: string | null; invalidFieldCount: number }) {
+function FormBanner({ isConnected, failure, invalidFieldCount }: { isConnected: boolean; failure: SaveFailure | null; invalidFieldCount: number }) {
   const { i18n } = shopify;
   if (!isConnected) {
     return (
@@ -343,10 +377,17 @@ function FormBanner({ isConnected, failureReason, invalidFieldCount }: { isConne
       </s-banner>
     );
   }
-  if (failureReason !== null) {
+  if (failure?.status === "changed") {
+    return (
+      <s-banner tone="warning" heading={i18n.translate("note_changed_heading")}>
+        {i18n.translate("note_changed_body")}
+      </s-banner>
+    );
+  }
+  if (failure?.status === "failed") {
     return (
       <s-banner tone="critical" heading={i18n.translate("save_failed_heading")}>
-        {i18n.translate("save_failed_body", { reason: failureReason })}
+        {i18n.translate("save_failed_body", { reason: failure.reason })}
       </s-banner>
     );
   }
@@ -365,7 +406,7 @@ function ContactForm({ customerId, customer, isConnected }: { customerId: number
   // Errors are worked out from the values on every render, so a fixed field loses its error at once.
   const [leftFields, setLeftFields] = useState<readonly FieldName[]>([]);
   const [hasTriedToSave, setHasTriedToSave] = useState(false);
-  const contactSave = useContactSave(customerId, customer.name);
+  const contactSave = useContactSave(customerId, customer);
 
   const errors = validateForm(values, toDateText(new Date()));
   const invalidFieldCount = Object.keys(errors).length;
@@ -392,7 +433,7 @@ function ContactForm({ customerId, customer, isConnected }: { customerId: number
   return (
     <PageShell isSaving={contactSave.isSaving} canSave={isConnected && !contactSave.isSaving} onSave={handleSave}>
       <s-stack gap="base">
-        <FormBanner isConnected={isConnected} failureReason={contactSave.failureReason} invalidFieldCount={hasTriedToSave ? invalidFieldCount : 0} />
+        <FormBanner isConnected={isConnected} failure={contactSave.failure} invalidFieldCount={hasTriedToSave ? invalidFieldCount : 0} />
         <s-text>{i18n.translate("customer_line", { name: customer.name })}</s-text>
         <s-text-field
           label={i18n.translate("subject_label")}

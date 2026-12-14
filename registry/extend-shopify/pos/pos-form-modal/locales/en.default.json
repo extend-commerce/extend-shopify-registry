@@ -41,6 +41,8 @@
   "invalid_body": "Each field that needs a change says how to fix it",
   "save_failed_heading": "Contact note save didn’t finish",
   "save_failed_body": "Try saving again. Saving twice doesn’t duplicate the note. Details: {{reason}}",
+  "note_changed_heading": "This note changed after you opened it",
+  "note_changed_body": "An earlier save went through late, or someone else saved. Save again to replace it with yours, or reopen this screen to read it.",
   "offline_heading": "You’re offline",
   "offline_banner_body": "Contact notes can’t be saved without a connection. Your answers stay on this screen, and Save works again when the connection returns.",
   "offline_body": "Contact notes can’t be loaded or saved without a connection. This screen loads again when the connection returns.",

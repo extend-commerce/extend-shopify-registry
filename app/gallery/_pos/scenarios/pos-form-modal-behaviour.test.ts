@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeAll, describe, expect, inject, it, vi } from "vitest";
 
+import { createMetafieldServer, type MetafieldServer } from "@/tests/fixtures/metafield-server";
+
 import type { FetchStandInSettings, GraphqlFixture } from "../apis/fetch-stand-in";
 import type { StandInHostEvents } from "../apis/stand-in-settings";
 import { definePosElements } from "../elements/define-pos-elements";
@@ -222,7 +224,7 @@ describe("opening the form", () => {
   });
 
   it("opens empty when the saved value is not JSON", async () => {
-    const unreadable: GraphqlFixture = { data: { customer: { displayName: "Jordan Rivera", metafield: { value: "not json" } } } };
+    const unreadable: GraphqlFixture = { data: { customer: { displayName: "Jordan Rivera", metafield: { value: "not json", compareDigest: "digest-1" } } } };
     const { mount } = await startForm("filled", { fixtures: { ContactNote: unreadable } });
     await waitForForm(mount);
 
@@ -421,6 +423,57 @@ describe("when errors show and when they clear", () => {
   });
 });
 
+/** Opens the form on a customer whose note Shopify holds, with Shopify's check that a save is based on the latest note. */
+async function startFormOnServer(value: string | null): Promise<Started & { server: MetafieldServer }> {
+  const server = createMetafieldServer({ loadQuery: "ContactNote", saveMutation: "SaveContactNote", customerName: "Jordan Rivera", value });
+  const started = await startForm("loading");
+  session?.stopTarget(started.mount);
+  for (const operation of Object.keys(started.fixtures)) delete started.fixtures[operation];
+  started.fetchSettings.server = server.answer;
+  await session?.runTarget(FORM_TARGET, started.mount);
+  await waitForForm(started.mount);
+  return { ...started, server };
+}
+
+function readStoredSubject(server: MetafieldServer): unknown {
+  return Reflect.get(JSON.parse(server.readValue() ?? "{}"), "subject");
+}
+
+describe("a note that changed after the form opened", () => {
+  it("does not replace it unseen: says so and keeps what staff typed, then replaces it when they save again", async () => {
+    const { mount, hostEvents, server } = await startFormOnServer(null);
+    await fillValidNote(mount);
+    server.changeElsewhere(JSON.stringify({ subject: "Saved on another device" }));
+
+    tapSave(mount);
+
+    await vi.waitFor(() => expect(readBanner(mount)).toMatchObject({ tone: "warning", heading: "This note changed after you opened it" }));
+    expect(readStoredSubject(server)).toBe("Saved on another device");
+    expect(readField(mount, "s-text-field").value).toBe("Prefers calls after 5 pm");
+    expect(hostEvents.showToast).not.toHaveBeenCalled();
+
+    await vi.waitFor(() => expect(readSaveButton(mount)).toHaveProperty("disabled", false));
+    tapSave(mount);
+    await vi.waitFor(() => expect(hostEvents.showToast).toHaveBeenCalledWith("Contact note saved for Jordan Rivera"));
+    expect(readStoredSubject(server)).toBe("Prefers calls after 5 pm");
+    expect(readBanner(mount)).toBeNull();
+  });
+
+  it("saves twice in a row from the same screen, because each save brings the digest for the next one", async () => {
+    const { mount, hostEvents, server } = await startFormOnServer(null);
+    await fillValidNote(mount);
+    tapSave(mount);
+    await vi.waitFor(() => expect(hostEvents.showToast).toHaveBeenCalledTimes(1));
+
+    typeInto(readField(mount, "s-text-field"), "A second subject");
+    await vi.waitFor(() => expect(readSaveButton(mount)).toHaveProperty("disabled", false));
+    tapSave(mount);
+
+    await vi.waitFor(() => expect(hostEvents.showToast).toHaveBeenCalledTimes(2));
+    expect(readStoredSubject(server)).toBe("A second subject");
+  });
+});
+
 describe("saving", () => {
   it("sends the note as one JSON metafield on the customer, then toasts the customer's name and stays on the form", async () => {
     const { mount, hostEvents, readOperations, readVariablesOf } = await startForm("empty");
@@ -486,7 +539,7 @@ describe("saving", () => {
     await waitForForm(mount);
     tapSave(mount);
     await vi.waitFor(() => expect(readBanner(mount)?.heading).toBe("Contact note save didn’t finish"));
-    fixtures.SaveContactNote = { data: { metafieldsSet: { metafields: [{ value: "{}" }], userErrors: [] } } };
+    fixtures.SaveContactNote = { data: { metafieldsSet: { metafields: [{ compareDigest: "digest-2" }], userErrors: [] } } };
 
     tapSave(mount);
 

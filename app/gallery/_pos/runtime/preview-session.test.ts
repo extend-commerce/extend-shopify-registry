@@ -167,3 +167,62 @@ describe("running the throwaway extension from its unmodified source", () => {
     expect(Reflect.has(window, "shopify")).toBe(false);
   });
 });
+
+describe("a bundle that finishes loading after its target stopped", () => {
+  function startSlowSession(draw: () => void): { finishLoading: (index: number) => void } {
+    const pendingLoads: ((module: unknown) => void)[] = [];
+    session = createPreviewSession({
+      scope: window,
+      run: resolveScenarioRun(POS_FIXTURE_SCENARIO, undefined, "ipad"),
+      hostEvents: { presentModal: vi.fn(), showToast: vi.fn(), closeModal: vi.fn() },
+      entryBaseUrl,
+      loadModule: () => new Promise((resolve) => pendingLoads.push(resolve)),
+      onRunError: vi.fn(),
+    });
+    return { finishLoading: (index) => pendingLoads[index]?.({ default: async () => draw() }) };
+  }
+
+  it.each([
+    ["modal", MODAL_TARGET],
+    ["tile", TILE_TARGET],
+  ])("does not run the extension for a %s that closed", async (_kind, target) => {
+    const draw = vi.fn();
+    const { finishLoading } = startSlowSession(draw);
+    const mount = createMount();
+    const run = session?.runTarget(target, mount);
+    session?.stopTarget(mount);
+
+    finishLoading(0);
+    await run;
+
+    expect(draw).not.toHaveBeenCalled();
+  });
+
+  it("runs it once when the same mount opens again before the first load finished", async () => {
+    const draw = vi.fn();
+    const { finishLoading } = startSlowSession(draw);
+    const mount = createMount();
+    const firstRun = session?.runTarget(TILE_TARGET, mount);
+    session?.stopTarget(mount);
+    const secondRun = session?.runTarget(TILE_TARGET, mount);
+
+    finishLoading(0);
+    finishLoading(1);
+    await Promise.all([firstRun, secondRun]);
+
+    expect(draw).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not run the extension after the preview is gone", async () => {
+    const draw = vi.fn();
+    const { finishLoading } = startSlowSession(draw);
+    const run = session?.runTarget(TILE_TARGET, createMount());
+    session?.dispose();
+    session = undefined;
+
+    finishLoading(0);
+    await run;
+
+    expect(draw).not.toHaveBeenCalled();
+  });
+});

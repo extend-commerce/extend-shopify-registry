@@ -4,6 +4,7 @@ import { useEffect, useState } from "preact/hooks";
 
 const DIRECT_API_URL = "shopify:admin/api/graphql.json";
 const REQUEST_TIMEOUT_MS = 10_000;
+const STALE_CODE = "STALE_OBJECT";
 const TIERS = ["bronze", "silver", "gold", "platinum"] as const;
 // The tier lives in a customer metafield. Change these to the metafield your shop already uses.
 const TIER_METAFIELD = { namespace: "custom", key: "loyalty_tier", type: "single_line_text_field" };
@@ -15,6 +16,7 @@ const LOYALTY_TIER_QUERY = `#graphql
       displayName
       metafield(namespace: $namespace, key: $key) {
         value
+        compareDigest
       }
     }
   }
@@ -29,16 +31,21 @@ const SET_LOYALTY_TIER_MUTATION = `#graphql
       userErrors {
         field
         message
+        code
       }
     }
   }
 `;
 
-type Customer = { name: string; tier: string | null };
+type Customer = { name: string; tier: string | null; tierDigest: string | null };
+type SaveFailure = { status: "failed"; reason: string } | { status: "changed" };
 type LoadState = { status: "loading" } | { status: "failed"; reason: string } | { status: "ready"; customer: Customer };
 
 // Its message is safe to show staff. Any other error is a broken connection or an unexpected answer.
 class AdminRequestError extends Error {}
+
+// The stored tier is not the one this screen read: an earlier save landed late, or someone else saved.
+class TierChangedError extends Error {}
 
 export default async () => {
   render(<Extension />, document.body);
@@ -88,13 +95,22 @@ async function sendToAdmin(query: string, variables: Record<string, unknown>): P
   return readField(payload, "data");
 }
 
+// Shopify's fingerprint of the stored value, or null when the customer has none yet. A save sends it back, and Shopify
+// refuses the save when the stored value is no longer the one this screen read.
+function readDigest(metafield: unknown): string | null {
+  if (!isRecord(metafield)) return null;
+  if (typeof metafield.compareDigest !== "string") throw new AdminRequestError(shopify.i18n.translate("reason_unexpected"));
+  return metafield.compareDigest;
+}
+
 function readCustomer(data: unknown): Customer {
   const customer = readField(data, "customer");
   if (customer === null) throw new AdminRequestError(shopify.i18n.translate("reason_no_customer"));
   const name = readField(customer, "displayName");
   if (typeof name !== "string") throw new AdminRequestError(shopify.i18n.translate("reason_unexpected"));
-  const tier = readField(readField(customer, "metafield"), "value");
-  return { name, tier: typeof tier === "string" ? tier : null };
+  const metafield = readField(customer, "metafield");
+  const tier = readField(metafield, "value");
+  return { name, tier: typeof tier === "string" ? tier : null, tierDigest: readDigest(metafield) };
 }
 
 async function loadCustomer(customerId: number): Promise<Customer> {
@@ -102,10 +118,13 @@ async function loadCustomer(customerId: number): Promise<Customer> {
   return readCustomer(data);
 }
 
-async function saveTier(customerId: number, tier: string): Promise<void> {
-  const data = await requestAdmin(SET_LOYALTY_TIER_MUTATION, { metafields: [{ ownerId: toCustomerGid(customerId), ...TIER_METAFIELD, value: tier }] });
+// A request that timed out can still reach Shopify later. Its digest is old by then, so it cannot replace a newer tier.
+async function saveTier(customerId: number, tier: string, tierDigest: string | null): Promise<void> {
+  const metafield = { ownerId: toCustomerGid(customerId), ...TIER_METAFIELD, value: tier, compareDigest: tierDigest };
+  const data = await requestAdmin(SET_LOYALTY_TIER_MUTATION, { metafields: [metafield] });
   const userErrors = readField(readField(data, "metafieldsSet"), "userErrors");
   if (!Array.isArray(userErrors)) throw new AdminRequestError(shopify.i18n.translate("reason_unexpected"));
+  if (userErrors.some((userError) => readField(userError, "code") === STALE_CODE)) throw new TierChangedError();
   const refusal = joinMessages(userErrors);
   if (refusal !== null) throw new AdminRequestError(refusal);
 }
@@ -134,7 +153,7 @@ function useIsConnected(): boolean {
 }
 
 // Loads again when the connection comes back, or when `attempt` changes because staff tapped Try again.
-function useLoadState(customerId: number, isConnected: boolean, attempt: number): LoadState {
+function useLoadState(customerId: number, isConnected: boolean, attempt: number) {
   const [loadState, setLoadState] = useState<LoadState>({ status: "loading" });
 
   useEffect(() => {
@@ -154,31 +173,43 @@ function useLoadState(customerId: number, isConnected: boolean, attempt: number)
     };
   }, [customerId, isConnected, attempt]);
 
-  return loadState;
+  return { loadState, replaceCustomer: (customer: Customer) => setLoadState({ status: "ready", customer }) };
 }
 
-function useTierSave(customerId: number, customer: Customer | null, selectedTier: string | null) {
+type TierSaveOptions = { customerId: number; customer: Customer | null; selectedTier: string | null; onCustomerChanged: (customer: Customer) => void };
+
+function useTierSave({ customerId, customer, selectedTier, onCustomerChanged }: TierSaveOptions) {
   const [isSaving, setIsSaving] = useState(false);
-  const [failureReason, setFailureReason] = useState<string | null>(null);
+  const [failure, setFailure] = useState<SaveFailure | null>(null);
   // A change to save: a tier is chosen, and it differs from the one the customer has.
-  const change = customer !== null && selectedTier !== null && selectedTier !== customer.tier ? { name: customer.name, tier: selectedTier } : null;
+  const change = customer !== null && selectedTier !== null && selectedTier !== customer.tier ? { name: customer.name, tier: selectedTier, tierDigest: customer.tierDigest } : null;
+
+  // Puts the tier that is there now on the screen, so staff see it before they save over it.
+  async function showChangedTier(): Promise<SaveFailure> {
+    try {
+      onCustomerChanged(await loadCustomer(customerId));
+      return { status: "changed" };
+    } catch (error) {
+      return { status: "failed", reason: describeFailure(error) };
+    }
+  }
 
   async function save() {
     if (change === null || isSaving) return;
     setIsSaving(true);
-    setFailureReason(null);
+    setFailure(null);
     try {
-      await saveTier(customerId, change.tier);
+      await saveTier(customerId, change.tier, change.tierDigest);
       shopify.toast.show(shopify.i18n.translate("toast_saved", { name: change.name, tier: describeTier(change.tier) }));
       window.close();
     } catch (error) {
-      setFailureReason(describeFailure(error));
+      setFailure(error instanceof TierChangedError ? await showChangedTier() : { status: "failed", reason: describeFailure(error) });
     } finally {
       setIsSaving(false);
     }
   }
 
-  return { isSaving, canSave: change !== null && !isSaving, failureReason, save, clearFailure: () => setFailureReason(null) };
+  return { isSaving, canSave: change !== null && !isSaving, failure, save, clearFailure: () => setFailure(null) };
 }
 
 function LoadingView() {
@@ -212,15 +243,27 @@ function LoadFailedView({ reason, onRetry }: { reason: string; onRetry: () => vo
   );
 }
 
-function TierForm({ customer, selectedTier, failureReason, onSelect }: { customer: Customer; selectedTier: string | null; failureReason: string | null; onSelect: (tier: string | null) => void }) {
+function SaveFailureBanner({ failure }: { failure: SaveFailure }) {
+  const { i18n } = shopify;
+  if (failure.status === "changed") {
+    return (
+      <s-banner tone="warning" heading={i18n.translate("tier_changed_heading")}>
+        {i18n.translate("tier_changed_body")}
+      </s-banner>
+    );
+  }
+  return (
+    <s-banner tone="critical" heading={i18n.translate("save_failed_heading")}>
+      {i18n.translate("save_failed_body", { reason: failure.reason })}
+    </s-banner>
+  );
+}
+
+function TierForm({ customer, selectedTier, failure, onSelect }: { customer: Customer; selectedTier: string | null; failure: SaveFailure | null; onSelect: (tier: string | null) => void }) {
   const { i18n } = shopify;
   return (
     <s-stack gap="base">
-      {failureReason === null ? null : (
-        <s-banner tone="critical" heading={i18n.translate("save_failed_heading")}>
-          {i18n.translate("save_failed_body", { reason: failureReason })}
-        </s-banner>
-      )}
+      {failure === null ? null : <SaveFailureBanner failure={failure} />}
       <s-text>{describeCurrentTier(customer)}</s-text>
       <s-section heading={i18n.translate("choose_heading")}>
         <s-choice-list values={selectedTier === null ? [] : [selectedTier]} onChange={(event) => onSelect(event.currentTarget.values?.[0] ?? null)}>
@@ -240,12 +283,12 @@ function Extension() {
   const customerId = shopify.customer.id;
   const isConnected = useIsConnected();
   const [attempt, setAttempt] = useState(0);
-  const loadState = useLoadState(customerId, isConnected, attempt);
+  const { loadState, replaceCustomer } = useLoadState(customerId, isConnected, attempt);
   const [chosenTier, setChosenTier] = useState<string | null>(null);
 
   const customer = isConnected && loadState.status === "ready" ? loadState.customer : null;
   const selectedTier = chosenTier ?? customer?.tier ?? null;
-  const tierSave = useTierSave(customerId, customer, selectedTier);
+  const tierSave = useTierSave({ customerId, customer, selectedTier, onCustomerChanged: replaceCustomer });
 
   function renderBody() {
     if (!isConnected) return <OfflineView />;
@@ -255,7 +298,7 @@ function Extension() {
       <TierForm
         customer={loadState.customer}
         selectedTier={selectedTier}
-        failureReason={tierSave.failureReason}
+        failure={tierSave.failure}
         onSelect={(tier) => {
           tierSave.clearFailure();
           setChosenTier(tier);

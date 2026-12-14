@@ -10,6 +10,7 @@ const STATES = [
   { key: "saved", label: "Saved (tap Save)" },
   { key: "failed", label: "Save refused (tap Save)" },
   { key: "denied", label: "Save denied (tap Save)" },
+  { key: "changed", label: "Note changed elsewhere (tap Save)" },
   { key: "loading", label: "Loading" },
   { key: "load-failed", label: "Load fails" },
   { key: "offline", label: "Offline" },
@@ -454,6 +455,11 @@ async function expectMarkerOf(key: StateKey, preview: FrameLocator): Promise<voi
     await waitForForm(preview);
     await saveButtonOf(preview).click();
     await expect(preview.locator("s-banner")).toContainText("Access denied for metafieldsSet field");
+  }
+  if (key === "changed") {
+    await waitForForm(preview);
+    await saveButtonOf(preview).click();
+    await expect(preview.locator("s-banner")).toHaveJSProperty("heading", "This note changed after you opened it");
   }
   if (key === "loading") {
     await expect(preview.locator("s-spinner")).toHaveJSProperty("accessibilityLabel", "Loading contact note");

@@ -162,6 +162,9 @@ describe("POS-TGT-08: navigation and scanner only in a modal action target", () 
     ["shopify.scanner.subscribe(() => {})", "scanner"],
     ["shopify?.navigation.pop()", "navigation"],
     ["const { navigation } = shopify;", "navigation"],
+    ["navigation.navigate('screen');", "navigation"],
+    ["const entry = navigation.currentEntry;", "navigation"],
+    ["window.navigation.back();", "navigation"],
   ])("flags %s on a block target", (code, apiName) => {
     const { flags } = checkPosDesign({ code, target: BLOCK });
 
@@ -175,6 +178,12 @@ describe("POS-TGT-08: navigation and scanner only in a modal action target", () 
 
   it("passes the same code on a modal target", () => {
     expect(ruleIdsFor("shopify.navigation.navigate('screen'); shopify.scanner.subscribe(() => {});", MODAL)).toEqual([]);
+  });
+
+  it("passes a file's own navigation value, and a property that has the name", () => {
+    expect(ruleIdsFor('import { navigation } from "./routes";\nnavigation.navigate("a");', TILE)).toEqual([]);
+    expect(ruleIdsFor("const navigation = createRouter();\nnavigation.back();", TILE)).toEqual([]);
+    expect(ruleIdsFor("props.navigation.navigate('a');", TILE)).toEqual([]);
   });
 
   it("does not read a comment or a string", () => {

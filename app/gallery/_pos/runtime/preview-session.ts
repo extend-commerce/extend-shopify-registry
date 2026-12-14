@@ -67,6 +67,8 @@ export function createPreviewSession(options: PreviewSessionOptions): PreviewSes
   const unmounts = new Map<Element, () => void>();
   const stopListening = new Map<Element, () => void>();
   const layerStacks = new Map<Element, ScreenLayer[]>();
+  // The latest draw of each mount. Stopping a mount removes its entry, so a bundle that finishes loading later is dropped.
+  const pendingDraws = new Map<Element, symbol>();
   let activeMount: Element | undefined;
   let currentNavigation: PreviewNavigation | undefined;
 
@@ -97,7 +99,11 @@ export function createPreviewSession(options: PreviewSessionOptions): PreviewSes
   }
 
   async function drawTarget(target: PosScenarioTarget, mount: Element): Promise<void> {
-    const entry = readEntryFunction(await options.loadModule(`${options.entryBaseUrl}${target.module}.js`), target.module);
+    const draw = Symbol(target.module);
+    pendingDraws.set(mount, draw);
+    const loadedModule = await options.loadModule(`${options.entryBaseUrl}${target.module}.js`);
+    if (pendingDraws.get(mount) !== draw) return;
+    const entry = readEntryFunction(loadedModule, target.module);
     activeMount = mount;
     standIn.setTarget(target.target);
     await entry();
@@ -119,6 +125,7 @@ export function createPreviewSession(options: PreviewSessionOptions): PreviewSes
   function removeLayer(layer: ScreenLayer): void {
     unmounts.get(layer.element)?.();
     unmounts.delete(layer.element);
+    pendingDraws.delete(layer.element);
     layer.element.remove();
   }
 
@@ -129,6 +136,7 @@ export function createPreviewSession(options: PreviewSessionOptions): PreviewSes
     layerStacks.delete(mount);
     unmounts.get(mount)?.();
     unmounts.delete(mount);
+    pendingDraws.delete(mount);
   }
 
   // A modal target keeps one layer for each screen. A push draws the target again on top of the screen below, which
@@ -176,7 +184,7 @@ export function createPreviewSession(options: PreviewSessionOptions): PreviewSes
       return standIn.shopify.cart.current.subscribe(listener);
     },
     dispose() {
-      for (const mount of new Set([...unmounts.keys(), ...stopListening.keys(), ...layerStacks.keys()])) stopTarget(mount);
+      for (const mount of new Set([...unmounts.keys(), ...stopListening.keys(), ...layerStacks.keys(), ...pendingDraws.keys()])) stopTarget(mount);
       restoreNavigation?.();
       for (const restore of restores.reverse()) restore();
     },

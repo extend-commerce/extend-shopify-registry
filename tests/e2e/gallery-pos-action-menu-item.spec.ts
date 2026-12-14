@@ -10,6 +10,7 @@ const STATES = [
   "done",
   "failed",
   "denied",
+  "changed",
   "load-failed",
   "offline",
   "worst-case",
@@ -295,6 +296,10 @@ async function expectMarkerOf(key: StateKey, preview: FrameLocator): Promise<voi
   if (key === "denied") {
     await saveNewTier(preview);
     await expect(preview.locator("s-banner")).toContainText("Access denied for metafieldsSet field");
+  }
+  if (key === "changed") {
+    await saveNewTier(preview);
+    await expect(preview.locator("s-banner")).toHaveJSProperty("heading", "The tier changed after you opened this screen");
   }
   if (key === "load-failed") {
     await expect(emptyState).toHaveJSProperty("heading", "Loyalty tier didn’t load");
