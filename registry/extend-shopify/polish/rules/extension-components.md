@@ -164,6 +164,14 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 - Reason: The page menu is the overflow. The first item is the one a customer hits by mistake.
 - Source: [Menu](https://shopify.dev/docs/api/customer-account-ui-extensions/2026-10/web-components/actions/menu)
 
+## EXT-CMP-21
+
+- Check: lint
+- Surfaces: checkout, customer-account
+- Rule: An icon name is one of the names in the icon list. This holds for s-icon type, and for the icon of s-badge, s-text-field and s-number-field.
+- Reason: A name outside the list draws no icon, and the buyer sees an empty space where the mark should be.
+- Source: [Icon](https://shopify.dev/docs/api/checkout-ui-extensions/2026-10/web-components/media-and-visuals/icon)
+
 ## EXT-ACC-01
 
 - Check: lint

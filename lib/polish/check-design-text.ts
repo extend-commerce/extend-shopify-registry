@@ -19,7 +19,7 @@ export function checkDesignText({ surface = "admin", target, ...input }: CheckDe
     return renderDesignFlags(flags, { reminder: POS_CHECKLIST_REMINDER, skippedNote });
   }
   if (surface === "checkout" || surface === "customer-account") {
-    const { flags, skippedNote } = checkExtensionDesign({ code: input.code, target, language: input.language });
+    const { flags, skippedNote } = checkExtensionDesign({ code: input.code, target, surface, language: input.language });
     return renderDesignFlags(flags, { reminder: extensionReminder(surface), skippedNote });
   }
   return renderDesignFlags(checkDesign(input));

@@ -1,0 +1,87 @@
+import "@shopify/ui-extensions/preact";
+import { render } from "preact";
+import { useEffect, useState } from "preact/hooks";
+
+type Plan = { id: string; name: string; nextDelivery: string; isPaused: boolean };
+
+export default function extension() {
+  render(<PlansPage />, document.body);
+}
+
+function PlansPage() {
+  const [plans, setPlans] = useState<Plan[] | null>(null);
+  const [hasFailed, setHasFailed] = useState(false);
+  const [planToCancel, setPlanToCancel] = useState<Plan | null>(null);
+
+  useEffect(() => {
+    loadPlans().then(setPlans, () => setHasFailed(true));
+  }, []);
+
+  return (
+    <s-page heading={shopify.i18n.translate("plans.heading")}>
+      <s-button slot="primary-action" href="shopify:customer-account/orders">
+        {shopify.i18n.translate("plans.viewOrders")}
+      </s-button>
+      {hasFailed ? (
+        <s-banner tone="critical" heading={shopify.i18n.translate("plans.failedHeading")}>
+          <s-paragraph>{shopify.i18n.translate("plans.failedBody")}</s-paragraph>
+        </s-banner>
+      ) : plans === null ? (
+        <s-stack direction="inline" gap="small-200" alignItems="center">
+          <s-spinner accessibilityLabel={shopify.i18n.translate("plans.loading")} />
+        </s-stack>
+      ) : (
+        <PlanList plans={plans} onCancel={setPlanToCancel} />
+      )}
+      <s-modal id="cancel-plan" heading={shopify.i18n.translate("plans.cancelHeading")}>
+        <s-paragraph>{shopify.i18n.translate("plans.cancelBody", { name: planToCancel?.name ?? "" })}</s-paragraph>
+        <s-button slot="secondary-actions" commandFor="cancel-plan" command="--hide">
+          {shopify.i18n.translate("plans.keep")}
+        </s-button>
+        <s-button slot="primary-action" tone="critical" commandFor="cancel-plan" command="--hide">
+          {shopify.i18n.translate("plans.cancel")}
+        </s-button>
+      </s-modal>
+    </s-page>
+  );
+}
+
+function PlanList({ plans, onCancel }: { plans: Plan[]; onCancel: (plan: Plan) => void }) {
+  if (plans.length === 0) {
+    return (
+      <s-section>
+        <s-stack gap="small-200">
+          <s-heading>{shopify.i18n.translate("plans.emptyHeading")}</s-heading>
+          <s-paragraph color="subdued">{shopify.i18n.translate("plans.emptyBody")}</s-paragraph>
+        </s-stack>
+      </s-section>
+    );
+  }
+  return (
+    <s-section>
+      <s-stack gap="base">
+        {plans.map((plan) => (
+          <s-grid key={plan.id} gridTemplateColumns="1fr auto" gap="base" alignItems="center">
+            <s-stack gap="small-300">
+              <s-text type="strong">{plan.name}</s-text>
+              <s-text color="subdued">
+                {shopify.i18n.translate("plans.nextDelivery", { date: shopify.i18n.formatDate(plan.nextDelivery) })}
+              </s-text>
+              {plan.isPaused ? <s-badge tone="warning">{shopify.i18n.translate("plans.paused")}</s-badge> : null}
+            </s-stack>
+            <s-button variant="secondary" tone="critical" commandFor="cancel-plan" command="--show" onClick={() => onCancel(plan)}>
+              {shopify.i18n.translate("plans.cancel")}
+            </s-button>
+          </s-grid>
+        ))}
+      </s-stack>
+    </s-section>
+  );
+}
+
+async function loadPlans(): Promise<Plan[]> {
+  const token = await shopify.sessionToken.get();
+  const response = await fetch("https://plans.example.com/api/plans", { headers: { Authorization: `Bearer ${token}` } });
+  if (!response.ok) throw new Error("Plans request failed");
+  return response.json();
+}

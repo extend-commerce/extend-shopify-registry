@@ -39,7 +39,7 @@ Success signal: checkout and customer account pull requests reach review with no
 
 ### Checks
 
-- `check_design` for both surfaces: allowed tags for the target, unknown targets, raw HTML, CSS and classes, the old React style, and the lint rules above. The allowed tags come from the installed `@shopify/ui-extensions` types, and a drift test compares them.
+- `check_design` for both surfaces: allowed tags for the target, unknown targets, raw HTML, CSS and classes, the old React style, and the lint rules above. The allowed tags come from a table committed in the repo, because the deployed server does not ship the dev packages. A drift test compares the table with the installed `@shopify/ui-extensions` types.
 - Checks that POS already has (literal text, secrets, icon names, scanning) are shared, not copied.
 - A check never guesses. When code could be right, it passes.
 

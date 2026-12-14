@@ -116,6 +116,14 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 - Reason: A worker has no document and no access to another extension's state. Code that reaches for either fails.
 - Source: [Checkout UI extensions](https://shopify.dev/docs/api/checkout-ui-extensions/2026-10)
 
+## EXT-TGT-15
+
+- Check: lint
+- Surfaces: checkout, customer-account
+- Rule: Use only the components the target allows. A chat target allows s-chat only. The gift card and payment method detail targets do not allow s-image or s-banner.
+- Reason: A tag the target does not allow is not drawn, or breaks the extension. The component list is part of each target.
+- Source: [Checkout UI extension targets](https://shopify.dev/docs/api/checkout-ui-extensions/2026-10/targets), [Customer account UI extension targets](https://shopify.dev/docs/api/customer-account-ui-extensions/2026-10/targets)
+
 ## EXT-PRE-01
 
 - Check: lint

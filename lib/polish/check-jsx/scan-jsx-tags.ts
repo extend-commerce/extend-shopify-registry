@@ -12,6 +12,13 @@ export type JsxTextPart = {
   offset: number;
 };
 
+export type JsxExpression = {
+  /** The text between the braces, trimmed. */
+  text: string;
+  /** Offset of the first character after the `{`. */
+  offset: number;
+};
+
 export type JsxTag = {
   /** The tag name as written. An empty string is a fragment (`<>`). */
   name: string;
@@ -30,6 +37,8 @@ export type JsxTag = {
   textParts: JsxTextPart[];
   /** True when a `{...}` expression is written directly between the tags, for example `{translate("save")}`. */
   hasExpressionChild: boolean;
+  /** The `{...}` expressions written directly between the tags, in source order. */
+  expressionChildren: JsxExpression[];
   /** `textParts` joined with single spaces. */
   text: string;
 };
@@ -246,6 +255,11 @@ class JsxTagScanner {
     tag.textParts.push({ text: trimmed, offset: from + rawText.length - rawText.trimStart().length });
   }
 
+  private addExpressionChild(tag: JsxTag, from: number, to: number): void {
+    const rawText = this.source.slice(from, Math.max(from, to));
+    tag.expressionChildren.push({ text: rawText.trim(), offset: from });
+  }
+
   private readChildren(tag: JsxTag): void {
     let textStart = this.index;
     while (this.index < this.source.length) {
@@ -254,7 +268,9 @@ class JsxTagScanner {
         this.addTextPart(tag, textStart, this.index);
         tag.hasExpressionChild = true;
         this.index++;
+        const expressionStart = this.index;
         this.readExpression(tag);
+        this.addExpressionChild(tag, expressionStart, this.index - 1);
         textStart = this.index;
       } else if (this.source.startsWith("</", this.index)) {
         this.addTextPart(tag, textStart, this.index);
@@ -289,6 +305,7 @@ class JsxTagScanner {
       isInExpression,
       textParts: [],
       hasExpressionChild: false,
+      expressionChildren: [],
       text: "",
     };
     const isFragment = tag.name === "" && this.source[this.index] === ">";
