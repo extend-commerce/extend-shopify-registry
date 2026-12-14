@@ -164,3 +164,40 @@ describe("get_template for the POS detail block, called the way an agent calls i
     expect(text).toContain("s-spinner");
   });
 });
+
+describe("get_template for the POS form modal, called the way an agent calls it", () => {
+  async function getFormModal(): Promise<string> {
+    const { text, isError } = await client.callTool("get_template", { name: "pos-form-modal" });
+    expect(isError).toBe(false);
+    return text;
+  }
+
+  it("lists the form modal for POS with its target", async () => {
+    const { text } = await client.callTool("list_templates", { surface: "pos" });
+
+    expect(text).toContain("pos-form-modal");
+    expect(text).toContain("- Targets: pos.home.modal.render");
+  });
+
+  it("returns the modal file, the locale file and the config snippet, with the Direct API call in the code", async () => {
+    const text = await getFormModal();
+
+    expect(text).toContain("~/extensions/pos-form-modal/src/FormModal.tsx");
+    expect(text).toContain("~/extensions/pos-form-modal/locales/en.default.json");
+    expect(text).toContain('target = "pos.home.modal.render"');
+    expect(text).toContain("shopify:admin/api/graphql.json");
+    expect(text).toContain("metafieldsSet");
+  });
+
+  it("passes check_design for POS on the code it returns, for the modal target", async () => {
+    const text = await getFormModal();
+    const afterHeading = text.split("#### `~/extensions/pos-form-modal/src/FormModal.tsx`")[1];
+    const code = /```tsx\n([\s\S]*?)\n```/.exec(afterHeading ?? "")?.[1];
+    if (!code) throw new Error("No code block for FormModal.tsx in the template answer");
+
+    const answer = await client.callTool("check_design", { code, language: "tsx", surface: "pos", target: "pos.home.modal.render" });
+
+    expect(answer.isError).toBe(false);
+    expect(answer.text).toContain("No design rule flags found.");
+  });
+});
