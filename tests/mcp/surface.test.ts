@@ -163,13 +163,16 @@ describe("the surface parameter, called the way an agent calls it", () => {
       );
     });
 
-    it("get_rules says none yet", async () => {
-      const { text, isError } = await client.callTool("get_rules", { topic: "copy", surface });
+    it("get_rules for copy returns buyer rules, and a topic with none names the ones that have some", async () => {
+      const copy = await client.callTool("get_rules", { topic: "copy", surface });
+      const layout = await client.callTool("get_rules", { topic: "layout", surface });
 
-      expect(isError).toBe(false);
-      expect(text).toBe(
-        `Surface: ${surface}\n\nThere are no ${surface} rules for the topic "copy". Topics with ${surface} rules: none yet.\n`,
-      );
+      expect(copy.isError).toBe(false);
+      expect(copy.text).toContain("## EXT-CPY-01");
+      expect(copy.text).toContain("## GRM-02");
+      expect(layout.isError).toBe(false);
+      expect(layout.text).toContain(`There are no ${surface} rules for the topic "layout".`);
+      expect(layout.text).toContain("extension targets");
     });
 
     it("check_copy runs no surface rules and still flags a shared banned word", async () => {

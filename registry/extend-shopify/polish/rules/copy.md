@@ -14,7 +14,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## VOI-02
 
 - Check: review
-- Surfaces: admin, pos
+- Surfaces: admin, pos, checkout, customer-account
 - Rule: Be honest about mistakes, including the app's own. Be direct, not cold.
 - Reason: Shopify's voice and tone guidelines say so. Read the source for the original wording.
 - Source: [Voice and tone guidelines](https://shopify.dev/docs/apps/design/content/voice-and-tone)
@@ -30,7 +30,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## VOI-04
 
 - Check: lint
-- Surfaces: admin, pos
+- Surfaces: admin, pos, checkout, customer-account
 - Rule: Avoid generalising words about success ("every", "all", "most").
 - Reason: Shopify's voice and tone guidelines say so. Read the source for the original wording.
 - Source: [Voice and tone guidelines](https://shopify.dev/docs/apps/design/content/voice-and-tone), [Grammar and mechanics guidelines](https://shopify.dev/docs/apps/design/content/grammar-and-mechanics)
@@ -38,7 +38,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## VOI-05
 
 - Check: review
-- Surfaces: admin, pos
+- Surfaces: admin, pos, checkout, customer-account
 - Rule: Be specific about benefits without making them sound better than they are. Do not oversell or overpromise.
 - Reason: Shopify's voice and tone guidelines say so. Read the source for the original wording.
 - Source: [Voice and tone guidelines](https://shopify.dev/docs/apps/design/content/voice-and-tone)
@@ -54,7 +54,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## VOI-07
 
 - Check: review
-- Surfaces: admin, pos
+- Surfaces: admin, pos, checkout, customer-account
 - Rule: Never tell merchants how they feel. Focus on the situation, not the emotion.
 - Reason: Shopify's voice and tone guidelines say so. Read the source for the original wording.
 - Source: [Voice and tone guidelines](https://shopify.dev/docs/apps/design/content/voice-and-tone)
@@ -70,7 +70,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## VOI-09
 
 - Check: review
-- Surfaces: admin, pos
+- Surfaces: admin, pos, checkout, customer-account
 - Rule: Use matching wording for matching actions ("Delete product", "Delete collection").
 - Reason: Shopify's voice and tone guidelines say so. Read the source for the original wording.
 - Source: [Voice and tone guidelines](https://shopify.dev/docs/apps/design/content/voice-and-tone)
@@ -78,7 +78,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## VOI-10
 
 - Check: review
-- Surfaces: admin, pos
+- Surfaces: admin, pos, checkout, customer-account
 - Rule: Confirm routine saves briefly ("Product saved"), ideally in a toast. Do not call simple actions "successes" ("You successfully added...").
 - Reason: Shopify's voice and tone guidelines say so. Read the source for the original wording.
 - Source: [Voice and tone guidelines](https://shopify.dev/docs/apps/design/content/voice-and-tone)
@@ -86,7 +86,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## VOI-11
 
 - Check: review
-- Surfaces: admin, pos
+- Surfaces: admin, pos, checkout, customer-account
 - Rule: Do not congratulate on routine steps. Celebrate only rare, truly big moments, and never take credit for the merchant's win.
 - Reason: Shopify's voice and tone guidelines say so. Read the source for the original wording.
 - Source: [Voice and tone guidelines](https://shopify.dev/docs/apps/design/content/voice-and-tone)
@@ -94,7 +94,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## VOI-12
 
 - Check: review
-- Surfaces: admin, pos
+- Surfaces: admin, pos, checkout, customer-account
 - Rule: When motivating action, give the next step and why. Do not promise outcomes ("You're just a few steps away from your first order").
 - Reason: Shopify's voice and tone guidelines say so. Read the source for the original wording.
 - Source: [Voice and tone guidelines](https://shopify.dev/docs/apps/design/content/voice-and-tone)
@@ -102,7 +102,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## VOI-13
 
 - Check: review
-- Surfaces: admin, pos
+- Surfaces: admin, pos, checkout, customer-account
 - Rule: Match tone to the situation: errors are more direct than onboarding tips.
 - Reason: Shopify's content guidelines say so. Read the source for the original wording.
 - Source: [Content guidelines](https://shopify.dev/docs/apps/design/content), [Voice and tone guidelines](https://shopify.dev/docs/apps/design/content/voice-and-tone)
@@ -110,7 +110,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## CON-01
 
 - Check: review
-- Surfaces: admin, pos
+- Surfaces: admin, pos, checkout, customer-account
 - Rule: Write plain language, around US grade 7. No jargon, idioms or ironic phrasing, because many merchants read in a second language.
 - Reason: Shopify's content guidelines say so. Read the source for the original wording.
 - Source: [Content guidelines](https://shopify.dev/docs/apps/design/content)
@@ -118,7 +118,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## CON-02
 
 - Check: review
-- Surfaces: admin, pos
+- Surfaces: admin, pos, checkout, customer-account
 - Rule: Make content scannable: headings, bullets, short sentences. No large blocks of text.
 - Reason: Shopify's content guidelines say so. Read the source for the original wording.
 - Source: [Content guidelines](https://shopify.dev/docs/apps/design/content), [Built for Shopify requirements](https://shopify.dev/docs/apps/launch/built-for-shopify/requirements)
@@ -126,7 +126,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## CON-03
 
 - Check: lint
-- Surfaces: admin, pos
+- Surfaces: admin, pos, checkout, customer-account
 - Rule: Use one term per concept and action. Remove synonyms (Upload image vs Add photos).
 - Reason: Shopify's content guidelines say so. Read the source for the original wording.
 - Source: [Content guidelines](https://shopify.dev/docs/apps/design/content)
@@ -134,7 +134,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## CON-04
 
 - Check: lint
-- Surfaces: admin, pos
+- Surfaces: admin, pos, checkout, customer-account
 - Rule: CTAs start with a strong verb in active voice.
 - Reason: Shopify's content guidelines say so. Read the source for the original wording.
 - Source: [Content guidelines](https://shopify.dev/docs/apps/design/content)
@@ -142,7 +142,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## CON-05
 
 - Check: review
-- Surfaces: admin, pos
+- Surfaces: admin, pos, checkout, customer-account
 - Rule: Prioritise the most important information and tasks. Break complicated tasks into single-action steps.
 - Reason: Shopify's content guidelines say so. Read the source for the original wording.
 - Source: [Content guidelines](https://shopify.dev/docs/apps/design/content)
@@ -158,7 +158,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## CON-07
 
 - Check: review
-- Surfaces: admin, pos
+- Surfaces: admin, pos, checkout, customer-account
 - Rule: No prominent spelling or grammar errors in headings, nav items or CTAs. Every phrase has enough context to understand.
 - Reason: Built for Shopify requirement 4.2.1. Apps are rejected for breaking it.
 - Source: [Built for Shopify requirements](https://shopify.dev/docs/apps/launch/built-for-shopify/requirements)
@@ -173,6 +173,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## CON-09
 
 - Check: lint
+- Surfaces: admin, checkout, customer-account
 - Rule: Link text is never "click here" or "here". At most one "Learn more" link per screen.
 - Reason: Shopify's grammar and mechanics guidelines say so. Read the source for the original wording.
 - Source: [Grammar and mechanics guidelines](https://shopify.dev/docs/apps/design/content/grammar-and-mechanics)
@@ -180,6 +181,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## CON-10
 
 - Check: lint
+- Surfaces: admin, checkout, customer-account
 - Rule: Keep punctuation outside the link unless the link is a full sentence. A question mark stays inside.
 - Reason: Shopify's grammar and mechanics guidelines say so. Read the source for the original wording.
 - Source: [Grammar and mechanics guidelines](https://shopify.dev/docs/apps/design/content/grammar-and-mechanics)
@@ -187,7 +189,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## GRM-01
 
 - Check: lint
-- Surfaces: admin, pos
+- Surfaces: admin, pos, checkout, customer-account
 - Rule: American English spelling (Color, Center, Canceled).
 - Reason: Shopify's grammar and mechanics guidelines say so. Read the source for the original wording.
 - Source: [Grammar and mechanics guidelines](https://shopify.dev/docs/apps/design/content/grammar-and-mechanics), [Built for Shopify requirements](https://shopify.dev/docs/apps/launch/built-for-shopify/requirements)
@@ -195,7 +197,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## GRM-02
 
 - Check: lint
-- Surfaces: admin, pos
+- Surfaces: admin, pos, checkout, customer-account
 - Rule: Sentence case for headings, subheadings, buttons, card titles and email subjects.
 - Reason: Shopify's grammar and mechanics guidelines say so. Read the source for the original wording.
 - Source: [Grammar and mechanics guidelines](https://shopify.dev/docs/apps/design/content/grammar-and-mechanics)
@@ -203,7 +205,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## GRM-03
 
 - Check: lint
-- Surfaces: admin, pos
+- Surfaces: admin, pos, checkout, customer-account
 - Rule: Capitalise proper and Shopify-unique product names. Keep ordinary feature words lowercase (blogs, navigation, admin, page).
 - Reason: Shopify's grammar and mechanics guidelines say so. Read the source for the original wording.
 - Source: [Grammar and mechanics guidelines](https://shopify.dev/docs/apps/design/content/grammar-and-mechanics)
@@ -211,7 +213,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## GRM-04
 
 - Check: lint
-- Surfaces: admin, pos
+- Surfaces: admin, pos, checkout, customer-account
 - Rule: Use contractions (can't, it's, you're).
 - Reason: Shopify's grammar and mechanics guidelines say so. Read the source for the original wording.
 - Source: [Grammar and mechanics guidelines](https://shopify.dev/docs/apps/design/content/grammar-and-mechanics)
@@ -219,7 +221,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## GRM-05
 
 - Check: lint
-- Surfaces: admin, pos
+- Surfaces: admin, pos, checkout, customer-account
 - Rule: Use bold rarely. Never as a heading, on proper nouns, merchant input or checkbox titles.
 - Reason: Shopify's grammar and mechanics guidelines say so. Read the source for the original wording.
 - Source: [Grammar and mechanics guidelines](https://shopify.dev/docs/apps/design/content/grammar-and-mechanics)
@@ -227,7 +229,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## GRM-06
 
 - Check: lint
-- Surfaces: admin, pos
+- Surfaces: admin, pos, checkout, customer-account
 - Rule: Headings are informative, short, one sentence, and have no ending punctuation.
 - Reason: Shopify's grammar and mechanics guidelines say so. Read the source for the original wording.
 - Source: [Grammar and mechanics guidelines](https://shopify.dev/docs/apps/design/content/grammar-and-mechanics)
@@ -235,7 +237,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## GRM-07
 
 - Check: lint
-- Surfaces: admin, pos
+- Surfaces: admin, pos, checkout, customer-account
 - Rule: Do not use periods in interface copy of a single sentence. Use them when there are two or more sentences.
 - Reason: Shopify's grammar and mechanics guidelines say so. Read the source for the original wording.
 - Source: [Grammar and mechanics guidelines](https://shopify.dev/docs/apps/design/content/grammar-and-mechanics)
@@ -243,7 +245,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## GRM-08
 
 - Check: lint
-- Surfaces: admin, pos
+- Surfaces: admin, pos, checkout, customer-account
 - Rule: Avoid exclamation marks. At most one per page, only for truly exciting moments.
 - Reason: Shopify's grammar and mechanics guidelines say so. Read the source for the original wording.
 - Source: [Grammar and mechanics guidelines](https://shopify.dev/docs/apps/design/content/grammar-and-mechanics)
@@ -259,7 +261,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## GRM-10
 
 - Check: lint
-- Surfaces: admin, pos
+- Surfaces: admin, pos, checkout, customer-account
 - Rule: Avoid colons and semicolons in sentences. Use a colon to introduce a bulleted list.
 - Reason: Shopify's grammar and mechanics guidelines say so. Read the source for the original wording.
 - Source: [Grammar and mechanics guidelines](https://shopify.dev/docs/apps/design/content/grammar-and-mechanics)
@@ -267,7 +269,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## GRM-11
 
 - Check: lint
-- Surfaces: admin, pos
+- Surfaces: admin, pos, checkout, customer-account
 - Rule: No ampersands. Write "and".
 - Reason: Shopify's grammar and mechanics guidelines say so. Read the source for the original wording.
 - Source: [Grammar and mechanics guidelines](https://shopify.dev/docs/apps/design/content/grammar-and-mechanics)
@@ -275,7 +277,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## GRM-12
 
 - Check: lint
-- Surfaces: admin, pos
+- Surfaces: admin, pos, checkout, customer-account
 - Rule: Use the Oxford comma in sentences with three or more items.
 - Reason: Shopify's grammar and mechanics guidelines say so. Read the source for the original wording.
 - Source: [Grammar and mechanics guidelines](https://shopify.dev/docs/apps/design/content/grammar-and-mechanics)
@@ -283,7 +285,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## GRM-13
 
 - Check: lint
-- Surfaces: admin, pos
+- Surfaces: admin, pos, checkout, customer-account
 - Rule: Use curly quotes and curly apostrophes, never straight ones.
 - Reason: Shopify's grammar and mechanics guidelines say so. Read the source for the original wording.
 - Source: [Grammar and mechanics guidelines](https://shopify.dev/docs/apps/design/content/grammar-and-mechanics)
@@ -291,7 +293,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## GRM-14
 
 - Check: lint
-- Surfaces: admin, pos
+- Surfaces: admin, pos, checkout, customer-account
 - Rule: Use the single ellipsis character, never three periods. Use ellipses only for truncation, not trailing off.
 - Reason: Shopify's grammar and mechanics guidelines say so. Read the source for the original wording.
 - Source: [Grammar and mechanics guidelines](https://shopify.dev/docs/apps/design/content/grammar-and-mechanics)
@@ -299,7 +301,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## GRM-15
 
 - Check: lint
-- Surfaces: admin, pos
+- Surfaces: admin, pos, checkout, customer-account
 - Rule: Em dashes only when two sentences would not be clearer, and without spaces. En dash without spaces for ranges (5–10).
 - Reason: Shopify's grammar and mechanics guidelines say so. Read the source for the original wording.
 - Source: [Grammar and mechanics guidelines](https://shopify.dev/docs/apps/design/content/grammar-and-mechanics)
@@ -307,7 +309,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## GRM-16
 
 - Check: lint
-- Surfaces: admin, pos
+- Surfaces: admin, pos, checkout, customer-account
 - Rule: Hyphenate compound modifiers before a noun (high-risk order). Write "ecommerce" and "email" without a hyphen.
 - Reason: Shopify's grammar and mechanics guidelines say so. Read the source for the original wording.
 - Source: [Grammar and mechanics guidelines](https://shopify.dev/docs/apps/design/content/grammar-and-mechanics)
@@ -315,7 +317,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## GRM-17
 
 - Check: lint
-- Surfaces: admin, pos
+- Surfaces: admin, pos, checkout, customer-account
 - Rule: Put merchant input in quotation marks when it appears in running text ("cat shirt").
 - Reason: Shopify's grammar and mechanics guidelines say so. Read the source for the original wording.
 - Source: [Grammar and mechanics guidelines](https://shopify.dev/docs/apps/design/content/grammar-and-mechanics)
@@ -363,7 +365,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## GRM-23
 
 - Check: lint
-- Surfaces: admin, pos
+- Surfaces: admin, pos, checkout, customer-account
 - Rule: Units: a space before the unit, no plural (4 lb), one unit at the end of a series, decimals not fractions. Metric except in the US, Liberia and Myanmar.
 - Reason: Shopify's grammar and mechanics guidelines say so. Read the source for the original wording.
 - Source: [Grammar and mechanics guidelines](https://shopify.dev/docs/apps/design/content/grammar-and-mechanics)
@@ -371,7 +373,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## GRM-24
 
 - Check: lint
-- Surfaces: admin, pos
+- Surfaces: admin, pos, checkout, customer-account
 - Rule: Ranges: "$50.00 and up" or "100 or more", never "$50+" or ">100".
 - Reason: Shopify's grammar and mechanics guidelines say so. Read the source for the original wording.
 - Source: [Grammar and mechanics guidelines](https://shopify.dev/docs/apps/design/content/grammar-and-mechanics)
@@ -379,7 +381,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## GRM-25
 
 - Check: review
-- Surfaces: admin, pos
+- Surfaces: admin, pos, checkout, customer-account
 - Rule: Address merchants as "you", not "I" or "my" (except consent checkboxes).
 - Reason: Shopify's grammar and mechanics guidelines say so. Read the source for the original wording.
 - Source: [Grammar and mechanics guidelines](https://shopify.dev/docs/apps/design/content/grammar-and-mechanics)
@@ -387,7 +389,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## GRM-26
 
 - Check: review
-- Surfaces: admin, pos
+- Surfaces: admin, pos, checkout, customer-account
 - Rule: Name the app on first reference. Use "we" only after that in the same section. Do not repeat the app name needlessly.
 - Reason: Shopify's grammar and mechanics guidelines say so. Read the source for the original wording.
 - Source: [Grammar and mechanics guidelines](https://shopify.dev/docs/apps/design/content/grammar-and-mechanics), [Content guidelines](https://shopify.dev/docs/apps/design/content)
@@ -403,6 +405,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## GRM-28
 
 - Check: review
+- Surfaces: admin, checkout, customer-account
 - Rule: Let the platform localise dates, numbers and time where it can (`Intl.DateTimeFormat` for time). The US-English rules above are the base.
 - Reason: Shopify's grammar and mechanics guidelines say so. Read the source for the original wording.
 - Source: [Grammar and mechanics guidelines](https://shopify.dev/docs/apps/design/content/grammar-and-mechanics)
@@ -410,7 +413,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## WRD-01
 
 - Check: review
-- Surfaces: admin, pos
+- Surfaces: admin, pos, checkout, customer-account
 - Rule: Name what is loading in the spinner's accessibility label: `Loading orders`.
 - Reason: Drawn from Shopify's own examples in its App Home documentation. The live admin was not checked.
 - Source: [Spinner](https://shopify.dev/docs/api/app-home/latest/web-components/feedback-and-status-indicators/spinner)
@@ -418,7 +421,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## WRD-02
 
 - Check: review
-- Surfaces: admin, pos
+- Surfaces: admin, pos, checkout, customer-account
 - Rule: Pair a section spinner with visible text: `Loading products`.
 - Reason: Drawn from Shopify's own examples in its App Home documentation. The live admin was not checked.
 - Source: [Spinner](https://shopify.dev/docs/api/app-home/latest/web-components/feedback-and-status-indicators/spinner)
@@ -426,7 +429,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## WRD-03
 
 - Check: lint
-- Surfaces: admin, pos
+- Surfaces: admin, pos, checkout, customer-account
 - Rule: No ellipsis in loading text or placeholders. Write `Loading orders`, not `Loading orders...`.
 - Reason: Shopify's grammar rule bans three periods and trailing ellipses, and its own loading examples break it. We follow the rule.
 - Source: [Grammar and mechanics](https://shopify.dev/docs/apps/design/content/grammar-and-mechanics), [Copy rules decision (ticket 8)](https://github.com/extend-commerce/extend-shopify-registry/issues/8)
@@ -434,7 +437,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## WRD-04
 
 - Check: review
-- Surfaces: admin, pos
+- Surfaces: admin, pos, checkout, customer-account
 - Rule: Word a save in progress with a present participle: `Saving`.
 - Reason: Drawn from Shopify's own examples in its App Home documentation. The live admin was not checked.
 - Source: [Spinner](https://shopify.dev/docs/api/app-home/latest/web-components/feedback-and-status-indicators/spinner)
@@ -442,7 +445,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## WRD-05
 
 - Check: review
-- Surfaces: admin, pos
+- Surfaces: admin, pos, checkout, customer-account
 - Rule: A loading button names the work: `Saving product`, `Updating 247 variants`.
 - Reason: Drawn from Shopify's own examples in its App Home documentation. The live admin was not checked.
 - Source: [Button](https://shopify.dev/docs/api/app-home/latest/web-components/actions/button)
@@ -450,7 +453,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## WRD-06
 
 - Check: review
-- Surfaces: admin, pos
+- Surfaces: admin, pos, checkout, customer-account
 - Rule: A failed load says what failed and offers a retry: `Products couldn’t be loaded` with a `Retry` button.
 - Reason: Drawn from Shopify's own examples in its App Home documentation. The live admin was not checked.
 - Source: [Migrate IndexFilters](https://shopify.dev/docs/apps/build/app-home/migrate-from-polaris-react/index-filters)
@@ -458,7 +461,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## WRD-07
 
 - Check: review
-- Surfaces: admin, pos
+- Surfaces: admin, pos, customer-account
 - Rule: A success toast is in the past tense, with a count for many: `2 puzzles deleted`, `Customer archived`, `View saved`.
 - Reason: Drawn from Shopify's own examples in its App Home documentation. The live admin was not checked.
 - Source: [Index table](https://shopify.dev/docs/api/app-home/latest/patterns/compositions/index-table), [Resource list](https://shopify.dev/docs/api/app-home/latest/patterns/compositions/resource-list), [Migrate IndexFilters](https://shopify.dev/docs/apps/build/app-home/migrate-from-polaris-react/index-filters)
@@ -600,7 +603,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## ACT-09
 
 - Check: lint
-- Surfaces: admin, pos
+- Surfaces: admin, pos, checkout, customer-account
 - Rule: Button labels start with a strong verb in sentence case, with no punctuation and no needless articles (Save, Add tags).
 - Reason: Shopify's button component documentation says so. Read the source for the original wording.
 - Source: [Button component documentation](https://shopify.dev/docs/api/app-home/latest/web-components/actions/button), [Content guidelines](https://shopify.dev/docs/apps/design/content)
@@ -608,7 +611,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## ACT-14
 
 - Check: lint
-- Surfaces: admin, pos
+- Surfaces: admin, pos, checkout, customer-account
 - Rule: Menu actions follow verb plus noun (Rename, Edit, Duplicate). The verb alone is fine when the context is clear.
 - Reason: Shopify's grammar and mechanics guidelines say so. Read the source for the original wording.
 - Source: [Grammar and mechanics guidelines](https://shopify.dev/docs/apps/design/content/grammar-and-mechanics)
@@ -616,7 +619,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## TAB-15
 
 - Check: lint
-- Surfaces: admin, pos
+- Surfaces: admin, pos, checkout, customer-account
 - Rule: Lists: a full-sentence lead-in with a colon, every item starts with a capital, no trailing commas or semicolons, and don't mix single words and full sentences.
 - Reason: Shopify's grammar and mechanics guidelines say so. Read the source for the original wording.
 - Source: [Grammar and mechanics guidelines](https://shopify.dev/docs/apps/design/content/grammar-and-mechanics)
@@ -624,7 +627,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## FRM-14
 
 - Check: lint
-- Surfaces: admin, pos
+- Surfaces: admin, pos, checkout, customer-account
 - Rule: Do not end the lead-in text of a radio or checkbox group with a colon.
 - Reason: Shopify's grammar and mechanics guidelines say so. Read the source for the original wording.
 - Source: [Grammar and mechanics guidelines](https://shopify.dev/docs/apps/design/content/grammar-and-mechanics)
@@ -632,7 +635,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## FRM-16
 
 - Check: lint
-- Surfaces: admin, pos
+- Surfaces: admin, pos, checkout, customer-account
 - Rule: Do not put an ellipsis in placeholder text.
 - Reason: Shopify's grammar and mechanics guidelines say so. Read the source for the original wording.
 - Source: [Grammar and mechanics guidelines](https://shopify.dev/docs/apps/design/content/grammar-and-mechanics), [Voice and tone guidelines](https://shopify.dev/docs/apps/design/content/voice-and-tone)
@@ -640,7 +643,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## ERR-15
 
 - Check: lint
-- Surfaces: admin, pos
+- Surfaces: admin, pos, checkout, customer-account
 - Rule: Do not use scary or technical words in errors, such as "bad request", "forbidden", "fatal", "invalid". Do not show error codes unless merchants know them.
 - Reason: Shopify's voice and tone guidelines say so. Read the source for the original wording.
 - Source: [Voice and tone guidelines](https://shopify.dev/docs/apps/design/content/voice-and-tone), [Alerts guidelines](https://shopify.dev/docs/apps/design/user-experience/alerts)
@@ -648,7 +651,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## ERR-16
 
 - Check: lint
-- Surfaces: admin, pos
+- Surfaces: admin, pos, checkout, customer-account
 - Rule: Do not use humour, idioms or hard-to-translate phrasing in errors.
 - Reason: Shopify's alerts guidelines say so. Read the source for the original wording.
 - Source: [Alerts guidelines](https://shopify.dev/docs/apps/design/user-experience/alerts)
@@ -656,7 +659,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 ## TRU-03
 
 - Check: review
-- Surfaces: admin, pos
+- Surfaces: admin, pos, checkout, customer-account
 - Rule: Do not promise or hint at merchant outcomes ("increase your sales by 18%").
 - Reason: Built for Shopify requirement 4.3.1. Apps are rejected for breaking it.
 - Source: [Built for Shopify requirements](https://shopify.dev/docs/apps/launch/built-for-shopify/requirements), [Voice and tone guidelines](https://shopify.dev/docs/apps/design/content/voice-and-tone)
@@ -731,3 +734,99 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 - Rule: Sound like Shopify POS: direct, calm and short, readable at a glance while a customer waits.
 - Reason: Shopify says nothing for POS. This is Polish's call, taken from admin rule VOI-01.
 - Source: [Voice and tone guidelines](https://shopify.dev/docs/apps/design/content/voice-and-tone)
+
+## EXT-CPY-01
+
+- Check: lint
+- Surfaces: checkout, customer-account
+- Rule: Every string a buyer can read comes from a locale file through translate. Locale values contain no HTML.
+- Reason: A hardcoded string cannot be translated. HTML in a locale value is rendered as text or rejected.
+- Source: [Localized checkout](https://shopify.dev/docs/apps/build/checkout/localized-checkout-ui-extensions)
+
+## EXT-CPY-02
+
+- Check: review
+- Surfaces: checkout, customer-account
+- Rule: Ship one default locale file. Lookup order is the customer locale, that language, the shop locale, that language, then the default file.
+- Reason: Without a default file, a locale Shopify does not have returns no string.
+- Source: [Localized checkout](https://shopify.dev/docs/apps/build/checkout/localized-checkout-ui-extensions)
+
+## EXT-CPY-03
+
+- Check: review
+- Surfaces: checkout, customer-account
+- Rule: A plural call passes one count, and the locale defines every plural key that language uses.
+- Reason: A missing plural key falls through to the wrong phrase, or to nothing.
+- Source: [Localized checkout](https://shopify.dev/docs/apps/build/checkout/localized-checkout-ui-extensions)
+
+## EXT-CPY-04
+
+- Check: review
+- Surfaces: checkout, customer-account
+- Rule: Do not write a phrase whose grammar depends on a changing numeric range, such as a count from 5 to 10.
+- Reason: Translators cannot inflect a range. The sentence breaks in another language.
+- Source: [Localized checkout](https://shopify.dev/docs/apps/build/checkout/localized-checkout-ui-extensions)
+
+## EXT-CPY-05
+
+- Check: review
+- Surfaces: checkout, customer-account
+- Rule: Format numbers, currency and dates with i18n, or with Intl.NumberFormat, Intl.DateTimeFormat or Intl.PluralRules. No other Intl constructor.
+- Reason: Hand-formatted numbers are wrong outside US English. The other Intl constructors are not part of the supported set.
+- Source: [Localized checkout](https://shopify.dev/docs/apps/build/checkout/localized-checkout-ui-extensions)
+
+## EXT-CPY-06
+
+- Check: review
+- Surfaces: checkout, customer-account
+- Rule: The words sound like the merchant talking to their customer. The app name, logo and supported-by line stay off the buyer UI.
+- Reason: Customer account UX says the screen speaks for the merchant. The app's own name does not belong there.
+- Source: [Customer account UX](https://shopify.dev/docs/apps/build/customer-accounts/ux)
+
+## EXT-CPY-07
+
+- Check: review
+- Surfaces: checkout
+- Rule: A price the buyer will pay is shown next to the control that adds it.
+- Reason: A price only in a paragraph is easy to miss. The control that adds the charge has to show it.
+- Source: [Checkout UX](https://shopify.dev/docs/apps/build/checkout/ux-for-checkout)
+
+## EXT-CPY-08
+
+- Check: review
+- Surfaces: checkout
+- Rule: A product offer shows at most two products, and each product's name, image and price match the merchant's store.
+- Reason: More than two products turns the offer into a catalogue. A name or price that does not match the store is a different product.
+- Source: [Pre-purchase offers](https://shopify.dev/docs/apps/build/checkout/product-offers/ux-for-pre-purchase-product-offers)
+
+## EXT-CPY-09
+
+- Check: review
+- Surfaces: checkout
+- Rule: Do not promote the app, a related app or a review ask in the extension.
+- Reason: Checkout is the merchant's purchase, not a place to advertise the app.
+- Source: [App Store requirements](https://shopify.dev/docs/apps/launch/shopify-app-store/app-store-requirements)
+
+## EXT-CPY-10
+
+- Check: review
+- Surfaces: customer-account
+- Rule: A fulfillment or payment status label is one to three words in sentence case.
+- Reason: A sentence in a status label does not fit the status slot.
+- Source: [Customer account UX](https://shopify.dev/docs/apps/build/customer-accounts/ux)
+
+## EXT-CPY-11
+
+- Check: review
+- Surfaces: checkout, customer-account
+- Rule: Headings, buttons and menu labels are sentence case and have no ending punctuation.
+- Reason: Title case and a trailing period mark those labels as sentences. The page component asks for sentence case.
+- Source: [Page](https://shopify.dev/docs/api/customer-account-ui-extensions/2026-10/web-components/layout-and-structure/page)
+
+## EXT-CPY-12
+
+- Check: review
+- Surfaces: checkout
+- Rule: Chat on a checkout page is real-time customer service, and it is the app's core feature. It is not a promo slot.
+- Reason: The App Store allows checkout chat only as the product, not as a banner for something else.
+- Source: [App Store requirements](https://shopify.dev/docs/apps/launch/shopify-app-store/app-store-requirements)

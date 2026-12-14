@@ -16,11 +16,15 @@ const SAMPLE_RULE_ID_BY_TOPIC = {
   "pos targets": "POS-TGT-01",
   "pos components": "POS-ACT-01",
   "pos device": "POS-TCH-01",
+  "extension targets": "EXT-TGT-01",
+  "extension components": "EXT-CMP-01",
+  "extension data": "EXT-PRF-01",
 } as const;
 
 describe("getRules", () => {
   it.each(RULE_TOPICS)("returns the %s rules with ID, check type, reason and source", (topic) => {
-    const markdown = getRules(topic, topic.startsWith("pos ") ? "pos" : "admin");
+    const surface = topic.startsWith("pos ") ? "pos" : topic.startsWith("extension ") ? "checkout" : "admin";
+    const markdown = getRules(topic, surface);
     const sampleId = SAMPLE_RULE_ID_BY_TOPIC[topic];
     const sampleRule = markdown.slice(markdown.indexOf(`## ${sampleId}`)).split("\n## ")[0];
 

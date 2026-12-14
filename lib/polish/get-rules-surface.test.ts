@@ -75,7 +75,7 @@ describe("getRules for a surface", () => {
     for (const topic of RULE_TOPICS) expect(getRules(topic, "pos")).not.toBe("");
   });
 
-  it("says none yet for checkout and customer account, which have no rules and no checklists", () => {
+  it("says none yet when the built files for that surface have no rules and no checklists", () => {
     expect(getRules("copy", "checkout")).toBe(
       'There are no checkout rules for the topic "copy". Topics with checkout rules: none yet.\n',
     );

@@ -99,7 +99,16 @@ describe("the rules", () => {
     const surfaceListOf = (isPosRule: boolean): Set<string> =>
       new Set(rules.filter((rule) => rule.id.startsWith("POS-") === isPosRule).map((rule) => rule.surfaces.join(",")));
 
-    expect([...surfaceListOf(false)].sort()).toEqual(["admin", "admin,pos"]);
+    expect([...surfaceListOf(false)].sort()).toEqual([
+      "admin",
+      "admin,checkout,customer-account",
+      "admin,pos",
+      "admin,pos,checkout,customer-account",
+      "admin,pos,customer-account",
+      "checkout",
+      "checkout,customer-account",
+      "customer-account",
+    ]);
     expect([...surfaceListOf(true)]).toEqual(["pos"]);
   });
 

@@ -98,3 +98,11 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 - Rule: Use s-empty-state for an empty or error view. Do not build one by hand from a stack, an icon and a button.
 - Reason: Shopify says nothing on this as one rule. This is Polish's call, taken from Shopify's Empty state page.
 - Source: [Empty state](https://shopify.dev/docs/api/pos-ui-extensions/latest/web-components/layout-and-structure/empty-state)
+
+## EXT-FDB-08
+
+- Check: review
+- Surfaces: customer-account
+- Rule: On an order-status inline target, render nothing when there is nothing to show. Do not leave an empty card.
+- Reason: An empty card on the order status page is a hole in Shopify's layout. The target should return nothing.
+- Source: [Order status](https://shopify.dev/docs/api/customer-account-ui-extensions/2026-10/targets/order-status)

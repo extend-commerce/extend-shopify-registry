@@ -104,17 +104,20 @@ describe("renderStartHere", () => {
     const text = renderStartHere(surface);
 
     it("follows the extension workflow through a real check", () => {
-      const lines = text.split("\n").filter((line) => /^\d+\. /.test(line)).slice(0, 9);
+      const lines = text.split("\n").filter((line) => /^\d+\. /.test(line)).slice(0, 10);
 
-      expect(lines.map((line) => Number.parseInt(line, 10))).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+      expect(lines.map((line) => Number.parseInt(line, 10))).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
       expect(lines[0]).toContain("shopify app generate extension");
+      expect(lines[0]).toContain(surface === "checkout" ? '"Checkout UI"' : '"Customer account UI"');
       expect(lines[1]).toContain(`list_templates with surface "${surface}"`);
       expect(lines[2]).toContain(`\`api: "${api}"\` and \`version: "2026-10"\``);
-      expect(lines[4]).toContain("extensionTarget");
-      expect(lines[5]).toContain(`surface "${surface}"`);
-      expect(lines[6]).toContain(`topic "checklists" and surface "${surface}"`);
-      expect(lines[8]).toContain("shopify app dev");
-      expect(lines[8]).toContain(realCheck);
+      expect(lines[3]).toContain("shopify.instructions");
+      expect(lines[3]).toContain("applyCartLinesChange");
+      expect(lines[5]).toContain("extensionTarget");
+      expect(lines[6]).toContain(`surface "${surface}"`);
+      expect(lines[7]).toContain(`topic "checklists" and surface "${surface}"`);
+      expect(lines[9]).toContain("shopify app dev");
+      expect(lines[9]).toContain(realCheck);
     });
 
     it("allows only the s-* component the target allows, with branding from checkout settings", () => {
@@ -124,8 +127,9 @@ describe("renderStartHere", () => {
       expect(text).not.toContain("--es-*");
     });
 
-    it("says no rules are written yet", () => {
-      expect(text).toContain("are written yet");
+    it("names the topics that have rules", () => {
+      expect(text).toContain("extension targets, extension components or extension data");
+      expect(text).not.toContain("are written yet");
       expect(text).not.toContain("pos targets");
     });
   });

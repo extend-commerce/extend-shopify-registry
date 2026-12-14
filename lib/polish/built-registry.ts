@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import bannedWordsItem from "@/public/r/polish-banned-words.json";
+import checklistsExtensionsItem from "@/public/r/polish-checklists-extensions.json";
 import checklistsItem from "@/public/r/polish-checklists.json";
 import checklistsPosItem from "@/public/r/polish-checklists-pos.json";
 import copyRulesItem from "@/public/r/polish-rules-copy.json";
@@ -8,6 +9,9 @@ import designRulesItem from "@/public/r/polish-rules-design.json";
 import detailPageItem from "@/public/r/detail-page.json";
 import emptyStateItem from "@/public/r/empty-state.json";
 import emptyStatesRulesItem from "@/public/r/polish-rules-empty-states.json";
+import extensionComponentsRulesItem from "@/public/r/polish-rules-extension-components.json";
+import extensionDataRulesItem from "@/public/r/polish-rules-extension-data.json";
+import extensionTargetsRulesItem from "@/public/r/polish-rules-extension-targets.json";
 import errorsRulesItem from "@/public/r/polish-rules-errors.json";
 import formsRulesItem from "@/public/r/polish-rules-forms.json";
 import layoutRulesItem from "@/public/r/polish-rules-layout.json";
@@ -48,6 +52,9 @@ const RULES_ITEMS: Record<RuleTopic, unknown> = {
   "pos targets": posTargetsRulesItem,
   "pos components": posComponentsRulesItem,
   "pos device": posDeviceRulesItem,
+  "extension targets": extensionTargetsRulesItem,
+  "extension components": extensionComponentsRulesItem,
+  "extension data": extensionDataRulesItem,
 };
 
 function readContent(item: unknown): string {
@@ -62,6 +69,8 @@ export function readBuiltRulesMarkdown(topic: RuleTopic): string {
 const CHECKLISTS_ITEMS: Partial<Record<Surface, unknown>> = {
   admin: checklistsItem,
   pos: checklistsPosItem,
+  checkout: checklistsExtensionsItem,
+  "customer-account": checklistsExtensionsItem,
 };
 
 export function hasBuiltChecklists(surface: Surface): boolean {

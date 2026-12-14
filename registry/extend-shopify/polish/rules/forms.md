@@ -228,3 +228,107 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 - Rule: Give first-time hints for spinner-style pickers.
 - Reason: Shopify's POS date spinner page says so. Read the source for the original wording.
 - Source: [Date spinner](https://shopify.dev/docs/api/pos-ui-extensions/latest/web-components/forms/date-spinner)
+
+## EXT-FRM-01
+
+- Check: lint
+- Surfaces: checkout, customer-account
+- Rule: Every field has a visible label, or a label kept for assistive tech with labelAccessibilityVisibility.
+- Reason: A field with no label has no name. Hiding the label is allowed only when the accessible name stays.
+- Source: [Using web components](https://shopify.dev/docs/api/polaris/using-polaris-web-components)
+
+## EXT-FRM-02
+
+- Check: review
+- Surfaces: checkout, customer-account
+- Rule: Mark a field the buyer may skip as optional.
+- Reason: An unmarked optional field looks required, and buyers stop to fill it.
+- Source: [Checkout UX](https://shopify.dev/docs/apps/build/checkout/ux-for-checkout)
+
+## EXT-FRM-03
+
+- Check: review
+- Surfaces: checkout, customer-account
+- Rule: When a field asks for personal data, the label says why. A date of birth for alcohol says that. A phone number says what it is for.
+- Reason: Buyers will not give a personal fact unless the label says the reason.
+- Source: [Checkout UX](https://shopify.dev/docs/apps/build/checkout/ux-for-checkout)
+
+## EXT-FRM-04
+
+- Check: review
+- Surfaces: checkout
+- Rule: Hide the extra field until the buyer asks for it, and keep what they typed if they close it and open it again.
+- Reason: A field that appears only when needed stays out of the way. Losing the typed value makes them type it twice.
+- Source: [Fields and banners](https://shopify.dev/docs/apps/build/checkout/fields-banners/ux-for-fields)
+
+## EXT-FRM-05
+
+- Check: review
+- Surfaces: checkout, customer-account
+- Rule: A switch takes effect when it flips. A checkbox waits until submit.
+- Reason: A switch that waits, or a checkbox that saves immediately, does the opposite of what the control means.
+- Source: [Switch](https://shopify.dev/docs/api/checkout-ui-extensions/2026-10/web-components/forms/switch)
+
+## EXT-FRM-06
+
+- Check: lint
+- Surfaces: checkout, customer-account
+- Rule: A form has one submit button.
+- Reason: Two submit buttons leave the buyer unsure which one sends the form.
+- Source: [Form](https://shopify.dev/docs/api/checkout-ui-extensions/2026-10/web-components/forms/form)
+
+## EXT-FRM-07
+
+- Check: review
+- Surfaces: checkout, customer-account
+- Rule: A field error is shown on that field.
+- Reason: An error at the top of the page does not say which field to fix.
+- Source: [Checkbox](https://shopify.dev/docs/api/checkout-ui-extensions/2026-10/web-components/forms/checkbox)
+
+## EXT-FRM-08
+
+- Check: review
+- Surfaces: checkout
+- Rule: Do not ask again for a value the standard checkout form already collects, including payment details.
+- Reason: Checkout already asked. Asking again looks like a second, untrusted form.
+- Source: [App Store requirements](https://shopify.dev/docs/apps/launch/shopify-app-store/app-store-requirements)
+
+## EXT-FRM-09
+
+- Check: review
+- Surfaces: checkout, customer-account
+- Rule: A consent control uses a supported policy, and the extension declares collect_buyer_consent before it writes consent.
+- Reason: Consent writes go through Shopify's policies. A homemade checkbox is not one of them.
+- Source: [Checkout capabilities](https://shopify.dev/docs/apps/build/checkout/capabilities)
+
+## EXT-FRM-10
+
+- Check: review
+- Surfaces: checkout
+- Rule: An optional charge starts unchecked. The buyer opts in. The price is visible beside the control, not only inside a sentence.
+- Reason: A pre-checked charge is an opt-out. The price has to sit on the control that adds it.
+- Source: [App Store best practices](https://shopify.dev/docs/apps/launch/shopify-app-store/best-practices)
+
+## EXT-FRM-11
+
+- Check: measure
+- Surfaces: checkout, customer-account
+- Rule: A drop zone is at least 100 by 100 px.
+- Reason: A smaller target is too hard to hit, and the drop zone page states that minimum.
+- Source: [Drop zone](https://shopify.dev/docs/api/checkout-ui-extensions/2026-10/web-components/forms/drop-zone)
+
+## EXT-FRM-12
+
+- Check: review
+- Surfaces: checkout, customer-account
+- Rule: Four or more options use a select. A choice list stays short.
+- Reason: A long choice list is a wall of radios. A select holds the long set.
+- Source: [Select](https://shopify.dev/docs/api/checkout-ui-extensions/2026-10/web-components/forms/select)
+
+## EXT-FRM-13
+
+- Check: review
+- Surfaces: checkout, customer-account
+- Rule: Do not pre-fill a password field.
+- Reason: A filled password field shows a secret the buyer did not just type, and it can be the wrong account.
+- Source: [Password field](https://shopify.dev/docs/api/checkout-ui-extensions/2026-10/web-components/forms/password-field)
