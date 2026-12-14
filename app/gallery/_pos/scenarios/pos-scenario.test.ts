@@ -55,3 +55,25 @@ describe("findScenarioState", () => {
     expect(findScenarioState(POS_FIXTURE_SCENARIO, "nope").key).toBe("ready");
   });
 });
+
+describe("resolveScenarioRun for a state that answers one GraphQL operation differently", () => {
+  const scenario: PosScenario = {
+    ...POS_FIXTURE_SCENARIO,
+    graphql: { ...POS_FIXTURE_SCENARIO.graphql, SavePoints: { data: { saved: true } } },
+    states: [
+      { key: "ready", label: "Ready", overrides: {} },
+      { key: "save-fails", label: "Save fails", overrides: { graphql: { SavePoints: { errors: [{ message: "Denied" }] } } } },
+    ],
+  };
+
+  it("replaces that operation's answer and keeps the rest", () => {
+    const { graphql } = resolveScenarioRun(scenario, "save-fails", "ipad").fetch;
+
+    expect(graphql.SavePoints).toEqual({ errors: [{ message: "Denied" }] });
+    expect(graphql.LoyaltyPoints).toEqual(POS_FIXTURE_SCENARIO.graphql.LoyaltyPoints);
+  });
+
+  it("leaves the scenario's answers alone in a state that overrides nothing", () => {
+    expect(resolveScenarioRun(scenario, "ready", "ipad").fetch.graphql.SavePoints).toEqual({ data: { saved: true } });
+  });
+});

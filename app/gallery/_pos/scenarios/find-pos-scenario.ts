@@ -1,7 +1,8 @@
+import { POS_ACTION_MENU_ITEM_SCENARIO } from "./pos-action-menu-item-scenario";
 import type { PosScenario } from "./pos-scenario";
 import { POS_SMART_GRID_TILE_SCENARIO } from "./pos-smart-grid-tile-scenario";
 
-const TEMPLATE_SCENARIOS: readonly PosScenario[] = [POS_SMART_GRID_TILE_SCENARIO];
+const TEMPLATE_SCENARIOS: readonly PosScenario[] = [POS_SMART_GRID_TILE_SCENARIO, POS_ACTION_MENU_ITEM_SCENARIO];
 
 /**
  * Finds the scenario of a POS preview by template name. The throwaway test extension answers outside a production

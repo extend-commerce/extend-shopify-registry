@@ -2,8 +2,8 @@ import { z } from "zod";
 
 import { DIRECT_API_URL } from "./stand-in-settings";
 
-/** One Direct API answer: the JSON body a GraphQL server sends back. */
-export type GraphqlFixture = { data: unknown } | { errors: { message: string }[] };
+/** One Direct API answer: the JSON body a GraphQL server sends back, and an optional wait before this one operation answers. */
+export type GraphqlFixture = ({ data: unknown } | { errors: { message: string }[] }) & { delayMs?: number };
 
 export interface FetchStandInSettings {
   /** Answers by GraphQL operation name. */
@@ -67,6 +67,8 @@ export function createFetchStandIn(settings: FetchStandInSettings): FetchStandIn
     if (operationName === null) throw new Error("The preview matches fixtures by operation name, so name the operation: query LoyaltyPoints { ... }.");
     const fixture = settings.graphql[operationName];
     if (!fixture) throw new Error(`The preview has no fixture for the GraphQL operation "${operationName}". Add it to the scenario.`);
-    return createJsonResponse(fixture, 200);
+    const { delayMs, ...answer } = fixture;
+    if (delayMs) await waitFor(delayMs);
+    return createJsonResponse(answer, 200);
   };
 }

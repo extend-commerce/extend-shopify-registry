@@ -65,3 +65,62 @@ describe("get_template for the POS smart grid tile, called the way an agent call
     expect(text).toContain("POS extensions cannot use registry components");
   });
 });
+
+describe("the POS action menu item, called the way an agent calls it", () => {
+  async function getActionTemplate(): Promise<string> {
+    const { text, isError } = await client.callTool("get_template", { name: "pos-action-menu-item" });
+    expect(isError).toBe(false);
+    return text;
+  }
+
+  it("is listed for POS with its menu item and modal targets", async () => {
+    const { text } = await client.callTool("list_templates", { surface: "pos" });
+
+    expect(text).toContain("pos-action-menu-item");
+    expect(text).toContain("pos.customer-details.action.menu-item.render, pos.customer-details.action.render");
+  });
+
+  it("returns both code files, the locale file, the config snippet and the validate call for each target", async () => {
+    const text = await getActionTemplate();
+
+    expect(text).toContain("\nSurface: pos\n");
+    expect(text).toContain("~/extensions/pos-action-menu-item/src/MenuItem.tsx");
+    expect(text).toContain("~/extensions/pos-action-menu-item/src/ActionModal.tsx");
+    expect(text).toContain("~/extensions/pos-action-menu-item/locales/en.default.json");
+    expect(text).toContain('target = "pos.customer-details.action.render"');
+    expect(text).toContain('extensionTarget: "pos.customer-details.action.menu-item.render"');
+    expect(text).toContain("shopify:admin/api/graphql.json");
+  });
+
+  it("carries the per-screen table in its notes, one line for each screen", async () => {
+    const text = await getActionTemplate();
+
+    expect(text).toContain("- Order details: menu item pos.order-details.action.menu-item.render, modal pos.order-details.action.render.");
+    expect(text).toContain("- Post-purchase: menu item pos.purchase.post.action.menu-item.render, modal pos.purchase.post.action.render.");
+    expect(text).toContain("- Register details: menu item pos.register-details.action.menu-item.render, modal pos.register-details.action.render.");
+  });
+
+  it("passes check_design for POS on the code it returns, for each target", async () => {
+    const text = await getActionTemplate();
+    const targets = [
+      ["MenuItem.tsx", "pos.customer-details.action.menu-item.render"],
+      ["ActionModal.tsx", "pos.customer-details.action.render"],
+    ] as const;
+
+    for (const [fileName, target] of targets) {
+      const code = extractCodeBlock(text, fileName);
+      const answer = await client.callTool("check_design", { code, language: "tsx", surface: "pos", target });
+
+      expect(answer.isError).toBe(false);
+      expect(answer.text).toContain("No design rule flags found.");
+    }
+  });
+});
+
+/** The fenced code of one file in a get_template answer: the block that follows the file's `####` heading. */
+function extractCodeBlock(templateText: string, fileName: string): string {
+  const afterHeading = templateText.split(`#### \`~/extensions/pos-action-menu-item/src/${fileName}\``)[1];
+  const block = /```tsx\n([\s\S]*?)\n```/.exec(afterHeading ?? "");
+  if (!block?.[1]) throw new Error(`No code block for ${fileName} in the template answer`);
+  return block[1];
+}

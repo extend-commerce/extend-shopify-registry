@@ -59,6 +59,25 @@ describe("the fetch stand-in", () => {
   });
 });
 
+describe("the fetch stand-in with a delay on one operation", () => {
+  it("makes only that operation wait", async () => {
+    vi.useFakeTimers();
+    const slowGraphql = { ...graphql, PointsReset: { data: { reset: true }, delayMs: 4000 } };
+    const stand = createFetchStandIn({ graphql: slowGraphql });
+    const fast = await stand(DIRECT_API_URL, requestFor(QUERY));
+    expect(await fast.json()).toEqual(graphql.LoyaltyPoints);
+
+    const slow = stand(DIRECT_API_URL, requestFor("mutation PointsReset { reset }"));
+    const settled = vi.fn();
+    void slow.then(settled);
+    await vi.advanceTimersByTimeAsync(3999);
+    expect(settled).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(settled).toHaveBeenCalledTimes(1);
+    expect(await (await slow).json()).toEqual({ data: { reset: true } });
+  });
+});
+
 describe("readOperationName", () => {
   it("reads the name of a query or a mutation", () => {
     expect(readOperationName(QUERY)).toBe("LoyaltyPoints");

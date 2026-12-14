@@ -530,6 +530,30 @@
         }
       ],
       "docs": "Move the files into the extension folder that `shopify app generate extension` created, and keep the shopify.extension.toml the CLI wrote. Add the two targets from the template's config snippet, then run the Shopify Dev MCP's validate on each file."
+    },
+    {
+      "name": "pos-action-menu-item",
+      "type": "registry:item",
+      "title": "POS action menu item and modal",
+      "description": "A Shopify POS action menu item and its full-screen modal for the customer details screen, in Preact with s-* components on API version 2026-10. The menu item names what happens to the customer and opens the modal. The modal loads the current loyalty tier through the Direct API, saves a new one, handles failed requests, GraphQL errors and refused changes, and ends with a toast. Files go in the extension folder that the Shopify CLI created: the CLI writes shopify.extension.toml.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/pos/pos-action-menu-item/src/MenuItem.tsx",
+          "type": "registry:file",
+          "target": "~/extensions/pos-action-menu-item/src/MenuItem.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/pos/pos-action-menu-item/src/ActionModal.tsx",
+          "type": "registry:file",
+          "target": "~/extensions/pos-action-menu-item/src/ActionModal.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/pos/pos-action-menu-item/locales/en.default.json",
+          "type": "registry:file",
+          "target": "~/extensions/pos-action-menu-item/locales/en.default.json"
+        }
+      ],
+      "docs": "Move the files into the extension folder that `shopify app generate extension` created, and keep the shopify.extension.toml the CLI wrote. Add the two targets from the template's config snippet, then run the Shopify Dev MCP's validate on each file."
     }
   ]
 }
