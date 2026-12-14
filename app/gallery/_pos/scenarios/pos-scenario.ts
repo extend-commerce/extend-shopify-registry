@@ -18,6 +18,8 @@ export interface PosScenarioStateOverrides {
   /** Opens the template's modal as the page loads, as if staff had tapped the tile. The host reads it, not the stand-ins. */
   isModalOpen?: boolean;
   fetch?: Pick<FetchStandInSettings, "delayMs" | "failureMessage">;
+  /** Replaces the scenario's Direct API answer for each operation named here, for a state that needs other data. */
+  graphql?: Readonly<Record<string, GraphqlFixture>>;
 }
 
 export interface PosScenarioState {
@@ -62,7 +64,7 @@ export function resolveScenarioRun(scenario: PosScenario, stateKey: string | und
       cartCalls: overrides.cartCalls,
       translations: overrides.translations ?? scenario.base.translations,
     },
-    fetch: { graphql: scenario.graphql, isOffline: connectivity === "Disconnected", ...overrides.fetch },
+    fetch: { graphql: { ...scenario.graphql, ...overrides.graphql }, isOffline: connectivity === "Disconnected", ...overrides.fetch },
   };
 }
 

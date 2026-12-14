@@ -18,6 +18,7 @@ import onboardingRulesItem from "@/public/r/polish-rules-onboarding.json";
 import posComponentsRulesItem from "@/public/r/polish-rules-pos-components.json";
 import posDeviceRulesItem from "@/public/r/polish-rules-pos-device.json";
 import posTargetsRulesItem from "@/public/r/polish-rules-pos-targets.json";
+import posDetailBlockItem from "@/public/r/pos-detail-block.json";
 import posSmartGridTileItem from "@/public/r/pos-smart-grid-tile.json";
 import settingsPageItem from "@/public/r/settings-page.json";
 import tablesRulesItem from "@/public/r/polish-rules-tables.json";
@@ -91,6 +92,7 @@ const CODE_ITEMS: Record<string, unknown> = {
   "empty-state": emptyStateItem,
   onboarding: onboardingItem,
   "pos-smart-grid-tile": posSmartGridTileItem,
+  "pos-detail-block": posDetailBlockItem,
 };
 
 function readCodeItem(codeSource: string): z.infer<typeof builtCodeItemSchema> {

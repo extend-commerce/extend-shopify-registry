@@ -200,7 +200,7 @@ describe("fillTable errors", () => {
   });
 
   it("rejects an unknown template and names the ones that exist", () => {
-    expect(() => fillTable({ template: "nope", rows: ORDERS }, ORIGIN)).toThrow('Unknown template "nope". Available templates: list-page, detail-page, settings-page, empty-state, onboarding, pos-smart-grid-tile.');
+    expect(() => fillTable({ template: "nope", rows: ORDERS }, ORIGIN)).toThrow('Unknown template "nope". Available templates: list-page, detail-page, settings-page, empty-state, onboarding, pos-smart-grid-tile, pos-detail-block.');
   });
 
   it("says a template does not take custom columns, and which ones do", () => {
