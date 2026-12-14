@@ -17,14 +17,26 @@ const STEPS: SetupStep[] = [
   },
 ];
 
+const PERIOD = "Last 7 days, compared with the 7 days before";
+
 const CONTENT: HomePageContent = {
+  metricsPeriod: PERIOD,
   metrics: [
-    { id: "price-lists", label: "Price lists", value: "12", href: "#price-lists", trend: { direction: "up", label: "4%" }, hasFailed: false },
+    {
+      id: "price-lists",
+      label: "Price lists",
+      value: "12",
+      href: "#price-lists",
+      goodDirection: "up",
+      trend: { direction: "up", label: "4%" },
+      hasFailed: false,
+    },
     {
       id: "customers",
       label: "Customers on a list",
       value: "48",
       href: "#customers",
+      goodDirection: "up",
       trend: null,
       hasFailed: false,
     },
@@ -44,6 +56,13 @@ const CONTENT: HomePageContent = {
     dismissLabel: "Dismiss import prices",
     dismissToast: "Import prices dismissed",
   },
+};
+
+const EMPTY_CONTENT: Partial<HomePageContent> = {
+  metrics: CONTENT.metrics.map((metric) => ({ ...metric, value: "0", trend: null })),
+  recentRecords: [],
+  attention: null,
+  callout: null,
 };
 
 function props(overrides: Partial<HomePageProps> = {}): HomePageProps {
@@ -131,16 +150,18 @@ describe("HomePage", () => {
     expect(container.querySelectorAll("s-banner")).toHaveLength(0);
   });
 
-  it("shows one critical banner and Retry when the metrics failed, and keeps the recent records", () => {
+  it("keeps the attention banner when the metrics failed, and shows the failure with Retry in the metrics section", () => {
     const pageProps = renderPage({ hasMetricsFailed: true, content: { ...CONTENT, callout: null } });
 
     expect(container.querySelectorAll("s-banner")).toHaveLength(1);
-    expect(container.querySelector('[heading="Metrics couldn’t be loaded"]')).not.toBeNull();
-    expect(container.textContent).not.toContain("Add customers so those lists apply");
-    expect(container.textContent).not.toContain("12");
+    expect(container.querySelector('[heading="3 price lists have no customers"]')).not.toBeNull();
+    expect(container.querySelector('[heading="Metrics couldn’t be loaded"]')).toBeNull();
+    const section = container.querySelector('s-section[accessibilitylabel^="Price list metrics"]');
+    expect(section?.textContent).toContain("Metrics couldn’t be loaded");
+    expect(section?.textContent).not.toContain("12");
     expect(container.textContent).toContain("Standard wholesale");
 
-    act(() => findButton("Retry")?.click());
+    act(() => section?.querySelector("s-button")?.click());
 
     expect(pageProps.onRetryMetrics).toHaveBeenCalledOnce();
   });
@@ -158,31 +179,71 @@ describe("HomePage", () => {
     expect(pageProps.onRetryMetric).toHaveBeenCalledWith("customers");
   });
 
-  it("tells the app when the callout is dismissed, and shows a toast", async () => {
+  it("tells the app when the callout is dismissed, and shows the toast at once", () => {
     const pageProps = renderPage();
 
-    await act(async () => {
-      findByLabel("Dismiss import prices")?.click();
-      await Promise.resolve();
-    });
+    act(() => findByLabel("Dismiss import prices")?.click());
 
     expect(pageProps.onDismissCallout).toHaveBeenCalledOnce();
     expect(shopify.toast.show).toHaveBeenCalledWith("Import prices dismissed");
   });
 
-  it("shows an empty recent list on a fresh install, with the guide still open", () => {
-    renderPage({
-      content: {
-        ...CONTENT,
-        metrics: CONTENT.metrics.map((metric) => ({ ...metric, value: "0", trend: null })),
-        recentRecords: [],
-        attention: null,
-        callout: null,
-      },
-    });
+  it("says the period once for the row, and the section label says the same", () => {
+    renderPage();
+
+    expect(container.textContent?.split(PERIOD)).toHaveLength(2);
+    expect(container.querySelector(`s-section[accessibilitylabel="Price list metrics. ${PERIOD}"]`)).not.toBeNull();
+  });
+
+  it("says no period when no metric has a trend", () => {
+    const metrics = CONTENT.metrics.map((metric) => ({ ...metric, trend: null }));
+    renderPage({ content: { ...CONTENT, metrics } });
+
+    expect(container.textContent).not.toContain(PERIOD);
+    expect(container.querySelector('s-section[accessibilitylabel="Price list metrics"]')).not.toBeNull();
+  });
+
+  it("reads a fall as good when a lower number is the good direction", () => {
+    const metrics = [
+      { ...CONTENT.metrics[0], goodDirection: "down" as const, trend: { direction: "down" as const, label: "9%" } },
+      { ...CONTENT.metrics[1], goodDirection: "down" as const, trend: { direction: "up" as const, label: "3%" } },
+    ];
+    renderPage({ content: { ...CONTENT, metrics } });
+
+    const badges = [...container.querySelectorAll("s-badge")];
+    expect(badges.map((badge) => [badge.textContent, badge.getAttribute("tone")])).toEqual([
+      ["9%", "success"],
+      ["3%", "critical"],
+    ]);
+  });
+
+  it("keeps the callout button secondary, so only the page action and the guide step are primary", () => {
+    renderPage();
+
+    const calloutButton = findButton("Import prices");
+    expect(calloutButton?.getAttribute("variant")).toBe("secondary");
+    expect(calloutButton?.getAttribute("slot")).toBe("secondary-actions");
+    const primaryLabels = [...container.querySelectorAll('s-button[variant="primary"]')].map((button) => button.textContent);
+    expect(primaryLabels).toEqual(["Create price list", "Create price list"]);
+  });
+
+  it("shows an empty recent list with text only while the guide is open", () => {
+    renderPage({ content: { ...CONTENT, ...EMPTY_CONTENT } });
 
     expect(container.textContent).toContain("0 of 1 step completed");
-    expect(container.querySelector('[heading="No price lists yet"]')).not.toBeNull();
-    expect(container.textContent).toContain("0");
+    const emptyState = container.querySelector('[heading="No price lists yet"]');
+    expect(emptyState).not.toBeNull();
+    expect(emptyState?.querySelector("s-button")).toBeNull();
+    expect(container.querySelectorAll('s-button[variant="primary"]')).toHaveLength(2);
+  });
+
+  it("offers a secondary action in the empty recent list once the guide is dismissed", () => {
+    renderPage({ status: "dismissed", content: { ...CONTENT, ...EMPTY_CONTENT } });
+
+    const action = container.querySelector('[heading="No price lists yet"] s-button');
+    expect(action?.textContent).toBe("Create price list");
+    expect(action?.getAttribute("variant")).toBe("secondary");
+    expect(action?.getAttribute("slot")).toBe("secondary-actions");
+    expect(container.querySelectorAll('s-button[variant="primary"]')).toHaveLength(1);
   });
 });

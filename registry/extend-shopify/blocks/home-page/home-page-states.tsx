@@ -8,14 +8,3 @@ export function LoadingSection() {
     </s-section>
   );
 }
-
-export function MetricsFailedBanner({ onRetry }: { onRetry: () => void }) {
-  return (
-    <s-banner tone="critical" heading="Metrics couldn’t be loaded">
-      Check your connection and try again
-      <s-button slot="secondary-actions" onClick={onRetry}>
-        Retry
-      </s-button>
-    </s-banner>
-  );
-}

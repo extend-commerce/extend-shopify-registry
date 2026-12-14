@@ -5,15 +5,15 @@ import { type ReactNode } from "react";
 import { SetupGuide, type SetupGuideProps } from "../onboarding/setup-guide";
 import { canResumeGuide, summarizeProgress, type GuideStatus } from "../onboarding/setup-guide-model";
 
-import { selectHomeBanner, type Attention, type HomePageContent } from "./home-page-model";
+import { type HomePageContent } from "./home-page-model";
 import { AttentionBanner, CalloutCard, FooterHelp, MetricsSection, RecentRecordsSection } from "./home-page-sections";
-import { LoadingSection, MetricsFailedBanner } from "./home-page-states";
+import { LoadingSection } from "./home-page-states";
 
 export type HomePageProps = SetupGuideProps & {
   /** Keep this on your backend, with the callout and the attention banner, so a dismissal stays put on another device. */
   status: GuideStatus;
   isLoading?: boolean;
-  /** The metrics request failed as a whole. One metric failing on its own is `hasFailed` on that metric. */
+  /** The metrics request failed as a whole. It shows in the metrics section and leaves the attention banner alone. One metric failing on its own is `hasFailed` on that metric. */
   hasMetricsFailed?: boolean;
   content: HomePageContent;
   createHref: string;
@@ -55,23 +55,6 @@ function PageActions({
   );
 }
 
-function HomeBanner({
-  hasMetricsFailed,
-  attention,
-  onRetryMetrics,
-  onDismissAttention,
-}: {
-  hasMetricsFailed: boolean;
-  attention: Attention | null;
-  onRetryMetrics: () => void;
-  onDismissAttention: () => void;
-}) {
-  const banner = selectHomeBanner(hasMetricsFailed, attention);
-  if (banner?.kind === "metrics-failed") return <MetricsFailedBanner onRetry={onRetryMetrics} />;
-  if (banner?.kind === "attention") return <AttentionBanner attention={banner.attention} onDismiss={onDismissAttention} />;
-  return null;
-}
-
 // The guide is the onboarding registry item. A second copy of it here would drift from the step rules.
 function Guide({ status, steps, completedStepIds, subheading, onToggleStep, onDismiss, onRemove }: HomePageProps) {
   if (status !== "active") return null;
@@ -91,19 +74,24 @@ function HomeBody(props: HomePageProps) {
   const { hasMetricsFailed = false, content } = props;
   return (
     <>
-      <HomeBanner
-        hasMetricsFailed={hasMetricsFailed}
-        attention={content.attention}
-        onRetryMetrics={props.onRetryMetrics}
-        onDismissAttention={props.onDismissAttention}
-      />
+      {content.attention && <AttentionBanner attention={content.attention} onDismiss={props.onDismissAttention} />}
       <Guide {...props} />
       {props.themeExtensions}
-      {!hasMetricsFailed && content.metrics.length > 0 && (
-        <MetricsSection metrics={content.metrics} onRetryMetric={props.onRetryMetric} />
+      {(hasMetricsFailed || content.metrics.length > 0) && (
+        <MetricsSection
+          metrics={content.metrics}
+          metricsPeriod={content.metricsPeriod}
+          hasMetricsFailed={hasMetricsFailed}
+          onRetryMetrics={props.onRetryMetrics}
+          onRetryMetric={props.onRetryMetric}
+        />
       )}
       {content.callout && <CalloutCard callout={content.callout} onDismiss={props.onDismissCallout} />}
-      <RecentRecordsSection records={content.recentRecords} createHref={props.createHref} />
+      <RecentRecordsSection
+        records={content.recentRecords}
+        createHref={props.createHref}
+        isGuideOpen={props.status === "active"}
+      />
       {props.learnMoreHref && <FooterHelp learnMoreHref={props.learnMoreHref} />}
     </>
   );

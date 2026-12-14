@@ -8,13 +8,17 @@ import { type ThemeBlockStatus } from "@/registry/extend-shopify/blocks/home-pag
 
 import { getOnboardingScene } from "./onboarding-sample-data";
 
+// Said once for the row. Every trend below covers it.
+const METRICS_PERIOD = "Last 7 days, compared with the 7 days before";
+
 const WORKING_METRICS: readonly HomeMetric[] = [
   {
     id: "price-lists",
     label: "Price lists",
     value: "12",
     href: "#price-lists",
-    trend: { direction: "up", label: "4%" },
+    goodDirection: "up",
+    trend: { direction: "up", label: "9%" },
     hasFailed: false,
   },
   {
@@ -22,7 +26,17 @@ const WORKING_METRICS: readonly HomeMetric[] = [
     label: "Customers on a list",
     value: "48",
     href: "#customers",
+    goodDirection: "up",
     trend: { direction: "down", label: "4%" },
+    hasFailed: false,
+  },
+  {
+    id: "without-customers",
+    label: "Lists without customers",
+    value: "3",
+    href: "#price-lists",
+    goodDirection: "down",
+    trend: { direction: "down", label: "25%" },
     hasFailed: false,
   },
 ];
@@ -54,6 +68,7 @@ const CALLOUT = {
 export const THEME_BLOCKS: readonly ThemeBlockStatus[] = [
   { id: "price-lists/price-list", name: "Price list", isOn: true, isUnavailable: false },
   { id: "price-lists/price-embed", name: "Price embed", isOn: false, isUnavailable: false },
+  { id: "price-lists/cart-badge", name: "Cart badge", isOn: false, isUnavailable: true },
 ];
 
 const WORST_METRICS: readonly HomeMetric[] = [
@@ -62,6 +77,7 @@ const WORST_METRICS: readonly HomeMetric[] = [
     label: "Wholesale price lists opened this week",
     value: "1,248,903",
     href: "#price-lists",
+    goodDirection: "up",
     trend: { direction: "up", label: "1,240%" },
     hasFailed: false,
   },
@@ -70,7 +86,17 @@ const WORST_METRICS: readonly HomeMetric[] = [
     label: "Customers assigned to a wholesale price list",
     value: "98,412",
     href: "#customers",
+    goodDirection: "up",
     trend: { direction: "down", label: "12%" },
+    hasFailed: false,
+  },
+  {
+    id: "without-customers",
+    label: "Wholesale price lists that no customer is assigned to yet",
+    value: "3",
+    href: "#price-lists",
+    goodDirection: "down",
+    trend: { direction: "up", label: "50%" },
     hasFailed: false,
   },
 ];
@@ -132,7 +158,7 @@ function scene(
 }
 
 function workingContent(overrides: Partial<HomePageContent> = {}): HomePageContent {
-  return { metrics: WORKING_METRICS, recentRecords: RECORDS, attention: ATTENTION, callout: CALLOUT, ...overrides };
+  return { metrics: WORKING_METRICS, metricsPeriod: METRICS_PERIOD, recentRecords: RECORDS, attention: ATTENTION, callout: CALLOUT, ...overrides };
 }
 
 export function getHomePageScene(state: string): HomePageScene {
@@ -146,7 +172,7 @@ export function getHomePageScene(state: string): HomePageScene {
     return scene("dismissed", workingContent({ attention: null, callout: null }));
   }
   if (state === "metrics-failed") {
-    return scene("in-progress", workingContent({ metrics: [], attention: null, callout: null }), { hasMetricsFailed: true });
+    return scene("in-progress", workingContent({ metrics: [], callout: null }), { hasMetricsFailed: true });
   }
   if (state === "partial") {
     const metrics = WORKING_METRICS.map((metric) => (metric.id === "customers" ? { ...metric, hasFailed: true } : metric));

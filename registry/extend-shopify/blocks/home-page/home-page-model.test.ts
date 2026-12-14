@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { hasLiveHomeContent, selectHomeBanner, type Attention, type HomePageContent } from "./home-page-model";
+import {
+  describeMetricsLabel,
+  describeMetricsPeriod,
+  describeTrendTone,
+  hasLiveHomeContent,
+  type Attention,
+  type HomeMetric,
+  type HomePageContent,
+} from "./home-page-model";
 
 const ATTENTION: Attention = {
   heading: "3 price lists have no customers",
@@ -10,25 +18,63 @@ const ATTENTION: Attention = {
 };
 
 const LIVE: HomePageContent = {
+  metricsPeriod: "Last 7 days, compared with the 7 days before",
   metrics: [
-    { id: "price-lists", label: "Price lists", value: "12", href: "#price-lists", trend: null, hasFailed: false },
+    { id: "price-lists", label: "Price lists", value: "12", href: "#price-lists", goodDirection: "up", trend: null, hasFailed: false },
   ],
   recentRecords: [{ id: "1", title: "Standard wholesale", detail: "Updated Dec 8, 2026", href: "#standard-wholesale" }],
   attention: null,
   callout: null,
 };
 
-describe("selectHomeBanner", () => {
-  it("shows the attention banner when the metrics loaded", () => {
-    expect(selectHomeBanner(false, ATTENTION)).toEqual({ kind: "attention", attention: ATTENTION });
+describe("describeTrendTone", () => {
+  it("is success when the metric moved the way that is good", () => {
+    expect(describeTrendTone("up", "up")).toBe("success");
+    expect(describeTrendTone("down", "down")).toBe("success");
   });
 
-  it("shows no banner when nothing needs attention and the metrics loaded", () => {
-    expect(selectHomeBanner(false, null)).toBeNull();
+  it("is critical when the metric moved the way that is bad", () => {
+    expect(describeTrendTone("down", "up")).toBe("critical");
+    expect(describeTrendTone("up", "down")).toBe("critical");
+  });
+});
+
+const PERIOD = "Last 7 days, compared with the 7 days before";
+
+function metric(overrides: Partial<HomeMetric>): HomeMetric {
+  return {
+    id: "price-lists",
+    label: "Price lists",
+    value: "12",
+    href: "#price-lists",
+    goodDirection: "up",
+    trend: null,
+    hasFailed: false,
+    ...overrides,
+  };
+}
+
+describe("describeMetricsPeriod", () => {
+  it("names the period once when a metric shows a trend", () => {
+    const metrics = [metric({ trend: { direction: "up", label: "4%" } }), metric({ id: "customers" })];
+
+    expect(describeMetricsPeriod(metrics, PERIOD)).toBe(PERIOD);
   });
 
-  it("replaces the attention banner when the metrics request failed, so the page has one banner", () => {
-    expect(selectHomeBanner(true, ATTENTION)).toEqual({ kind: "metrics-failed" });
+  it("names no period when no loaded metric shows a trend", () => {
+    const metrics = [metric({}), metric({ id: "customers", hasFailed: true, trend: { direction: "up", label: "4%" } })];
+
+    expect(describeMetricsPeriod(metrics, PERIOD)).toBeNull();
+  });
+});
+
+describe("describeMetricsLabel", () => {
+  it("says the same period the page shows", () => {
+    expect(describeMetricsLabel(PERIOD)).toBe(`Price list metrics. ${PERIOD}`);
+  });
+
+  it("names only the metrics when there is no period to show", () => {
+    expect(describeMetricsLabel(null)).toBe("Price list metrics");
   });
 });
 

@@ -134,8 +134,8 @@ export const PREVIEW_DEFINITIONS: Record<string, PreviewDefinition> = {
     stateHints: {
       fresh: "A new install. The setup guide is open and there are no price lists yet.",
       dismissed: "The setup guide, the callout and the attention banner are dismissed. The metrics and recent price lists stay.",
-      "metrics-failed": "Press Retry. The preview loads the metrics after a short wait.",
-      partial: "Customers on a list failed. Press Retry on that metric. The other metric stays.",
+      "metrics-failed": "The attention banner stays. Press Retry in the metrics section. The preview loads the metrics after a short wait.",
+      partial: "Customers on a list failed. Press Retry on that metric. The other metrics stay.",
     },
   },
 };

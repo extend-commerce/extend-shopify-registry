@@ -1,17 +1,26 @@
 "use client";
 
-import { useEffect, useRef, type RefObject } from "react";
+import {
+  describeMetricsLabel,
+  describeMetricsPeriod,
+  describeTrendTone,
+  type Attention,
+  type HomeCallout,
+  type HomeMetric,
+  type RecentRecord,
+} from "./home-page-model";
 
-import { type Attention, type HomeCallout, type HomeMetric, type MetricTrend, type RecentRecord } from "./home-page-model";
+// As many metrics per row as fit at this width, so they stack on a phone and sit side by side on a desktop.
+const METRICS_COLUMNS = "repeat(auto-fit, minmax(12rem, 1fr))";
 
-// Two metrics with a divider between them. One column once the section is narrow, from the metrics card example.
-const METRICS_COLUMNS = "@container home-metrics (inline-size <= 400px) 1fr, 1fr auto 1fr";
-
-function TrendBadge({ trend }: { trend: MetricTrend }) {
-  const isUp = trend.direction === "up";
+function TrendBadge({ metric }: { metric: HomeMetric }) {
+  if (!metric.trend) return null;
   return (
-    <s-badge tone={isUp ? "success" : "caution"} icon={isUp ? "arrow-up" : "arrow-down"}>
-      {trend.label}
+    <s-badge
+      tone={describeTrendTone(metric.trend.direction, metric.goodDirection)}
+      icon={metric.trend.direction === "up" ? "arrow-up" : "arrow-down"}
+    >
+      {metric.trend.label}
     </s-badge>
   );
 }
@@ -36,56 +45,51 @@ function MetricCard({ metric, onRetry }: { metric: HomeMetric; onRetry: () => vo
         <s-heading>{metric.label}</s-heading>
         <s-stack direction="inline" gap="small-200" alignItems="center">
           <s-number fontWeight="bold">{metric.value}</s-number>
-          {metric.trend && <TrendBadge trend={metric.trend} />}
+          <TrendBadge metric={metric} />
         </s-stack>
       </s-grid>
     </s-clickable>
   );
 }
 
-// The container name has to be on the element's style. The property alone never becomes a CSS container, so the grid query always takes the wide columns.
-function useMetricsContainer(
-  containerRef: RefObject<HTMLElementTagNameMap["s-query-container"] | null>,
-  gridRef: RefObject<HTMLElementTagNameMap["s-grid"] | null>,
-): void {
-  useEffect(() => {
-    let isCancelled = false;
-    customElements.whenDefined("s-grid").then(() => {
-      const container = containerRef.current;
-      const grid = gridRef.current;
-      if (isCancelled || !container || !grid) return;
-      container.style.containerType = "inline-size";
-      container.style.containerName = "home-metrics";
-      grid.gridTemplateColumns = METRICS_COLUMNS;
-    });
-    return () => {
-      isCancelled = true;
-    };
-  }, [containerRef, gridRef]);
+function MetricsFailed({ onRetry }: { onRetry: () => void }) {
+  return (
+    <s-stack direction="inline" gap="small-200" alignItems="center">
+      <s-text tone="critical">Metrics couldn’t be loaded</s-text>
+      <s-button onClick={onRetry}>Retry</s-button>
+    </s-stack>
+  );
 }
 
 // No visible heading: the homepage template requires an accessibilityLabel on this section.
 export function MetricsSection({
   metrics,
+  metricsPeriod,
+  hasMetricsFailed,
+  onRetryMetrics,
   onRetryMetric,
 }: {
   metrics: readonly HomeMetric[];
+  metricsPeriod: string;
+  hasMetricsFailed: boolean;
+  onRetryMetrics: () => void;
   onRetryMetric: (metricId: string) => void;
 }) {
-  const containerRef = useRef<HTMLElementTagNameMap["s-query-container"]>(null);
-  const gridRef = useRef<HTMLElementTagNameMap["s-grid"]>(null);
-  useMetricsContainer(containerRef, gridRef);
+  const period = hasMetricsFailed ? null : describeMetricsPeriod(metrics, metricsPeriod);
   return (
-    <s-section accessibilityLabel="Price lists this week">
-      <s-query-container ref={containerRef}>
-        <s-grid ref={gridRef} gridTemplateColumns={METRICS_COLUMNS} gap="small">
-          {metrics.flatMap((metric, index) => {
-            const card = <MetricCard key={metric.id} metric={metric} onRetry={() => onRetryMetric(metric.id)} />;
-            if (index === 0) return [card];
-            return [<s-divider key={`${metric.id}-rule`} direction="block" />, card];
-          })}
-        </s-grid>
-      </s-query-container>
+    <s-section accessibilityLabel={describeMetricsLabel(period)}>
+      {hasMetricsFailed ? (
+        <MetricsFailed onRetry={onRetryMetrics} />
+      ) : (
+        <s-stack gap="small-200">
+          {period && <s-text color="subdued">{period}</s-text>}
+          <s-grid gridTemplateColumns={METRICS_COLUMNS} gap="small">
+            {metrics.map((metric) => (
+              <MetricCard key={metric.id} metric={metric} onRetry={() => onRetryMetric(metric.id)} />
+            ))}
+          </s-grid>
+        </s-stack>
+      )}
     </s-section>
   );
 }
@@ -101,9 +105,13 @@ export function AttentionBanner({ attention, onDismiss }: { attention: Attention
   );
 }
 
+// Polaris draws only a primary button in the primary-action slot, so the secondary callout button sits in secondary-actions.
 export function CalloutCard({ callout, onDismiss }: { callout: HomeCallout; onDismiss: () => void }) {
   return (
     <s-section heading={callout.heading}>
+      <s-button slot="secondary-actions" variant="secondary" href={callout.actionHref}>
+        {callout.actionLabel}
+      </s-button>
       <s-button
         slot="secondary-actions"
         variant="tertiary"
@@ -112,17 +120,10 @@ export function CalloutCard({ callout, onDismiss }: { callout: HomeCallout; onDi
         accessibilityLabel={callout.dismissLabel}
         onClick={() => {
           onDismiss();
-          // Polaris handles a slotted button, and the preview stand-in hides shopify from that read.
-          const message = callout.dismissToast;
-          queueMicrotask(() => {
-            shopify.toast.show(message);
-          });
+          shopify.toast.show(callout.dismissToast);
         }}
       />
       <s-text>{callout.body}</s-text>
-      <s-button slot="primary-action" variant="primary" href={callout.actionHref}>
-        {callout.actionLabel}
-      </s-button>
     </s-section>
   );
 }
@@ -141,22 +142,33 @@ function RecordRow({ record, isFirst }: { record: RecentRecord; isFirst: boolean
   );
 }
 
-function RecentRecordsEmpty({ createHref }: { createHref: string }) {
+// While the setup guide is open its current step already says how to start, so the empty list is text only. Polaris draws anything in the primary-action slot as primary, so the secondary button uses secondary-actions.
+function RecentRecordsEmpty({ createHref, isGuideOpen }: { createHref: string; isGuideOpen: boolean }) {
   return (
     <s-empty-state heading="No price lists yet">
       <s-text slot="subheading">Create a price list to see it here</s-text>
-      <s-button slot="primary-action" variant="primary" href={createHref}>
-        Create price list
-      </s-button>
+      {!isGuideOpen && (
+        <s-button slot="secondary-actions" variant="secondary" href={createHref}>
+          Create price list
+        </s-button>
+      )}
     </s-empty-state>
   );
 }
 
-export function RecentRecordsSection({ records, createHref }: { records: readonly RecentRecord[]; createHref: string }) {
+export function RecentRecordsSection({
+  records,
+  createHref,
+  isGuideOpen,
+}: {
+  records: readonly RecentRecord[];
+  createHref: string;
+  isGuideOpen: boolean;
+}) {
   if (records.length === 0) {
     return (
       <s-section heading="Recent price lists">
-        <RecentRecordsEmpty createHref={createHref} />
+        <RecentRecordsEmpty createHref={createHref} isGuideOpen={isGuideOpen} />
       </s-section>
     );
   }
