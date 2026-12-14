@@ -82,7 +82,7 @@ Rules for every template:
 - Nothing renders when there is nothing useful to say. An extension never leaves an empty card in a checkout.
 - The primary button style belongs to Pay and Continue. A checkout template uses secondary buttons.
 - Each has loading, empty, error, success and worst-case states where they can happen, all in the gallery.
-- The bundle is 64 KB or smaller, or 128 KB for a customer account full page. A test measures it, minified.
+- The bundle is 64 KB or smaller, or 128 KB for a customer account full page. Shopify measures it after Brotli at quality 11, and the test does the same.
 - The catalogue says what the merchant or the app owner must do before it works: capability, access scope, protected customer data, network access, placement in the editor.
 
 ## Out of scope
@@ -96,4 +96,3 @@ Rules for every template:
 
 - No extension ran in a dev store. No store has Polish's templates installed.
 - The default checkout look beyond Shopify's component images: fonts, text sizes, column widths, banner colours.
-- Whether Shopify measures the bundle limit before or after compression. The test uses the stricter reading.
