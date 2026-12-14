@@ -57,7 +57,7 @@ export function PreviewFrame({
           title={title}
           src={src}
           data-testid="preview-iframe"
-          className="block h-[42rem] min-w-0 flex-1 border-0 bg-(--es-surface-tertiary)"
+          className="block h-[42rem] min-w-0 flex-1 border-0 bg-(--es-bg)"
         />
       </div>
     </div>
