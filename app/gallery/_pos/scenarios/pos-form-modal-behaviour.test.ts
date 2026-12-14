@@ -381,6 +381,17 @@ describe("when errors show and when they clear", () => {
     expect(readErrors(mount).followUpOn).toBeUndefined();
   });
 
+  it("stores the date when the picker only sends a change event", async () => {
+    const { mount } = await startForm("filled");
+    await waitForForm(mount);
+    const dateField = readField(mount, "s-date-field");
+
+    Object.assign(dateField, { value: "2020-01-01" });
+    dateField.dispatchEvent(new Event("change"));
+
+    await vi.waitFor(() => expect(readErrors(mount).followUpOn).toBe("Pick today or a later date"));
+  });
+
   it("tells staff how much they are over a limit when a saved note is longer than the form takes", async () => {
     const { mount } = await startForm("worst-case");
     await waitForForm(mount);

@@ -442,7 +442,10 @@ function ContactForm({ customerId, customer, isConnected }: { customerId: number
           error={errorOf("followUpOn")}
           value={values.followUpOn}
           onInput={(event) => change("followUpOn", event.currentTarget.value ?? "")}
-          onChange={() => leave("followUpOn")}
+          onChange={(event) => {
+            change("followUpOn", event.currentTarget.value ?? "");
+            leave("followUpOn");
+          }}
           onBlur={() => leave("followUpOn")}
         />
         <s-text-area
