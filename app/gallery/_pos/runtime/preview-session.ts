@@ -1,7 +1,10 @@
+import { findPosTarget } from "@/lib/polish/check-pos/pos-targets";
+
 import { createFetchStandIn } from "../apis/fetch-stand-in";
 import { createShopifyStandIn, type ShopifyStandIn } from "../apis/create-shopify-stand-in";
 import { createNavigationStandIn, type PreviewNavigation } from "../apis/navigation-stand-in";
 import type { StandInHostEvents } from "../apis/stand-in-settings";
+import { PAGE_BACK_EVENT } from "../elements/command-target";
 import type { PosScenarioTarget, ResolvedScenarioRun } from "../scenarios/pos-scenario";
 import { HOST_BRIDGE_KEY, type PosHostBridge } from "./host-bridge";
 
@@ -22,7 +25,15 @@ export interface PreviewSession {
   runTarget(target: PosScenarioTarget, mount: Element): Promise<void>;
   /** Clears what a target drew into `mount` and stops listening for its navigation. */
   stopTarget(mount: Element): void;
+  /** Runs `navigation.navigate()` as the running extension would, for a gallery state that starts on a later screen. */
+  navigate(url: string, state: unknown): Promise<void>;
   dispose(): void;
+}
+
+/** The screens of one modal, bottom first. A screen that is pushed covers the one below, which stays alive as in POS. */
+interface ScreenLayer {
+  entryKey: string;
+  element: HTMLElement;
 }
 
 type RestoreGlobal = () => void;
@@ -51,7 +62,9 @@ export function createPreviewSession(options: PreviewSessionOptions): PreviewSes
   const standIn: ShopifyStandIn = createShopifyStandIn(run.standIn, hostEvents);
   const unmounts = new Map<Element, () => void>();
   const stopListening = new Map<Element, () => void>();
+  const layerStacks = new Map<Element, ScreenLayer[]>();
   let activeMount: Element | undefined;
+  let currentNavigation: PreviewNavigation | undefined;
 
   const bridge: PosHostBridge = {
     mountForBody() {
@@ -75,6 +88,7 @@ export function createPreviewSession(options: PreviewSessionOptions): PreviewSes
     restoreNavigation?.();
     const navigation = createNavigationStandIn();
     restoreNavigation = installGlobal(scope, "navigation", navigation);
+    currentNavigation = navigation;
     return navigation;
   }
 
@@ -85,28 +99,77 @@ export function createPreviewSession(options: PreviewSessionOptions): PreviewSes
     await entry();
   }
 
+  function createLayer(mount: Element, entryKey: string, canGoBack: boolean): ScreenLayer {
+    const element = document.createElement("div");
+    element.className = "screen-layer";
+    element.toggleAttribute("data-can-go-back", canGoBack);
+    mount.append(element);
+    return { entryKey, element };
+  }
+
+  function setCovered(layer: ScreenLayer | undefined, isCovered: boolean): void {
+    layer?.element.toggleAttribute("data-covered", isCovered);
+    layer?.element.toggleAttribute("inert", isCovered);
+  }
+
+  function removeLayer(layer: ScreenLayer): void {
+    unmounts.get(layer.element)?.();
+    unmounts.delete(layer.element);
+    layer.element.remove();
+  }
+
   function stopTarget(mount: Element): void {
     stopListening.get(mount)?.();
     stopListening.delete(mount);
+    for (const layer of layerStacks.get(mount) ?? []) removeLayer(layer);
+    layerStacks.delete(mount);
     unmounts.get(mount)?.();
     unmounts.delete(mount);
+  }
+
+  // A modal target keeps one layer for each screen. A push draws the target again on top of the screen below, which
+  // stays alive with its state, and back removes the top screen, as the performance page says POS does.
+  async function runModalTarget(target: PosScenarioTarget, mount: Element, navigation: PreviewNavigation): Promise<void> {
+    const layers = [createLayer(mount, navigation.currentEntry.key, false)];
+    layerStacks.set(mount, layers);
+    const follow = (): void => {
+      const knownIndex = layers.findIndex((layer) => layer.entryKey === navigation.currentEntry.key);
+      if (knownIndex >= 0) {
+        for (const layer of layers.splice(knownIndex + 1)) removeLayer(layer);
+        setCovered(layers[knownIndex], false);
+        return;
+      }
+      setCovered(layers[layers.length - 1], true);
+      const pushed = createLayer(mount, navigation.currentEntry.key, true);
+      layers.push(pushed);
+      drawTarget(target, pushed.element).catch(options.onRunError);
+    };
+    const goBack = (): void => navigation.back();
+    navigation.addEventListener("currententrychange", follow);
+    mount.addEventListener(PAGE_BACK_EVENT, goBack);
+    stopListening.set(mount, () => {
+      navigation.removeEventListener("currententrychange", follow);
+      mount.removeEventListener(PAGE_BACK_EVENT, goBack);
+    });
+    await drawTarget(target, layers[0].element);
   }
 
   return {
     async runTarget(target, mount) {
       const navigation = resetNavigation();
-      // Each screen of a modal runs in its own sandbox in POS, so a new entry draws the target again.
-      const redraw = (): void => {
-        unmounts.get(mount)?.();
-        drawTarget(target, mount).catch(options.onRunError);
-      };
-      navigation.addEventListener("currententrychange", redraw);
-      stopListening.set(mount, () => navigation.removeEventListener("currententrychange", redraw));
+      if (findPosTarget(target.target)?.kind === "modal") {
+        await runModalTarget(target, mount, navigation);
+        return;
+      }
       await drawTarget(target, mount);
     },
     stopTarget,
+    async navigate(url, state) {
+      if (!currentNavigation) throw new Error("navigate() ran before a target started.");
+      await currentNavigation.navigate(url, { state });
+    },
     dispose() {
-      for (const mount of new Set([...unmounts.keys(), ...stopListening.keys()])) stopTarget(mount);
+      for (const mount of new Set([...unmounts.keys(), ...stopListening.keys(), ...layerStacks.keys()])) stopTarget(mount);
       restoreNavigation?.();
       for (const restore of restores.reverse()) restore();
     },

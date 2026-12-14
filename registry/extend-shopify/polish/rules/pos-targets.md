@@ -96,7 +96,7 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 
 - Check: lint
 - Surfaces: pos
-- Rule: Write Preact with s-* components, on API version 2026-10. Do not import from @shopify/ui-extensions-react, @shopify/ui-extensions/point-of-sale, react or react-dom. Do not call reactExtension or use onPress. Old API versions are out of scope.
+- Rule: Write Preact with s-* components, on API version 2026-10. Do not import from @shopify/ui-extensions-react, @shopify/ui-extensions/point-of-sale, react or react-dom. The one exception is `import { posListTemplate } from "@shopify/ui-extensions/point-of-sale"`, because only that module exports it. Do not call reactExtension or use onPress. Old API versions are out of scope.
 - Reason: Shopify's upgrade guide says React-based components ended at API version 2025-07 and later versions use web components. Mixing the two styles breaks the extension.
 - Source: [Upgrading to 2025-10](https://shopify.dev/docs/apps/build/pos/upgrading-to-2025-10), [POS UI extensions reference](https://shopify.dev/docs/api/pos-ui-extensions/latest)
 

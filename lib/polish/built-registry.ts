@@ -21,6 +21,7 @@ import posTargetsRulesItem from "@/public/r/polish-rules-pos-targets.json";
 import posActionMenuItemItem from "@/public/r/pos-action-menu-item.json";
 import posDetailBlockItem from "@/public/r/pos-detail-block.json";
 import posFormModalItem from "@/public/r/pos-form-modal.json";
+import posListSelectItem from "@/public/r/pos-list-select.json";
 import posSmartGridTileItem from "@/public/r/pos-smart-grid-tile.json";
 import settingsPageItem from "@/public/r/settings-page.json";
 import tablesRulesItem from "@/public/r/polish-rules-tables.json";
@@ -97,6 +98,7 @@ const CODE_ITEMS: Record<string, unknown> = {
   "pos-action-menu-item": posActionMenuItemItem,
   "pos-detail-block": posDetailBlockItem,
   "pos-form-modal": posFormModalItem,
+  "pos-list-select": posListSelectItem,
 };
 
 function readCodeItem(codeSource: string): z.infer<typeof builtCodeItemSchema> {

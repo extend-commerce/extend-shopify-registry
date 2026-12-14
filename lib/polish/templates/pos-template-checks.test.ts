@@ -97,6 +97,9 @@ async function measureBundleBytes(entry: TemplateEntry, registryTarget: string):
   return result.outputFiles[0].contents.length;
 }
 
+// One TypeScript program per template takes about 3 seconds on a quiet machine and several times that when a build or another suite shares it.
+const TYPE_CHECK_TIMEOUT_MS = 30_000;
+
 describe("there are POS templates to check", () => {
   it("has at least one", () => {
     expect(POS_TEMPLATES.length).toBeGreaterThan(0);
@@ -155,7 +158,7 @@ describe.each(POS_TEMPLATES.map((entry) => [entry.name, entry] as const))("POS t
 
   it("type-checks against @shopify/ui-extensions for each target", () => {
     expect(typeCheckTemplate(entry)).toEqual([]);
-  });
+  }, TYPE_CHECK_TIMEOUT_MS);
 
   it.each(details.targets.map(({ target, file }) => [target, file] as const))(
     "builds a bundle of 64 KB or smaller for %s (POS-TGT-09)",

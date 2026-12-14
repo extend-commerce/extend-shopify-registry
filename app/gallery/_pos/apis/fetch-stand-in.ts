@@ -5,9 +5,20 @@ import { DIRECT_API_URL } from "./stand-in-settings";
 /** One Direct API answer: the JSON body a GraphQL server sends back, and an optional wait before this one operation answers. */
 export type GraphqlFixture = ({ data: unknown } | { errors: { message: string }[] }) & { delayMs?: number };
 
+/** One Direct API call as a server sees it: the operation's name and the variables of the request. */
+export interface GraphqlRequest {
+  operationName: string;
+  variables: unknown;
+}
+
+/** Answers the calls a fixture table cannot, such as the page after a cursor. It returns undefined for an operation it does not know. */
+export type GraphqlServer = (request: GraphqlRequest) => GraphqlFixture | undefined;
+
 export interface FetchStandInSettings {
-  /** Answers by GraphQL operation name. */
+  /** Answers by GraphQL operation name. They win over `server`, so a gallery state can replace one operation's answer. */
   graphql: Readonly<Record<string, GraphqlFixture>>;
+  /** Answers the operations `graphql` does not hold, from the request's variables. */
+  server?: GraphqlServer;
   /** Wait before every answer, in milliseconds. */
   delayMs?: number;
   /** Answer every request with a server error that carries this message. */
@@ -22,7 +33,7 @@ const DIRECT_API_PATTERN = /^shopify:admin\/api\/(?:\d{4}-\d{2}\/)?graphql\.json
 const OPERATION_NAME_PATTERN = /\b(?:query|mutation)\s+([A-Za-z_]\w*)/;
 const SERVER_ERROR_STATUS = 500;
 
-const requestBodySchema = z.object({ query: z.string() });
+const requestBodySchema = z.object({ query: z.string(), variables: z.unknown().optional() });
 
 function readUrl(input: string | URL | Request): string {
   if (typeof input === "string") return input;
@@ -65,7 +76,7 @@ export function createFetchStandIn(settings: FetchStandInSettings): FetchStandIn
     const body = requestBodySchema.parse(JSON.parse(await readBodyText(input, init)));
     const operationName = readOperationName(body.query);
     if (operationName === null) throw new Error("The preview matches fixtures by operation name, so name the operation: query LoyaltyPoints { ... }.");
-    const fixture = settings.graphql[operationName];
+    const fixture = settings.graphql[operationName] ?? settings.server?.({ operationName, variables: body.variables });
     if (!fixture) throw new Error(`The preview has no fixture for the GraphQL operation "${operationName}". Add it to the scenario.`);
     const { delayMs, ...answer } = fixture;
     if (delayMs) await waitFor(delayMs);

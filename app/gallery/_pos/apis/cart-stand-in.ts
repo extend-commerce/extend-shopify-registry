@@ -1,7 +1,7 @@
 import type { Cart, CartApiContent, CartDiscountType, Customer, Discount, LineItem } from "@shopify/ui-extensions/point-of-sale";
 
 import type { SignalFactory } from "./signal";
-import type { CartCallSettings, CatalogueVariant } from "./stand-in-settings";
+import type { CartCallSettings, CatalogueVariant, StandInSettings } from "./stand-in-settings";
 import { unsupportedMember } from "./unsupported-member";
 
 const CENTS_PER_UNIT = 100;
@@ -37,8 +37,8 @@ function describeDiscount(type: CartDiscountType, title: string, amountText: str
   return { amount: Number.isFinite(value) ? value : 0, discountDescription: title, type };
 }
 
-function findVariant(catalogue: Readonly<Record<string, CatalogueVariant>>, variantId: number): CatalogueVariant {
-  const variant = catalogue[String(variantId)];
+function findVariant(catalogue: Readonly<Record<string, CatalogueVariant>>, variantId: number, lookupVariant: StandInSettings["lookupVariant"]): CatalogueVariant {
+  const variant = catalogue[String(variantId)] ?? lookupVariant?.(variantId);
   if (!variant) throw new Error(`The preview has no variant ${variantId}. Add it to the scenario's catalogue.`);
   return variant;
 }
@@ -54,7 +54,7 @@ async function simulateCall({ delayMs, failureMessage }: CartCallSettings): Prom
 }
 
 /** The cart. Five methods work and change the signal. The rest throw, naming themselves. */
-export function createCartStandIn(signals: SignalFactory, initial: Partial<Cart>, catalogue: Readonly<Record<string, CatalogueVariant>>, calls: CartCallSettings = {}): CartApiContent {
+export function createCartStandIn(signals: SignalFactory, initial: Partial<Cart>, catalogue: Readonly<Record<string, CatalogueVariant>>, calls: CartCallSettings = {}, lookupVariant?: StandInSettings["lookupVariant"]): CartApiContent {
   const startingCart: Cart = { ...EMPTY_CART, ...initial };
   const current = signals.create<Cart>(initial.subtotal === undefined ? withTotals(startingCart) : startingCart);
   let lineItemCount = current.value.lineItems.length;
@@ -63,7 +63,7 @@ export function createCartStandIn(signals: SignalFactory, initial: Partial<Cart>
     current,
     async addLineItem(variantId: number, quantity: number): Promise<string> {
       await simulateCall(calls);
-      const variant = findVariant(catalogue, variantId);
+      const variant = findVariant(catalogue, variantId, lookupVariant);
       lineItemCount += 1;
       const lineItem: LineItem = {
         uuid: `preview-line-${lineItemCount}`,

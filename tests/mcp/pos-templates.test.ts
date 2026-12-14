@@ -201,3 +201,38 @@ describe("get_template for the POS form modal, called the way an agent calls it"
     expect(answer.text).toContain("No design rule flags found.");
   });
 });
+
+describe("get_template for the POS list with search, called the way an agent calls it", () => {
+  async function getListSelect(): Promise<string> {
+    const { text, isError } = await client.callTool("get_template", { name: "pos-list-select" });
+    expect(isError).toBe(false);
+    return text;
+  }
+
+  it("lists the template for POS with its target", async () => {
+    const { text } = await client.callTool("list_templates", { surface: "pos" });
+
+    expect(text).toContain("pos-list-select");
+    expect(text).toContain("pos.home.modal.render");
+  });
+
+  it("returns the modal file, the locale file, the scope and the Direct API call in the code", async () => {
+    const text = await getListSelect();
+
+    expect(text).toContain("~/extensions/pos-list-select/src/ListModal.tsx");
+    expect(text).toContain("~/extensions/pos-list-select/locales/en.default.json");
+    expect(text).toContain("read_products");
+    expect(text).toContain("shopify:admin/api/graphql.json");
+  });
+
+  it("passes check_design for POS on the modal code it returns", async () => {
+    const text = await getListSelect();
+    const block = /#### `~\/extensions\/pos-list-select\/src\/ListModal\.tsx`[\s\S]*?```tsx\n([\s\S]*?)\n```/.exec(text);
+    if (!block?.[1]) throw new Error("No code block for ListModal.tsx in the template answer");
+
+    const answer = await client.callTool("check_design", { code: block[1], language: "tsx", surface: "pos", target: "pos.home.modal.render" });
+
+    expect(answer.isError).toBe(false);
+    expect(answer.text).toContain("No design rule flags found.");
+  });
+});

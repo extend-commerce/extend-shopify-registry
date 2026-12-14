@@ -2,6 +2,9 @@ import { type PosCheck, type PosRawFlag } from "./pos-check";
 
 const OLD_STYLE_MODULES = ["@shopify/ui-extensions-react", "@shopify/ui-extensions/point-of-sale", "react", "react-dom"];
 const IMPORT_OF_MODULE = /\bimport\b[^;'"`]*?\bfrom\s*(["'])|\bimport\s*\(?\s*(["'])/g;
+// posListTemplate compiles the row templates of s-pos-list, and only this module exports it.
+const POS_LIST_TEMPLATE_MODULE = "@shopify/ui-extensions/point-of-sale";
+const IMPORT_OF_POS_LIST_TEMPLATE_ONLY = /^import\s*\{\s*posListTemplate\s*,?\s*\}\s*from\s*["']$/;
 
 const FIX_HINT =
   "Write Preact with s-* components on API version 2026-10: import { render } from \"preact\", use onClick, and read the global shopify. Copy a Polish POS template.";
@@ -22,6 +25,7 @@ export const checkOldReactStyle: PosCheck = {
       const moduleStart = match.index + match[0].length;
       const moduleName = script.literals.find((literal) => literal.start === moduleStart)?.text;
       if (moduleName === undefined || !isOldStyleModule(moduleName)) return [];
+      if (moduleName === POS_LIST_TEMPLATE_MODULE && IMPORT_OF_POS_LIST_TEMPLATE_ONLY.test(match[0])) return [];
       return [toFlag(moduleStart, `import from "${moduleName}"`, `"${moduleName}" is the old React style. POS extensions on API version 2026-10 use Preact and s-* components.`)];
     });
     const callFlags = [...script.code.matchAll(/\breactExtension\s*\(/g)].map((match) =>

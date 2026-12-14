@@ -272,6 +272,13 @@ describe("POS-TGT-12: the old React style", () => {
   it("does not flag a module that only starts with react", () => {
     expect(ruleIdsFor('import { a } from "reactive-thing";')).toEqual([]);
   });
+
+  it("allows posListTemplate, which only that module exports, and nothing else from it", () => {
+    expect(ruleIdsFor('import { posListTemplate } from "@shopify/ui-extensions/point-of-sale";')).toEqual([]);
+    expect(ruleIdsFor('import {\n  posListTemplate,\n} from "@shopify/ui-extensions/point-of-sale";')).toEqual([]);
+    expect(ruleIdsFor('import { posListTemplate, Tile } from "@shopify/ui-extensions/point-of-sale";')).toContain("POS-TGT-12");
+    expect(ruleIdsFor('import { Tile } from "@shopify/ui-extensions/point-of-sale";')).toContain("POS-TGT-12");
+  });
 });
 
 describe("POS-TIL-06: tile events", () => {

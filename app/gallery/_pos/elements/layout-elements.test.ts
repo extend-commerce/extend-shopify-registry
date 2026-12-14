@@ -450,6 +450,46 @@ describe("s-pos-list", () => {
     expect(list.shadowRoot?.querySelector<HTMLSlotElement>("slot[name=header]")?.assignedElements()).toHaveLength(1);
   });
 
+  it("keeps the drawn rows it already had when rows are added at the end", async () => {
+    const list = await mount<SPosListElement>("s-pos-list", (element) => Object.assign(element, { rows, itemTemplates }));
+    const before = [...(list.shadowRoot?.querySelectorAll(".row") ?? [])];
+    list.rows = [...rows, { id: "3", templateFor: "customer", name: "Next" }];
+    await list.updateComplete;
+    const after = [...(list.shadowRoot?.querySelectorAll(".row") ?? [])];
+    expect(after.slice(0, 3)).toEqual(before);
+    expect(after.map((row) => row.textContent)).toEqual(["Members", "Jane Doe", "Sam Roe", "Next"]);
+  });
+
+  it("does not touch the rows it already had when rows are added at the end", async () => {
+    const list = await mount<SPosListElement>("s-pos-list", (element) => Object.assign(element, { rows, itemTemplates }));
+    const container = list.shadowRoot?.querySelector(".rows");
+    const replaceChildren = vi.spyOn(Element.prototype, "replaceChildren");
+    list.rows = [...rows, { id: "3", templateFor: "customer", name: "Next" }];
+    await list.updateComplete;
+    expect(replaceChildren).not.toHaveBeenCalled();
+    expect(container?.children).toHaveLength(4);
+    replaceChildren.mockRestore();
+  });
+
+  it("reports the index of a kept row in the list as it is now, not as it was when drawn", async () => {
+    const list = await mount<SPosListElement>("s-pos-list", (element) => Object.assign(element, { rows, itemTemplates }));
+    const onRowClick = vi.fn((event: Event) => (event as CustomEvent).detail);
+    list.addEventListener("rowclick", onRowClick);
+    list.rows = [rows[0], rows[2], rows[1]];
+    await list.updateComplete;
+    list.shadowRoot?.querySelectorAll<HTMLElement>(".row")[2].click();
+    expect(onRowClick.mock.results[0].value).toEqual({ item: rows[1], index: 2 });
+  });
+
+  it("draws every row again when the templates change", async () => {
+    const list = await mount<SPosListElement>("s-pos-list", (element) => Object.assign(element, { rows, itemTemplates }));
+    const before = list.shadowRoot?.querySelectorAll(".row")[1];
+    list.itemTemplates = posListTemplate`<s-pos-list-item templateId="customer"><s-text>Changed {{name}}</s-text></s-pos-list-item><s-pos-list-item templateId="heading" type="text"><s-heading>{{name}}</s-heading></s-pos-list-item>`;
+    await list.updateComplete;
+    expect(list.shadowRoot?.querySelectorAll(".row")[1]).not.toBe(before);
+    expect(list.shadowRoot?.querySelectorAll(".row")[1]?.textContent).toBe("Changed Jane Doe");
+  });
+
   it("fails loudly when a row names a template that does not exist", async () => {
     const list = document.createElement("s-pos-list");
     Object.assign(list, { rows: [{ id: "x", templateFor: "ghost" }], itemTemplates });

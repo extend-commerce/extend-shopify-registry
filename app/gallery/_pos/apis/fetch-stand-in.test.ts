@@ -59,6 +59,27 @@ describe("the fetch stand-in", () => {
   });
 });
 
+describe("the fetch stand-in with a server", () => {
+  const server = ({ operationName, variables }: { operationName: string; variables: unknown }) =>
+    operationName === "PagedThings" ? { data: { echoed: variables } } : undefined;
+
+  it("answers an operation with no fixture from the server, with the request's variables", async () => {
+    const query = "query PagedThings($after: String) { things(after: $after) { id } }";
+    const body = JSON.stringify({ query, variables: { after: "cursor-2" } });
+    const response = await createFetchStandIn({ graphql, server })(DIRECT_API_URL, { method: "POST", body });
+    expect(await response.json()).toEqual({ data: { echoed: { after: "cursor-2" } } });
+  });
+
+  it("lets a fixture win over the server for the same operation", async () => {
+    const response = await createFetchStandIn({ graphql, server: () => ({ data: { customer: null } }) })(DIRECT_API_URL, requestFor(QUERY));
+    expect(await response.json()).toEqual(graphql.LoyaltyPoints);
+  });
+
+  it("rejects an operation that neither a fixture nor the server knows", async () => {
+    await expect(createFetchStandIn({ graphql, server })(DIRECT_API_URL, requestFor("mutation PointsReset { reset }"))).rejects.toThrow('no fixture for the GraphQL operation "PointsReset"');
+  });
+});
+
 describe("the fetch stand-in with a delay on one operation", () => {
   it("makes only that operation wait", async () => {
     vi.useFakeTimers();

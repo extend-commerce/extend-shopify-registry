@@ -77,7 +77,9 @@ export const HOST_STYLES = `
   .sheet-layer { position: absolute; inset: 0; display: grid; place-items: center; background: var(--pos-color-scrim); }
   .sheet { display: flex; flex-direction: column; inline-size: var(--pos-modal-ipad-width); max-inline-size: 100%; block-size: var(--pos-modal-ipad-height); max-block-size: 100%; overflow: hidden; border-radius: var(--pos-radius-host-sheet); background: var(--pos-color-surface); }
   .sheet-layer[data-device="iphone"] .sheet { inline-size: 100%; block-size: 100%; border-radius: 0; padding-block-start: var(--pos-size-host-status-bar-iphone); }
-  .sheet-mount { display: flex; flex: 1; flex-direction: column; min-block-size: 0; }
+  .sheet-mount { position: relative; display: flex; flex: 1; flex-direction: column; min-block-size: 0; }
+  .screen-layer { position: absolute; inset: 0; display: flex; flex-direction: column; min-block-size: 0; }
+  .screen-layer[data-covered] { visibility: hidden; }
 
   .toast { position: absolute; inset-inline: var(--pos-space-base); inset-block-end: var(--pos-toast-offset); z-index: 2000; inline-size: fit-content; max-inline-size: calc(100% - 2 * var(--pos-space-base)); margin-inline: auto; padding: var(--pos-space-base) var(--pos-space-large); border-radius: var(--pos-toast-radius); background: var(--pos-toast-fill); color: var(--pos-toast-text); text-align: center; }
   .run-error { position: absolute; inset-inline: var(--pos-space-base); inset-block-start: var(--pos-space-base); z-index: 3000; padding: var(--pos-space-base); border-radius: var(--pos-radius-banner); background: var(--pos-color-critical-fill); color: var(--pos-color-critical-text); }

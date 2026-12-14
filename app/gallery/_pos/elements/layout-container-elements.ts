@@ -1,5 +1,5 @@
-import { APP_ICON_STYLES, APP_NAME_PLACEHOLDER, createAppIcon, createCloseGlyph } from "./app-chrome";
-import { PAGE_CLOSE_EVENT } from "./command-target";
+import { APP_ICON_STYLES, APP_NAME_PLACEHOLDER, createAppIcon, createBackGlyph, createCloseGlyph } from "./app-chrome";
+import { PAGE_BACK_EVENT, PAGE_CLOSE_EVENT } from "./command-target";
 import type { ElementSpec } from "./element-spec";
 import { PosElement } from "./pos-element";
 import { countEnclosingSections } from "./layout-text-elements";
@@ -52,8 +52,8 @@ const PAGE_STYLES = `
   :host { display: flex; flex-direction: column; block-size: 100%; min-block-size: 0; background: var(--pos-color-surface); color: var(--pos-color-text); font-family: var(--pos-font-family); }
   .header { display: flex; align-items: center; gap: var(--pos-space-base); min-block-size: var(--pos-size-page-header-height); padding-inline: var(--pos-size-card-padding-inline); border-block-end: var(--pos-size-divider) solid var(--pos-color-border); flex-shrink: 0; }
   :host([data-tablet]) .header { display: grid; grid-template-columns: 1fr auto 1fr; }
-  .close { display: grid; place-items: center; justify-self: start; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
-  .close svg { inline-size: var(--pos-size-page-close-icon); block-size: var(--pos-size-page-close-icon); }
+  .close, .back { display: grid; place-items: center; justify-self: start; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+  .close svg, .back svg { inline-size: var(--pos-size-page-close-icon); block-size: var(--pos-size-page-close-icon); }
   .titles { flex: 1; min-inline-size: 0; }
   :host([data-tablet]) .titles { text-align: center; }
   .title { margin: 0; font-size: var(--pos-font-size-body); font-weight: var(--pos-font-weight-medium); line-height: var(--pos-font-line-height); }
@@ -82,6 +82,10 @@ export class SPageElement extends PosElement {
     closeButton.setAttribute("type", "button");
     closeButton.setAttribute("aria-label", "Close");
     closeButton.addEventListener("click", () => this.emit(PAGE_CLOSE_EVENT));
+    const backButton = createElementWith("button", "back", createBackGlyph());
+    backButton.setAttribute("type", "button");
+    backButton.setAttribute("aria-label", "Back");
+    backButton.addEventListener("click", () => this.emit(PAGE_BACK_EVENT));
     const asideSlot = createSlot("aside");
     asideSlot.addEventListener("slotchange", () => this.requestUpdate());
     const appName = createElementWith("span", "app-name");
@@ -91,6 +95,7 @@ export class SPageElement extends PosElement {
         "header",
         "header",
         closeButton,
+        backButton,
         createElementWith("div", "titles", createElementWith("h1", "title"), createElementWith("div", "subtitle")),
         createElementWith("div", "actions", createSlot("secondary-actions")),
       ),
@@ -109,6 +114,10 @@ export class SPageElement extends PosElement {
     queryRequired(root, ".aside").hidden = !hasAside;
     this.toggleAttribute("data-has-aside", hasAside);
     this.toggleAttribute("data-tablet", this.closest("[data-device=ipad]") !== null);
+    // A screen that navigation.navigate() pushed shows back where the first screen shows close.
+    const canGoBack = this.closest("[data-can-go-back]") !== null;
+    queryRequired(root, ".close").hidden = canGoBack;
+    queryRequired(root, ".back").hidden = !canGoBack;
   }
 }
 

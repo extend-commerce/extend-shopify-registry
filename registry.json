@@ -592,6 +592,25 @@
         }
       ],
       "docs": "Move the files into the extension folder that `shopify app generate extension` created, and keep the shopify.extension.toml the CLI wrote. Add the target from the template's config snippet, declare the read_customers and write_customers access scopes, add a tile that calls shopify.action.presentModal(), then run the Shopify Dev MCP's validate on FormModal.tsx."
+    },
+    {
+      "name": "pos-list-select",
+      "type": "registry:item",
+      "title": "POS list with search and a second screen",
+      "description": "A Shopify POS full-screen modal in Preact with s-* components on API version 2026-10. It searches the shop's products with a debounced search field, loads them page by page into an s-pos-list, opens a second screen for the chosen product and adds its variant to the cart. Files go in the extension folder that the Shopify CLI created: the CLI writes shopify.extension.toml.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/pos/pos-list-select/src/ListModal.tsx",
+          "type": "registry:file",
+          "target": "~/extensions/pos-list-select/src/ListModal.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/pos/pos-list-select/locales/en.default.json",
+          "type": "registry:file",
+          "target": "~/extensions/pos-list-select/locales/en.default.json"
+        }
+      ],
+      "docs": "Move the files into the extension folder that `shopify app generate extension` created, and keep the shopify.extension.toml the CLI wrote. Add the target from the template's config snippet, declare the read_products access scope, then run the Shopify Dev MCP's validate on ListModal.tsx."
     }
   ]
 }

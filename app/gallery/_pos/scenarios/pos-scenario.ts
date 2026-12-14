@@ -1,5 +1,7 @@
 import type { FetchStandInSettings, GraphqlFixture } from "../apis/fetch-stand-in";
 import type { CartCallSettings, PosDevice, StandInSettings, TranslationTree } from "../apis/stand-in-settings";
+import type { ListSelectServerOptions } from "./pos-list-select-server";
+import { createScenarioServer, type ScenarioServerConfig } from "./scenario-servers";
 
 /** One target file of a template. `module` is the file name without its extension in `src/`, which the build script bundles. */
 export interface PosScenarioTarget {
@@ -18,6 +20,10 @@ export interface PosScenarioStateOverrides {
   /** Opens the template's modal as the page loads, as if staff had tapped the tile. The host reads it, not the stand-ins. */
   isModalOpen?: boolean;
   fetch?: Pick<FetchStandInSettings, "delayMs" | "failureMessage">;
+  /** Pushes this screen as the page loads, as if staff had tapped through to it. The screen below stays alive, and back returns to it. */
+  openScreen?: { url: string; state: unknown };
+  /** Changes how the scenario's server answers, for a state with a thousand products or a page that fails. */
+  server?: ListSelectServerOptions;
   /** Answers that replace the scenario's own for these GraphQL operation names, for a state where one call fails or is slow. */
   graphql?: Readonly<Record<string, GraphqlFixture>>;
 }
@@ -37,6 +43,8 @@ export interface PosScenario {
   targets: readonly PosScenarioTarget[];
   base: Omit<StandInSettings, "device">;
   graphql: Readonly<Record<string, GraphqlFixture>>;
+  /** Answers the Direct API calls that `graphql` does not hold. */
+  server?: ScenarioServerConfig;
   states: readonly PosScenarioState[];
 }
 
@@ -55,6 +63,7 @@ export function findScenarioState(scenario: PosScenario, stateKey: string | unde
 export function resolveScenarioRun(scenario: PosScenario, stateKey: string | undefined, device: PosDevice): ResolvedScenarioRun {
   const { overrides } = findScenarioState(scenario, stateKey);
   const connectivity = overrides.connectivity ?? scenario.base.connectivity;
+  const server = scenario.server ? createScenarioServer(scenario.server, overrides.server) : undefined;
   return {
     standIn: {
       ...scenario.base,
@@ -63,8 +72,9 @@ export function resolveScenarioRun(scenario: PosScenario, stateKey: string | und
       cart: overrides.cart ?? scenario.base.cart,
       cartCalls: overrides.cartCalls,
       translations: overrides.translations ?? scenario.base.translations,
+      lookupVariant: server?.lookupVariant,
     },
-    fetch: { graphql: { ...scenario.graphql, ...overrides.graphql }, isOffline: connectivity === "Disconnected", ...overrides.fetch },
+    fetch: { graphql: { ...scenario.graphql, ...overrides.graphql }, server: server?.graphql, isOffline: connectivity === "Disconnected", ...overrides.fetch },
   };
 }
 
