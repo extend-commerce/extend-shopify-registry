@@ -35,6 +35,14 @@ describe("normalizePropValue", () => {
     expect(() => normalizePropValue("s-stack", "gap", GAP, "small base none")).toThrow(RangeError);
   });
 
+  it("accepts a container query, a span and an inset only where the types allow that form", () => {
+    const responsive = { ...SIZE, forms: ["container", "span", "inset"] as const };
+    expect(normalizePropValue("s-box", "padding", responsive, "@container (inline-size <= 300px) none, base")).toBe("@container (inline-size <= 300px) none, base");
+    expect(normalizePropValue("s-grid-item", "gridColumn", responsive, "span 2")).toBe("span 2");
+    expect(normalizePropValue("s-box", "insetBlock", responsive, "auto 12px")).toBe("auto 12px");
+    expect(() => normalizePropValue("s-stack", "gap", GAP, "@container (inline-size > 400px) base")).toThrow(RangeError);
+  });
+
   it("accepts a length only where the types allow one", () => {
     expect(normalizePropValue("s-box", "blockSize", SIZE, "120px")).toBe("120px");
     expect(() => normalizePropValue("s-stack", "gap", GAP, "120px")).toThrow(RangeError);
