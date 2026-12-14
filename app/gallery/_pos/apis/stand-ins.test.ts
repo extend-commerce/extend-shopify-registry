@@ -94,6 +94,42 @@ describe("the cart stand-in", () => {
     expect(cart.current.value.customer).toBeUndefined();
   });
 
+  it("discounts one line and keeps the amount it was given", async () => {
+    const cart = createCartStandIn(createSignalFactory(), { lineItems: [{ ...LINE, uuid: "a", price: 48, quantity: 2 }] }, {});
+
+    await cart.setLineItemDiscount("a", "FixedAmount", "Staff", "5.00");
+
+    expect(cart.current.value.lineItems[0]?.discounts).toEqual([{ amount: 5, discountDescription: "Staff", type: "FixedAmount" }]);
+  });
+
+  it("removes the discount from one line and leaves the others", async () => {
+    const discounts = [{ amount: 10, type: "Percentage", discountDescription: "Loyalty" }];
+    const cart = createCartStandIn(createSignalFactory(), { lineItems: [{ ...LINE, uuid: "a", quantity: 1, discounts }, { ...LINE, uuid: "b", quantity: 1, discounts }] }, {});
+
+    await cart.removeLineItemDiscount("a");
+
+    expect(cart.current.value.lineItems.map((lineItem) => lineItem.discounts.length)).toEqual([0, 1]);
+  });
+
+  it("adds properties to one line and leaves the others", async () => {
+    const cart = createCartStandIn(createSignalFactory(), { lineItems: [{ ...LINE, uuid: "a", quantity: 1, properties: { size: "large" } }, { ...LINE, uuid: "b", quantity: 1 }] }, {});
+
+    await cart.addLineItemProperties("a", { discount_reason: "staff" });
+
+    expect(cart.current.value.lineItems[0]?.properties).toEqual({ size: "large", discount_reason: "staff" });
+    expect(cart.current.value.lineItems[1]?.properties).toEqual({});
+  });
+
+  it("can fail the reason after the discount has changed the cart", async () => {
+    const cart = createCartStandIn(createSignalFactory(), { lineItems: [{ ...LINE, uuid: "a", price: 48, quantity: 1 }] }, {}, { methodFailures: { addLineItemProperties: "The line properties didn’t save" } });
+
+    await cart.setLineItemDiscount("a", "Percentage", "Staff", "10");
+    await expect(cart.addLineItemProperties("a", { discount_reason: "staff" })).rejects.toThrow("didn’t save");
+
+    expect(cart.current.value.lineItems[0]?.discounts).toHaveLength(1);
+    expect(cart.current.value.lineItems[0]?.properties).toEqual({});
+  });
+
   it("throws an error that names a method it does not support", () => {
     const cart = createCartStandIn(createSignalFactory(), {}, {});
     expect(() => cart.removeLineItem("a")).toThrow("shopify.cart.removeLineItem is not drawn by the Polish preview");

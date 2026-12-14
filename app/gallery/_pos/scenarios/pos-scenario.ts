@@ -13,6 +13,8 @@ export interface PosScenarioTarget {
 export interface PosScenarioStateOverrides {
   connectivity?: StandInSettings["connectivity"];
   cart?: StandInSettings["cart"];
+  /** Replaces the context APIs, for a state whose line or order is not the scenario's usual one. */
+  context?: StandInSettings["context"];
   /** Slows or fails the cart's working methods, for a state that shows a button loading or a failed call. */
   cartCalls?: CartCallSettings;
   /** Replaces the locale file's strings, for a state that shows the longest translation a merchant could ship. */
@@ -45,6 +47,8 @@ export interface PosScenario {
   graphql: Readonly<Record<string, GraphqlFixture>>;
   /** Answers the Direct API calls that `graphql` does not hold. */
   server?: ScenarioServerConfig;
+  /** Lines the native order screen draws. The extension does not read them. */
+  nativeLines?: readonly { title: string; detail: string }[];
   states: readonly PosScenarioState[];
 }
 
@@ -71,6 +75,7 @@ export function resolveScenarioRun(scenario: PosScenario, stateKey: string | und
       connectivity,
       cart: overrides.cart ?? scenario.base.cart,
       cartCalls: overrides.cartCalls,
+      context: overrides.context ?? scenario.base.context,
       translations: overrides.translations ?? scenario.base.translations,
       lookupVariant: server?.lookupVariant,
     },

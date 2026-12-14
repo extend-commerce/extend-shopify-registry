@@ -4,6 +4,7 @@ import { EMPTY_STATE_TEMPLATE } from "./empty-state-template";
 import { LIST_PAGE_TEMPLATE } from "./list-page-template";
 import { ONBOARDING_TEMPLATE } from "./onboarding-template";
 import { POS_ACTION_MENU_ITEM_TEMPLATE } from "./pos-action-menu-item-template";
+import { POS_CART_LINE_ACTION_TEMPLATE } from "./pos-cart-line-action-template";
 import { POS_DETAIL_BLOCK_TEMPLATE } from "./pos-detail-block-template";
 import { POS_FORM_MODAL_TEMPLATE } from "./pos-form-modal-template";
 import { POS_LIST_SELECT_TEMPLATE } from "./pos-list-select-template";
@@ -22,4 +23,5 @@ export const REGISTERED_TEMPLATES: readonly TemplateEntry[] = [
   POS_DETAIL_BLOCK_TEMPLATE,
   POS_FORM_MODAL_TEMPLATE,
   POS_LIST_SELECT_TEMPLATE,
+  POS_CART_LINE_ACTION_TEMPLATE,
 ];

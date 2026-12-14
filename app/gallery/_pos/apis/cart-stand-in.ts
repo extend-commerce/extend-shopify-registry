@@ -1,4 +1,4 @@
-import type { Cart, CartApiContent, CartDiscountType, Customer, Discount, LineItem } from "@shopify/ui-extensions/point-of-sale";
+import type { Cart, CartApiContent, CartDiscountType, Customer, Discount, LineItem, LineItemDiscountType } from "@shopify/ui-extensions/point-of-sale";
 
 import type { SignalFactory } from "./signal";
 import type { CartCallSettings, CatalogueVariant, StandInSettings } from "./stand-in-settings";
@@ -47,13 +47,17 @@ function waitFor(delayMs: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, delayMs));
 }
 
+type CartWrite = "setLineItemDiscount" | "addLineItemProperties" | "removeLineItemDiscount";
+
 /** The pause and the forced failure of a cart call, before it changes anything. */
-async function simulateCall({ delayMs, failureMessage }: CartCallSettings): Promise<void> {
+async function simulateCall({ delayMs, failureMessage, methodFailures }: CartCallSettings, method?: CartWrite): Promise<void> {
   if (delayMs) await waitFor(delayMs);
+  const methodMessage = method ? methodFailures?.[method] : undefined;
+  if (methodMessage !== undefined) throw new Error(methodMessage);
   if (failureMessage !== undefined) throw new Error(failureMessage);
 }
 
-/** The cart. Five methods work and change the signal. The rest throw, naming themselves. */
+/** The cart. The methods a template calls change the signal. The rest throw, naming themselves. */
 export function createCartStandIn(signals: SignalFactory, initial: Partial<Cart>, catalogue: Readonly<Record<string, CatalogueVariant>>, calls: CartCallSettings = {}, lookupVariant?: StandInSettings["lookupVariant"]): CartApiContent {
   const startingCart: Cart = { ...EMPTY_CART, ...initial };
   const current = signals.create<Cart>(initial.subtotal === undefined ? withTotals(startingCart) : startingCart);
@@ -104,14 +108,32 @@ export function createCartStandIn(signals: SignalFactory, initial: Partial<Cart>
     removeLineItem: unsupportedMember("shopify.cart.removeLineItem"),
     addCartProperties: unsupportedMember("shopify.cart.addCartProperties"),
     removeCartProperties: unsupportedMember("shopify.cart.removeCartProperties"),
-    addLineItemProperties: unsupportedMember("shopify.cart.addLineItemProperties"),
+    async addLineItemProperties(uuid: string, properties: Record<string, string>): Promise<void> {
+      await simulateCall(calls, "addLineItemProperties");
+      if (!current.value.lineItems.some((lineItem) => lineItem.uuid === uuid)) throw new Error(`The preview has no line item ${uuid}.`);
+      const lineItems = current.value.lineItems.map((lineItem) => (lineItem.uuid === uuid ? { ...lineItem, properties: { ...lineItem.properties, ...properties } } : lineItem));
+      current.value = withTotals({ ...current.value, lineItems });
+    },
     bulkAddLineItemProperties: unsupportedMember("shopify.cart.bulkAddLineItemProperties"),
     removeLineItemProperties: unsupportedMember("shopify.cart.removeLineItemProperties"),
-    setLineItemDiscount: unsupportedMember("shopify.cart.setLineItemDiscount"),
+    async setLineItemDiscount(uuid: string, type: LineItemDiscountType, title: string, amount: string): Promise<void> {
+      await simulateCall(calls, "setLineItemDiscount");
+      if (!current.value.lineItems.some((lineItem) => lineItem.uuid === uuid)) throw new Error(`The preview has no line item ${uuid}.`);
+      const amountNumber = Number(amount);
+      const lineItems = current.value.lineItems.map((lineItem) =>
+        lineItem.uuid === uuid ? { ...lineItem, discounts: [{ amount: Number.isFinite(amountNumber) ? amountNumber : 0, discountDescription: title, type }] } : lineItem,
+      );
+      current.value = withTotals({ ...current.value, lineItems });
+    },
     bulkSetLineItemDiscounts: unsupportedMember("shopify.cart.bulkSetLineItemDiscounts"),
     setAttributedStaff: unsupportedMember("shopify.cart.setAttributedStaff"),
     setAttributedStaffToLineItem: unsupportedMember("shopify.cart.setAttributedStaffToLineItem"),
-    removeLineItemDiscount: unsupportedMember("shopify.cart.removeLineItemDiscount"),
+    async removeLineItemDiscount(uuid: string): Promise<void> {
+      await simulateCall(calls, "removeLineItemDiscount");
+      if (!current.value.lineItems.some((lineItem) => lineItem.uuid === uuid)) throw new Error(`The preview has no line item ${uuid}.`);
+      const lineItems = current.value.lineItems.map((lineItem) => (lineItem.uuid === uuid ? { ...lineItem, discounts: [] } : lineItem));
+      current.value = withTotals({ ...current.value, lineItems });
+    },
     addAddress: unsupportedMember("shopify.cart.addAddress"),
     deleteAddress: unsupportedMember("shopify.cart.deleteAddress"),
     updateDefaultAddress: unsupportedMember("shopify.cart.updateDefaultAddress"),

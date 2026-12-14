@@ -2,7 +2,7 @@ import type { Cart, LineItem } from "@shopify/ui-extensions/point-of-sale";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { DetailScreenChrome, HomeGridChrome, ModalSheetChrome, PostPurchaseScreenChrome } from "./host-chromes";
+import { describeCartLine, DetailScreenChrome, HomeGridChrome, ModalSheetChrome, PostPurchaseScreenChrome } from "./host-chromes";
 
 const noMount = () => {};
 
@@ -61,6 +61,52 @@ describe("the detail screen chrome", () => {
     const markup = renderToStaticMarkup(<DetailScreenChrome device="ipad" blockMountRef={null} menuItemMountRef={null} />);
     expect(markup).not.toContain("pos-block-mount");
     expect(markup).not.toContain("pos-menu-item-mount");
+  });
+
+  it("draws the cart line staff opened, with edit and remove beside the menu item", () => {
+    const markup = renderToStaticMarkup(
+      <DetailScreenChrome
+        device="ipad"
+        blockMountRef={null}
+        menuItemMountRef={noMount}
+        kind="cart-line"
+        cartLine={{ title: "Blue sweater, large", quantityLabel: "Quantity 2", priceLabel: "$48.00", discountLabel: "Loyalty" }}
+      />,
+    );
+    expect(markup).toContain('data-kind="cart-line"');
+    expect(markup).toContain('data-testid="pos-cart-line-screen"');
+    expect(markup).toContain("Blue sweater, large");
+    expect(markup).toContain("$48.00");
+    expect(markup).toContain("Edit quantity");
+    expect(markup).toContain("Remove item");
+    expect(markup).toContain('data-testid="pos-menu-item-mount"');
+  });
+
+  it("names the discount a cart line has, with its amount", () => {
+    const line = { uuid: "a", quantity: 1, price: 48, taxable: false, taxLines: [], properties: {}, isGiftCard: false };
+
+    expect(describeCartLine({ ...line, discounts: [{ amount: 10, type: "Percentage", discountDescription: "Staff" }] }, "USD").discountLabel).toBe("10% off, Staff");
+    expect(describeCartLine({ ...line, discounts: [{ amount: 5, type: "FixedAmount" }] }, "USD").discountLabel).toBe("$5.00 off");
+    expect(describeCartLine({ ...line, discounts: [] }, "USD").discountLabel).toBeNull();
+  });
+
+  it("draws the order, its lines, and the native refund and exchange actions", () => {
+    const markup = renderToStaticMarkup(
+      <DetailScreenChrome
+        device="iphone"
+        blockMountRef={null}
+        menuItemMountRef={noMount}
+        kind="order"
+        orderName="Order #1001"
+        orderLines={[{ title: "Blue sweater, large", detail: "1 of 2" }]}
+      />,
+    );
+    expect(markup).toContain('data-kind="order"');
+    expect(markup).toContain('data-testid="pos-order-screen"');
+    expect(markup).toContain("Order #1001");
+    expect(markup).toContain("Blue sweater, large");
+    expect(markup).toContain("Refund");
+    expect(markup).toContain("Exchange");
   });
 });
 
