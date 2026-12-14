@@ -12,7 +12,10 @@ const LONG_VARIANT = "Extra small, tall, washed indigo with contrast stitch";
 export type CreateSaveMode = "succeed" | "fail" | "hang" | "slow";
 
 export type CreatePageScene = {
+  /** The saved values: what Discard goes back to. */
   fields: CreatePriceListFields;
+  /** What the merchant has typed and not saved. When it is set, the form opens dirty. */
+  draft?: CreatePriceListFields;
   products: ProductPick[];
   save: CreateSaveMode;
 };
@@ -24,10 +27,53 @@ const FILLED: CreatePriceListFields = {
   catalogUrl: "https://example.com/prices",
 };
 
-function makeProducts(count: number, firstTitle = "Blue sweater"): ProductPick[] {
+const PRODUCT_KINDS = [
+  "crew sweater",
+  "wool scarf",
+  "canvas tote",
+  "linen shirt",
+  "denim jacket",
+  "cotton tee",
+  "leather belt",
+  "knit beanie",
+  "chino trousers",
+  "rain coat",
+  "wool socks",
+  "silk tie",
+  "oxford shirt",
+  "fleece vest",
+  "canvas cap",
+  "suede boots",
+  "pleated skirt",
+  "cargo shorts",
+  "cashmere wrap",
+  "quilted jacket",
+];
+const PRODUCT_COLORS = [
+  "Navy",
+  "Charcoal",
+  "Oatmeal",
+  "Forest",
+  "Rust",
+  "Ivory",
+  "Slate",
+  "Burgundy",
+  "Sand",
+  "Olive",
+  "Indigo",
+  "Stone",
+];
+
+// Every kind in every color, so no two titles repeat while the count stays under kinds times colors.
+function productTitle(index: number): string {
+  const color = PRODUCT_COLORS[Math.floor(index / PRODUCT_KINDS.length) % PRODUCT_COLORS.length];
+  return `${color} ${PRODUCT_KINDS[index % PRODUCT_KINDS.length]}`;
+}
+
+function makeProducts(count: number, firstTitle?: string): ProductPick[] {
   return Array.from({ length: count }, (_, index) => ({
     id: `gid://shopify/Product/${index + 1}`,
-    title: index === 0 ? firstTitle : `Product ${index + 1}`,
+    title: index === 0 && firstTitle !== undefined ? firstTitle : productTitle(index),
     variantIds: [`gid://shopify/ProductVariant/${index + 1}`],
     variantTitles: index % 7 === 0 ? ["Small", "Large"] : [],
   }));
@@ -51,13 +97,22 @@ function withProducts(fields: CreatePriceListFields, products: ProductPick[], sa
   return { fields: { ...fields, productIds: products.map((product) => product.id) }, products, save };
 }
 
+// A create page has nothing saved, so a typed draft opens with the save bar already showing.
+function withDraft(draft: CreatePriceListFields, save: CreateSaveMode): CreatePageScene {
+  return { fields: EMPTY_CREATE_PRICE_LIST, draft, products: [], save };
+}
+
+const INVALID_DRAFT: CreatePriceListFields = { ...FILLED, name: "", catalogUrl: "example.com" };
+
 export function getCreatePageScene(state: string): CreatePageScene {
-  if (state === "nothing-picked" || state === "dirty" || state === "invalid") return withProducts(FILLED, [], "succeed");
+  if (state === "dirty") return withDraft(FILLED, "succeed");
+  if (state === "invalid") return withDraft(INVALID_DRAFT, "succeed");
+  if (state === "saving") return withDraft(FILLED, "slow");
+  if (state === "save-failed") return withDraft(FILLED, "fail");
+  if (state === "unfinished") return withDraft(FILLED, "hang");
+  if (state === "created") return withDraft(FILLED, "succeed");
+  if (state === "nothing-picked") return withProducts(FILLED, [], "succeed");
   if (state === "many-products") return withProducts(FILLED, MANY_PRODUCTS, "succeed");
   if (state === "worst-case") return { fields: WORST_CASE_FIELDS, products: WORST_CASE_PRODUCTS, save: "succeed" };
-  if (state === "save-failed") return withProducts(FILLED, [], "fail");
-  if (state === "unfinished") return withProducts(FILLED, [], "hang");
-  if (state === "saving") return withProducts(FILLED, [], "slow");
-  if (state === "created") return withProducts(FILLED, [], "succeed");
   return { fields: EMPTY_CREATE_PRICE_LIST, products: [], save: "succeed" };
 }

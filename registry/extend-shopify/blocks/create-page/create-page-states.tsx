@@ -1,7 +1,7 @@
 export function CreateFailedBanner({ onRetry }: { onRetry: () => void }) {
   return (
     <s-banner tone="critical" heading="Price list couldn’t be created">
-      Check your connection and try again
+      Your values are still here. Try again
       <s-button slot="secondary-actions" onClick={onRetry}>
         Retry
       </s-button>

@@ -152,7 +152,7 @@ describe("the create page preview", () => {
   });
 
   it("explains the states that need the merchant to act", () => {
-    expect(createPage.stateHints?.invalid).toContain("Focus");
+    expect(createPage.stateHints?.invalid).toContain("focus moves to the name");
     expect(createPage.stateHints?.unfinished).toContain("didn’t finish");
     expect(createPage.stateHints?.created).toContain("toast");
   });

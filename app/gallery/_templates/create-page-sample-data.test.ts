@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { EMPTY_CREATE_PRICE_LIST, validateCreatePriceList } from "@/registry/extend-shopify/blocks/create-page/create-price-list";
+
 import { getCreatePageScene } from "./create-page-sample-data";
 
 describe("getCreatePageScene", () => {
@@ -12,14 +14,46 @@ describe("getCreatePageScene", () => {
     expect(scene.save).toBe("succeed");
   });
 
-  it("fills the form and leaves products empty when nothing is picked, and when the merchant is about to edit", () => {
-    expect(getCreatePageScene("nothing-picked").products).toEqual([]);
-    expect(getCreatePageScene("dirty").fields.name).toBe("Spring wholesale");
-    expect(getCreatePageScene("invalid").fields.catalogUrl).toBe("https://example.com/prices");
+  it("fills the form and leaves products empty when nothing is picked", () => {
+    const scene = getCreatePageScene("nothing-picked");
+
+    expect(scene.products).toEqual([]);
+    expect(scene.fields.name).toBe("Spring wholesale");
+    expect(scene.draft).toBeUndefined();
   });
 
-  it("loads hundreds of products in the many products state", () => {
-    expect(getCreatePageScene("many-products").products.length).toBeGreaterThan(100);
+  it("opens the dirty state on a typed draft that is not saved, so the save bar is already showing", () => {
+    const scene = getCreatePageScene("dirty");
+
+    expect(scene.fields.name).toBe("");
+    expect(scene.draft?.name).toBe("Spring wholesale");
+  });
+
+  it("opens the invalid state with an empty name and a URL that is not a full URL", () => {
+    const draft = getCreatePageScene("invalid").draft;
+
+    expect(draft?.name).toBe("");
+    expect(validateCreatePriceList(draft ?? EMPTY_CREATE_PRICE_LIST)).toEqual({
+      name: "Enter a price list name",
+      catalogUrl: "Enter a full URL, like https://example.com/prices",
+    });
+  });
+
+  it("opens the saving, save failed, unfinished and created states on a valid draft, so one press of Save shows each", () => {
+    for (const state of ["saving", "save-failed", "unfinished", "created"]) {
+      const draft = getCreatePageScene(state).draft;
+
+      expect(validateCreatePriceList(draft ?? EMPTY_CREATE_PRICE_LIST), state).toEqual({});
+      expect(draft?.name, state).not.toBe("");
+    }
+  });
+
+  it("loads hundreds of products with different, realistic names in the many products state", () => {
+    const titles = getCreatePageScene("many-products").products.map((product) => product.title);
+
+    expect(titles.length).toBeGreaterThan(100);
+    expect(new Set(titles).size).toBe(titles.length);
+    expect(titles.some((title) => /^Product \d+$/.test(title))).toBe(false);
   });
 
   it("makes the save fail, hang or run slowly only in those states", () => {

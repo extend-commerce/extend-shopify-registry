@@ -42,6 +42,24 @@ export const EMPTY_CREATE_PRICE_LIST: CreatePriceListFields = {
   productIds: [],
 };
 
+export type IdempotencyKeyHolder = {
+  /** The key every try of this create sends. */
+  read: () => string;
+  /** Call after a create succeeded, so the next price list gets its own key. */
+  renew: () => void;
+};
+
+/** One key per create: it is made when the form opens and stays the same until a create succeeds. */
+export function createIdempotencyKeyHolder(makeKey: () => string = () => crypto.randomUUID()): IdempotencyKeyHolder {
+  let key = makeKey();
+  return {
+    read: () => key,
+    renew: () => {
+      key = makeKey();
+    },
+  };
+}
+
 export type CreateSaveFailure = "failed" | "unfinished";
 
 /** A timeout rejects the wait. It cannot cancel the request, so the price list may still have been created. */

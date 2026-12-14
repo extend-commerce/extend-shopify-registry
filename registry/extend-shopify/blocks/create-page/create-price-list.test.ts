@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   CREATE_SAVE_TIMEOUT_MS,
   CreateSaveTimeoutError,
+  createIdempotencyKeyHolder,
   EMPTY_CREATE_PRICE_LIST,
   mergeKnownProducts,
   productsForIds,
@@ -135,5 +136,34 @@ describe("withCreateTimeout", () => {
     await vi.advanceTimersByTimeAsync(5_000);
     expect(settled).toBe(true);
     vi.useRealTimers();
+  });
+});
+
+describe("createIdempotencyKeyHolder", () => {
+  function sequentialKeys(): () => string {
+    let count = 0;
+    return () => `key-${(count += 1)}`;
+  }
+
+  it("makes the key when the form opens and gives the same key to every retry", () => {
+    const makeKey = vi.fn(sequentialKeys());
+    const holder = createIdempotencyKeyHolder(makeKey);
+
+    expect(makeKey).toHaveBeenCalledTimes(1);
+    expect(holder.read()).toBe("key-1");
+    expect(holder.read()).toBe("key-1");
+    expect(makeKey).toHaveBeenCalledTimes(1);
+  });
+
+  it("makes a new key only after a create succeeded, so the next price list is a different one", () => {
+    const holder = createIdempotencyKeyHolder(sequentialKeys());
+
+    holder.renew();
+
+    expect(holder.read()).toBe("key-2");
+  });
+
+  it("makes a different key for every form with the default key maker", () => {
+    expect(createIdempotencyKeyHolder().read()).not.toBe(createIdempotencyKeyHolder().read());
   });
 });

@@ -67,6 +67,7 @@ export function PricingSection({ values, errors, onChange, onBlur, registerField
         <NumberField
           label="Percent off standard prices"
           name="percent-off"
+          required
           suffix="%"
           min={0}
           max={100}

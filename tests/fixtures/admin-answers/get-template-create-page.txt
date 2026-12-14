@@ -20,11 +20,13 @@ Install: `npx shadcn@latest add @extend-shopify/create-page`
 - Errors show under the field, in red, and only after the merchant leaves the field. Saving with an invalid value shows every error, does not save, and moves focus to the first invalid field (give each validated field fieldRef={form.registerField(name)}). The error is the field's accessible description, so a screen reader reads it with the field.
 - The percent field is hidden until the merchant chooses Percent off. Showing it before that choice asks for a value the form does not need yet.
 - Description is a text area. Catalog page is an s-url-field. Both go through the form-fields components, which set value as a DOM property. React renders before Shopify's script defines the elements, so passing value as a JSX prop leaves the elements broken.
-- The products section opens shopify.resourcePicker with type product, action add, multiple and selectionIds for the products already on the list. The call returns the selected products, or undefined when the merchant cancels. Undefined changes nothing: it is not an empty selection. The section merges the result without duplicates and says how many were added and how many were already there. Removing a row updates the same list. The section does not save. The parent form becomes dirty, and the save bar is what saves. Pass maxCount when the list has a cap. The badge then reads how many of that many are selected, and the picker receives that number as multiple.
+- The products section opens shopify.resourcePicker with type product, action add, multiple and selectionIds for the products already on the list, with the ticked variants of each. The picker opens with those products ticked, so what comes back is the whole new selection, not only what was added (source: the selectionIds option in shopify.dev/docs/api/app-bridge-library/apis/resource-picker and in @shopify/app-bridge-types). The section takes the result as the new list: products that stay keep their place and take their new variants, new products go last, and an unticked product is gone. It says what changed, like “2 products added, 1 removed” or “Variants changed on 1 product”. The call resolves to undefined when the merchant cancels. Undefined changes nothing: it is not an empty selection, while an empty array empties the list. Removing a row updates the same list. The section does not save. The parent form becomes dirty, and the save bar is what saves. Pass maxCount when the list has a cap. The badge then reads how many of that many are selected, and the picker receives that number as multiple.
 - The products section is also its own registry item, @extend-shopify/products-section, so a detail page can install it without the rest of this page. Wire onProductsChange to the detail form the same way: store the ids on the form, and do not save from the section.
-- A save that gets no answer in 10 seconds may still have created the price list. The wait rejects, and it cannot cancel the request. The banner says the save didn’t finish and tells the merchant to check the price lists before trying again. It never says that nothing was created. Make create idempotent: send a client token with the create, and treat a second create with the same token as the first one, so Retry does not add a second price list.
+- A save that gets no answer in 10 seconds may still have created the price list. The wait rejects, and it cannot cancel the request. The banner says the save didn’t finish and tells the merchant to check the price lists before trying again. It never says that nothing was created.
+- The page makes one idempotency key when it opens, passes it to onCreate with the draft, and sends the same key on every retry until a create succeeds. Then it makes a new key for the next price list. Store the key with the first request's values, with a unique index on the key. A second create with the same key and the same values returns the price list the first one made, and makes no second one. A second create with the same key and different values (the merchant edited after an unfinished save) must not make a second price list and must not drop the edits without a word: answer with a conflict error that names the existing price list, so onCreate rejects and the page keeps every value. Keep keys for at least a day.
 - Show a toast when a create finishes, by calling shopify.toast.show in the page, then call onCreated and open the new price list from there.
 - Load polaris-2.js and App Bridge on the page. Inside the Shopify admin both are already loaded. Outside it there is no save bar, and the gallery preview plays the admin with a stand-in, including a resource picker dialog.
+- A form that opens on a draft the merchant already typed takes the draft prop. The save bar shows from the start and Discard goes back to the saved values, which are empty on a create page.
 - Swap the price list fields for your resource's. Keep the states: untouched, dirty, validation errors, saving, save failed, save unfinished, created, nothing picked and many products.
 
 ## Sample copy
@@ -52,7 +54,8 @@ Install: `npx shadcn@latest add @extend-shopify/create-page`
 - placeholder: Search products
 - heading: No products on this price list
 - empty state: Add the products this price list applies to
-- body: 2 products added. 1 was already on the list.
+- body: 2 products added, 1 removed
+- body: Variants changed on 1 product
 - heading: Products couldn’t be added
 - body: Try again
 - button: Retry
@@ -64,7 +67,7 @@ Install: `npx shadcn@latest add @extend-shopify/create-page`
 - button: Clear search
 - toast: Price list created
 - heading: Price list couldn’t be created
-- body: Check your connection and try again
+- body: Your values are still here. Try again
 - heading: The save didn’t finish
 - body: Check the price lists before you try again
 
@@ -96,6 +99,7 @@ import { type ProductPick } from "../products-section/product-picks";
 import { ProductsSection } from "../products-section/products-section";
 
 import {
+  createIdempotencyKeyHolder,
   EMPTY_CREATE_PRICE_LIST,
   mergeKnownProducts,
   productsForIds,
@@ -106,6 +110,7 @@ import {
   type CreatePriceListDraft,
   type CreatePriceListFields,
   type CreateSaveFailure,
+  type IdempotencyKeyHolder,
 } from "./create-price-list";
 import { DetailsSection, FooterHelp, PricingSection } from "./create-page-sections";
 import { CreateFailedBanner, CreateUnfinishedBanner } from "./create-page-states";
@@ -114,15 +119,19 @@ export type CreatePageProps = {
   /** Where the breadcrumb goes: the list page. */
   backHref: string;
   learnMoreHref?: string;
-  /** The draft the form opens with. Give the page a `key` when another draft should start over. */
+  /** The saved values, which Discard goes back to. A create page has nothing saved, so leave this out. */
   fields?: CreatePriceListFields;
+  /** A draft the merchant already typed. The form opens on it with the save bar showing. Give the page a `key` when another draft should start over. */
+  draft?: CreatePriceListFields;
   products?: readonly ProductPick[];
   /**
    * Creates the price list on your backend. Reject when the create fails.
+   * Send `idempotencyKey` with the request. The page makes one key when it opens and sends the same
+   * key on every retry until a create succeeds, so the backend can tell a retry from a new price list.
    * A request that is still going after 10 seconds is treated as unfinished: the page keeps every
    * value and does not say that nothing was created, because the request may still land.
    */
-  onCreate: (draft: CreatePriceListDraft) => Promise<void>;
+  onCreate: (draft: CreatePriceListDraft, idempotencyKey: string) => Promise<void>;
   /** Called after a create that finished. Open the new price list from here. */
   onCreated: (draft: CreatePriceListDraft) => void;
 };
@@ -140,11 +149,13 @@ function PageShell({ backHref, children }: { backHref: string; children: ReactNo
 
 function useCreateForm({
   fields,
+  draft: startingDraft,
   products,
   onCreate,
   onCreated,
 }: {
   fields: CreatePriceListFields;
+  draft: CreatePriceListFields | undefined;
   products: readonly ProductPick[];
   onCreate: CreatePageProps["onCreate"];
   onCreated: CreatePageProps["onCreated"];
@@ -155,18 +166,23 @@ function useCreateForm({
   const [saveFailure, setSaveFailure] = useState<CreateSaveFailure | "none">("none");
   const knownProductsRef = useRef(knownProducts);
   knownProductsRef.current = knownProducts;
+  const keyHolderRef = useRef<IdempotencyKeyHolder | null>(null);
+  keyHolderRef.current ??= createIdempotencyKeyHolder();
+  const keyHolder = keyHolderRef.current;
   const form = useSaveBarForm({
     saveBarId,
     savedValues: fields,
+    initialValues: startingDraft,
     validate: validateCreatePriceList,
     onSave: async (values) => {
       const draft = toCreatePriceListDraft(values, knownProductsRef.current);
       try {
-        await withCreateTimeout(onCreate(draft));
+        await withCreateTimeout(onCreate(draft, keyHolder.read()));
       } catch (error) {
         setSaveFailure(readCreateSaveFailure(error));
         throw error;
       }
+      keyHolder.renew();
       setSaveFailure("none");
       setProductsGeneration((generation) => generation + 1);
       shopify.toast.show("Price list created");
@@ -206,11 +222,12 @@ export function CreatePage({
   backHref,
   learnMoreHref,
   fields = EMPTY_CREATE_PRICE_LIST,
+  draft,
   products = [],
   onCreate,
   onCreated,
 }: CreatePageProps) {
-  const editor = useCreateForm({ fields, products, onCreate, onCreated });
+  const editor = useCreateForm({ fields, draft, products, onCreate, onCreated });
   const fieldProps = {
     values: editor.form.values,
     errors: editor.form.errors,
@@ -309,6 +326,7 @@ export function PricingSection({ values, errors, onChange, onBlur, registerField
         <NumberField
           label="Percent off standard prices"
           name="percent-off"
+          required
           suffix="%"
           min={0}
           max={100}
@@ -343,7 +361,7 @@ export function FooterHelp({ learnMoreHref }: { learnMoreHref: string }) {
 export function CreateFailedBanner({ onRetry }: { onRetry: () => void }) {
   return (
     <s-banner tone="critical" heading="Price list couldn’t be created">
-      Check your connection and try again
+      Your values are still here. Try again
       <s-button slot="secondary-actions" onClick={onRetry}>
         Retry
       </s-button>
@@ -410,6 +428,24 @@ export const EMPTY_CREATE_PRICE_LIST: CreatePriceListFields = {
   percentOff: "",
   productIds: [],
 };
+
+export type IdempotencyKeyHolder = {
+  /** The key every try of this create sends. */
+  read: () => string;
+  /** Call after a create succeeded, so the next price list gets its own key. */
+  renew: () => void;
+};
+
+/** One key per create: it is made when the form opens and stays the same until a create succeeds. */
+export function createIdempotencyKeyHolder(makeKey: () => string = () => crypto.randomUUID()): IdempotencyKeyHolder {
+  let key = makeKey();
+  return {
+    read: () => key,
+    renew: () => {
+      key = makeKey();
+    },
+  };
+}
 
 export type CreateSaveFailure = "failed" | "unfinished";
 
@@ -502,10 +538,10 @@ import { useWcEvent, useWcProperty } from "@/hooks/use-wc";
 
 import { clampProductPage, filterProductPicks, formatProductPageLabel, getProductPage, getProductPageCount } from "./product-list";
 import {
-  describeProductMerge,
+  applyProductPicks,
+  describeProductChanges,
   formatProductCount,
   formatSelectionLabel,
-  mergeProductPicks,
   toProductPick,
   toSelectionIds,
   type ProductPick,
@@ -559,7 +595,7 @@ function EmptyProducts({ onAdd, isPickerOpen }: { onAdd: () => void; isPickerOpe
   return (
     <s-empty-state heading="No products on this price list">
       <s-text slot="subheading">Add the products this price list applies to</s-text>
-      <s-button slot="primary-action" variant="primary" disabled={isPickerOpen} onClick={onAdd}>
+      <s-button slot="secondary-actions" variant="secondary" disabled={isPickerOpen} onClick={onAdd}>
         Add products
       </s-button>
     </s-empty-state>
@@ -643,21 +679,22 @@ export function ProductsSection({ products, onProductsChange, maxCount }: Produc
     setIsPickerOpen(true);
     setHasPickerFailed(false);
     try {
-      // undefined means the merchant cancelled. multiple is true unless the parent set a cap.
+      // undefined means the merchant cancelled. The picker opens with the current products ticked, so a
+      // result is the whole new list. multiple is true unless the parent set a cap.
       const selected = await shopify.resourcePicker({
         type: "product",
         action: "add",
         multiple: maxCount ?? true,
         selectionIds: toSelectionIds(products),
       });
-      const outcome = mergeProductPicks(
+      const outcome = applyProductPicks(
         products,
         selected === undefined ? undefined : selected.map((product) => toProductPick(product)),
         maxCount,
       );
       if (outcome.kind === "unchanged") return;
       onProductsChange(outcome.products);
-      setNotice(describeProductMerge(outcome.addedCount, outcome.alreadyThereCount));
+      setNotice(describeProductChanges(outcome));
     } catch {
       setHasPickerFailed(true);
     } finally {
@@ -723,9 +760,13 @@ export type PickedProductResource = {
 
 export type ProductSelectionId = { id: string; variants?: { id: string }[] };
 
-export type ProductMerge =
-  | { kind: "unchanged" }
-  | { kind: "merged"; products: ProductPick[]; addedCount: number; alreadyThereCount: number };
+export type ProductChangeCounts = {
+  addedCount: number;
+  removedCount: number;
+  variantsChangedCount: number;
+};
+
+export type ProductChange = { kind: "unchanged" } | ({ kind: "changed"; products: ProductPick[] } & ProductChangeCounts);
 
 const DEFAULT_VARIANT_TITLE = "Default Title";
 
@@ -753,58 +794,75 @@ export function toSelectionIds(products: readonly ProductPick[]): ProductSelecti
   );
 }
 
+function dedupeById(products: readonly ProductPick[]): ProductPick[] {
+  const seenIds = new Set<string>();
+  return products.filter((product) => {
+    if (seenIds.has(product.id)) return false;
+    seenIds.add(product.id);
+    return true;
+  });
+}
+
+function hasSameVariants(first: ProductPick, second: ProductPick): boolean {
+  const secondIds = new Set(second.variantIds);
+  return (
+    first.variantIds.length === secondIds.size &&
+    first.variantIds.every((id) => secondIds.has(id)) &&
+    first.variantTitles.join("\n") === second.variantTitles.join("\n")
+  );
+}
+
 /**
- * Unions the picker's selection into the list. `undefined` is a cancel and leaves the list alone.
- * Products already on the list are not added again. Past `maxCount`, further new products are left out.
+ * Takes the picker's result as the new list. The picker opens with the current products ticked
+ * (`selectionIds`), so what comes back is the whole selection: an unticked product is gone and a
+ * product with other variants ticked has new variants. Products that stay keep their place.
+ * New products go last. `undefined` is a cancel and leaves the list alone, while `[]` empties it.
+ * Past `maxCount`, further new products are left out.
  */
-export function mergeProductPicks(
+export function applyProductPicks(
   current: readonly ProductPick[],
   picked: readonly ProductPick[] | undefined,
   maxCount?: number,
-): ProductMerge {
+): ProductChange {
   if (picked === undefined) return { kind: "unchanged" };
+  const pickedById = new Map(dedupeById(picked).map((product) => [product.id, product]));
   const currentIds = new Set(current.map((product) => product.id));
-  const seenIds = new Set(currentIds);
-  const additions: ProductPick[] = [];
-  let alreadyThereCount = 0;
-  for (const product of picked) {
-    if (seenIds.has(product.id)) {
-      if (currentIds.has(product.id)) alreadyThereCount += 1;
-      continue;
-    }
-    seenIds.add(product.id);
-    additions.push(product);
-  }
-  const room = maxCount === undefined ? additions.length : Math.max(0, maxCount - current.length);
-  const accepted = additions.slice(0, room);
-  if (accepted.length === 0 && alreadyThereCount === 0) return { kind: "unchanged" };
-  return {
-    kind: "merged",
-    products: [...current, ...accepted],
-    addedCount: accepted.length,
-    alreadyThereCount,
+  const kept = current.flatMap((product) => {
+    const next = pickedById.get(product.id);
+    return next ? [{ before: product, after: next }] : [];
+  });
+  const newProducts = [...pickedById.values()].filter((product) => !currentIds.has(product.id));
+  const room = maxCount === undefined ? newProducts.length : Math.max(0, maxCount - kept.length);
+  const added = newProducts.slice(0, room);
+  const counts: ProductChangeCounts = {
+    addedCount: added.length,
+    removedCount: current.length - kept.length,
+    variantsChangedCount: kept.filter(({ before, after }) => !hasSameVariants(before, after)).length,
   };
+  if (counts.addedCount + counts.removedCount + counts.variantsChangedCount === 0) return { kind: "unchanged" };
+  return { kind: "changed", products: [...kept.map(({ after }) => after), ...added], ...counts };
 }
 
-function addedSentence(addedCount: number): string {
-  const noun = addedCount === 1 ? "product" : "products";
-  return `${formatProductCount(addedCount)} ${noun} added`;
+function pluralizeProduct(count: number): string {
+  return `${formatProductCount(count)} ${count === 1 ? "product" : "products"}`;
 }
 
-function alreadyThereSentence(alreadyThereCount: number): string {
-  const verb = alreadyThereCount === 1 ? "was" : "were";
-  return `${formatProductCount(alreadyThereCount)} ${verb} already on the list`;
+function removedClause(removedCount: number, hasAddedClause: boolean): string {
+  return hasAddedClause ? `${formatProductCount(removedCount)} removed` : `${pluralizeProduct(removedCount)} removed`;
 }
 
-/** One sentence has no period. Two sentences each end with one. */
-export function describeProductMerge(addedCount: number, alreadyThereCount: number): string {
-  const sentences = [
-    ...(addedCount > 0 ? [addedSentence(addedCount)] : []),
-    ...(alreadyThereCount > 0 ? [alreadyThereSentence(alreadyThereCount)] : []),
+function variantsClause(variantsChangedCount: number, isFirstClause: boolean): string {
+  return `${isFirstClause ? "Variants" : "variants"} changed on ${pluralizeProduct(variantsChangedCount)}`;
+}
+
+/** The sentence under the Products heading after the picker closes. It never says the change was saved. */
+export function describeProductChanges({ addedCount, removedCount, variantsChangedCount }: ProductChangeCounts): string {
+  const clauses = [
+    ...(addedCount > 0 ? [`${pluralizeProduct(addedCount)} added`] : []),
+    ...(removedCount > 0 ? [removedClause(removedCount, addedCount > 0)] : []),
+    ...(variantsChangedCount > 0 ? [variantsClause(variantsChangedCount, addedCount + removedCount === 0)] : []),
   ];
-  if (sentences.length === 0) return "";
-  if (sentences.length === 1) return sentences[0];
-  return `${sentences[0]}. ${sentences[1]}.`;
+  return clauses.join(", ");
 }
 
 export function formatSelectionLabel(count: number, maxCount: number): string {

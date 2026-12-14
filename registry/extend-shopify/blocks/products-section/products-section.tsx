@@ -6,10 +6,10 @@ import { useWcEvent, useWcProperty } from "@/registry/extend-shopify/hooks/use-w
 
 import { clampProductPage, filterProductPicks, formatProductPageLabel, getProductPage, getProductPageCount } from "./product-list";
 import {
-  describeProductMerge,
+  applyProductPicks,
+  describeProductChanges,
   formatProductCount,
   formatSelectionLabel,
-  mergeProductPicks,
   toProductPick,
   toSelectionIds,
   type ProductPick,
@@ -63,7 +63,7 @@ function EmptyProducts({ onAdd, isPickerOpen }: { onAdd: () => void; isPickerOpe
   return (
     <s-empty-state heading="No products on this price list">
       <s-text slot="subheading">Add the products this price list applies to</s-text>
-      <s-button slot="primary-action" variant="primary" disabled={isPickerOpen} onClick={onAdd}>
+      <s-button slot="secondary-actions" variant="secondary" disabled={isPickerOpen} onClick={onAdd}>
         Add products
       </s-button>
     </s-empty-state>
@@ -147,21 +147,22 @@ export function ProductsSection({ products, onProductsChange, maxCount }: Produc
     setIsPickerOpen(true);
     setHasPickerFailed(false);
     try {
-      // undefined means the merchant cancelled. multiple is true unless the parent set a cap.
+      // undefined means the merchant cancelled. The picker opens with the current products ticked, so a
+      // result is the whole new list. multiple is true unless the parent set a cap.
       const selected = await shopify.resourcePicker({
         type: "product",
         action: "add",
         multiple: maxCount ?? true,
         selectionIds: toSelectionIds(products),
       });
-      const outcome = mergeProductPicks(
+      const outcome = applyProductPicks(
         products,
         selected === undefined ? undefined : selected.map((product) => toProductPick(product)),
         maxCount,
       );
       if (outcome.kind === "unchanged") return;
       onProductsChange(outcome.products);
-      setNotice(describeProductMerge(outcome.addedCount, outcome.alreadyThereCount));
+      setNotice(describeProductChanges(outcome));
     } catch {
       setHasPickerFailed(true);
     } finally {

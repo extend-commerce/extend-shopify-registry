@@ -24,9 +24,11 @@ function wait(milliseconds: number): Promise<void> {
 export function CreatePagePreview({ selection }: { selection: PreviewSelection }) {
   const scene = getCreatePageScene(selection.state);
   const [createdName, setCreatedName] = useState("");
+  const [attemptedKeys, setAttemptedKeys] = useState<string[]>([]);
 
-  // A real app creates the price list on its backend. The preview records the name so the created state can be seen.
-  async function create(draft: CreatePriceListDraft): Promise<void> {
+  // A real app creates the price list on its backend. The preview records the name and the keys it was sent, so the created state and the retries can be seen.
+  async function create(draft: CreatePriceListDraft, idempotencyKey: string): Promise<void> {
+    setAttemptedKeys((keys) => [...keys, idempotencyKey]);
     if (scene.save === "hang") return new Promise(() => undefined);
     await wait(scene.save === "slow" ? SLOW_SAVE_DELAY_MS : SAVE_DELAY_MS);
     if (scene.save === "fail") throw new Error("The preview makes every save fail in this state");
@@ -35,12 +37,13 @@ export function CreatePagePreview({ selection }: { selection: PreviewSelection }
 
   return (
     <SaveBarStrip>
-      <div data-created-name={createdName}>
+      <div data-created-name={createdName} data-attempted-keys={attemptedKeys.join(" ")}>
         <CreatePage
           key={selection.state}
           backHref="#"
           learnMoreHref={LEARN_MORE_URL}
           fields={scene.fields}
+          draft={scene.draft}
           products={scene.products}
           onCreate={create}
           onCreated={(draft) => setCreatedName(draft.name)}

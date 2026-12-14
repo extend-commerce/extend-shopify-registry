@@ -40,7 +40,7 @@ export const RESOURCE_PICKER_PRODUCTS: readonly StandInProduct[] = [
 
 export type ResourcePickerStandInOptions = {
   multiple?: boolean | number;
-  selectionIds?: readonly { id: string }[];
+  selectionIds?: readonly { id: string; variants?: readonly { id: string }[] }[];
   filter?: { query?: string };
 };
 
@@ -71,27 +71,109 @@ function productsForQuery(query: string | undefined): StandInProduct[] {
   return RESOURCE_PICKER_PRODUCTS.filter((product) => product.title.toLowerCase().includes(term));
 }
 
+function inputsIn(dialog: HTMLElement, kind: "product" | "variant"): HTMLInputElement[] {
+  return [...dialog.querySelectorAll<HTMLInputElement>(`input[data-${kind}]`)];
+}
+
+/** Like the real picker, a product is in the result when at least one of its variants is ticked, and it carries only those variants. */
 function checkedProducts(dialog: HTMLElement): StandInProduct[] {
-  const ids = new Set(
-    [...dialog.querySelectorAll<HTMLInputElement>("input:checked")].map((input) => input.value),
+  const checkedVariantIds = new Set(
+    inputsIn(dialog, "variant")
+      .filter((input) => input.checked)
+      .map((input) => input.value),
   );
-  return RESOURCE_PICKER_PRODUCTS.filter((product) => ids.has(product.id));
+  const checkedProductIds = new Set(
+    inputsIn(dialog, "product")
+      .filter((input) => input.checked)
+      .map((input) => input.value),
+  );
+  return RESOURCE_PICKER_PRODUCTS.filter((product) => checkedProductIds.has(product.id)).map((product) =>
+    product.hasOnlyDefaultVariant
+      ? product
+      : { ...product, variants: product.variants.filter((variant) => checkedVariantIds.has(variant.id)) },
+  );
+}
+
+function syncProductWithVariants(productInput: HTMLInputElement, variantInputs: readonly HTMLInputElement[]): void {
+  const tickedCount = variantInputs.filter((input) => input.checked).length;
+  productInput.checked = tickedCount > 0;
+  productInput.indeterminate = tickedCount > 0 && tickedCount < variantInputs.length;
+}
+
+function linkProductToVariants(productInput: HTMLInputElement, variantInputs: readonly HTMLInputElement[]): void {
+  productInput.addEventListener("change", () => {
+    for (const input of variantInputs) input.checked = productInput.checked;
+    productInput.indeterminate = false;
+  });
+  for (const input of variantInputs) {
+    input.addEventListener("change", () => syncProductWithVariants(productInput, variantInputs));
+  }
 }
 
 function keepWithinLimit(dialog: HTMLElement, limit: number | undefined): void {
   if (limit === undefined) return;
-  for (const input of dialog.querySelectorAll<HTMLInputElement>("input")) {
+  for (const input of inputsIn(dialog, "product")) {
     input.addEventListener("change", () => {
       if (!input.checked) return;
-      if (dialog.querySelectorAll("input:checked").length > limit) input.checked = false;
+      if (inputsIn(dialog, "product").filter((candidate) => candidate.checked).length > limit) {
+        input.checked = false;
+        input.dispatchEvent(new Event("change"));
+      }
     });
   }
+}
+
+type Preselection = ReadonlyMap<string, ReadonlySet<string> | "all">;
+
+function toPreselection(selectionIds: ResourcePickerStandInOptions["selectionIds"]): Preselection {
+  return new Map(
+    (selectionIds ?? []).map((resource) => [
+      resource.id,
+      resource.variants ? new Set(resource.variants.map((variant) => variant.id)) : ("all" as const),
+    ]),
+  );
+}
+
+function isVariantPreselected(preselection: Preselection, product: StandInProduct, variantId: string): boolean {
+  const selected = preselection.get(product.id);
+  if (selected === undefined) return false;
+  return selected === "all" || selected.has(variantId);
+}
+
+function checkboxRow(input: HTMLInputElement, text: string): HTMLLabelElement {
+  const label = document.createElement("label");
+  label.append(input, document.createTextNode(text));
+  return label;
+}
+
+function productRows(product: StandInProduct, preselection: Preselection): HTMLElement {
+  const group = document.createElement("div");
+  const productInput = Object.assign(document.createElement("input"), { type: "checkbox", value: product.id });
+  productInput.dataset.product = "";
+  group.append(checkboxRow(productInput, product.title));
+  const variantInputs = product.variants.map((variant) => {
+    const input = Object.assign(document.createElement("input"), { type: "checkbox", value: variant.id });
+    input.dataset.variant = "";
+    input.checked = isVariantPreselected(preselection, product, variant.id);
+    return input;
+  });
+  if (!product.hasOnlyDefaultVariant) {
+    product.variants.forEach((variant, index) => {
+      const row = checkboxRow(variantInputs[index], variant.title);
+      row.style.marginLeft = "1.5rem";
+      group.append(row);
+    });
+  }
+  linkProductToVariants(productInput, variantInputs);
+  syncProductWithVariants(productInput, variantInputs);
+  if (product.hasOnlyDefaultVariant) productInput.checked = preselection.has(product.id);
+  return group;
 }
 
 function fillDialog(
   dialog: HTMLElement,
   products: readonly StandInProduct[],
-  selectedIds: ReadonlySet<string>,
+  preselection: Preselection,
 ): { cancelButton: HTMLButtonElement; addButton: HTMLButtonElement } {
   dialog.className = "resource-picker-stand-in";
   const style = document.createElement("style");
@@ -103,15 +185,7 @@ function fillDialog(
   const heading = Object.assign(document.createElement("p"), { textContent: "Resource picker" });
   const tag = Object.assign(document.createElement("p"), { textContent: "Preview stand-in" });
   const list = document.createElement("div");
-  for (const product of products) {
-    const label = document.createElement("label");
-    const input = document.createElement("input");
-    input.type = "checkbox";
-    input.value = product.id;
-    input.checked = selectedIds.has(product.id);
-    label.append(input, document.createTextNode(product.title));
-    list.append(label);
-  }
+  list.append(...products.map((product) => productRows(product, preselection)));
   const cancelButton = Object.assign(document.createElement("button"), { type: "button", textContent: "Cancel" });
   const addButton = Object.assign(document.createElement("button"), { type: "button", textContent: "Add selected products" });
   dialog.append(style, heading, tag, list, cancelButton, addButton);
@@ -124,8 +198,11 @@ export function openResourcePickerStandIn(options: ResourcePickerStandInOptions 
   dialog.setAttribute("aria-modal", "true");
   dialog.setAttribute("aria-label", "Resource picker");
   dialog.style.cssText = DIALOG_STYLES;
-  const selectedIds = new Set(options.selectionIds?.map((resource) => resource.id) ?? []);
-  const { cancelButton, addButton } = fillDialog(dialog, productsForQuery(options.filter?.query), selectedIds);
+  const { cancelButton, addButton } = fillDialog(
+    dialog,
+    productsForQuery(options.filter?.query),
+    toPreselection(options.selectionIds),
+  );
   keepWithinLimit(dialog, selectionLimit(options.multiple));
   document.body.append(dialog);
 

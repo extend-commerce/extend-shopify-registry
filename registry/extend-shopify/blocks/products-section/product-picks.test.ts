@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  describeProductMerge,
+  applyProductPicks,
+  describeProductChanges,
   formatSelectionLabel,
-  mergeProductPicks,
   toProductPick,
   toSelectionIds,
   type ProductPick,
@@ -69,51 +69,107 @@ describe("toSelectionIds", () => {
   });
 });
 
-describe("mergeProductPicks", () => {
+describe("applyProductPicks", () => {
   it("leaves the list alone when the merchant cancels", () => {
-    expect(mergeProductPicks([SWEATER], undefined)).toEqual({ kind: "unchanged" });
+    expect(applyProductPicks([SWEATER], undefined)).toEqual({ kind: "unchanged" });
   });
 
-  it("adds new products, skips duplicates in the same pick, and counts the ones already there", () => {
-    expect(mergeProductPicks([SWEATER], [SWEATER, SCARF, SCARF, TOTE])).toEqual({
-      kind: "merged",
-      products: [SWEATER, SCARF, TOTE],
-      addedCount: 2,
-      alreadyThereCount: 1,
+  it("empties the list when the picker returns no products", () => {
+    expect(applyProductPicks([SWEATER, SCARF], [])).toEqual({
+      kind: "changed",
+      products: [],
+      addedCount: 0,
+      removedCount: 2,
+      variantsChangedCount: 0,
     });
   });
 
-  it("does not remove a product the picker left out", () => {
-    const outcome = mergeProductPicks([SWEATER, SCARF], [SCARF]);
+  it("drops a product the merchant unticked and keeps the order of the ones that stay", () => {
+    expect(applyProductPicks([SWEATER, SCARF, TOTE], [TOTE, SWEATER])).toEqual({
+      kind: "changed",
+      products: [SWEATER, TOTE],
+      addedCount: 0,
+      removedCount: 1,
+      variantsChangedCount: 0,
+    });
+  });
 
-    expect(outcome).toMatchObject({ kind: "merged", addedCount: 0, alreadyThereCount: 1 });
-    if (outcome.kind === "merged") expect(outcome.products).toEqual([SWEATER, SCARF]);
+  it("appends new products after the ones that stay, skipping duplicates in the same pick", () => {
+    expect(applyProductPicks([SWEATER], [SCARF, SWEATER, SCARF, TOTE])).toEqual({
+      kind: "changed",
+      products: [SWEATER, SCARF, TOTE],
+      addedCount: 2,
+      removedCount: 0,
+      variantsChangedCount: 0,
+    });
+  });
+
+  it("takes the new variants of a product that stays", () => {
+    const sweaterInSmall: ProductPick = {
+      ...SWEATER,
+      variantIds: ["gid://shopify/ProductVariant/11"],
+      variantTitles: ["Small"],
+    };
+
+    expect(applyProductPicks([SWEATER, SCARF], [SCARF, sweaterInSmall])).toEqual({
+      kind: "changed",
+      products: [sweaterInSmall, SCARF],
+      addedCount: 0,
+      removedCount: 0,
+      variantsChangedCount: 1,
+    });
+  });
+
+  it("reports an added, a removed and a changed product together", () => {
+    const sweaterInSmall: ProductPick = { ...SWEATER, variantIds: [SWEATER.variantIds[0]], variantTitles: ["Small"] };
+
+    expect(applyProductPicks([SWEATER, SCARF], [sweaterInSmall, TOTE])).toMatchObject({
+      kind: "changed",
+      products: [sweaterInSmall, TOTE],
+      addedCount: 1,
+      removedCount: 1,
+      variantsChangedCount: 1,
+    });
+  });
+
+  it("changes nothing when the picker returns the same products and variants, in any order", () => {
+    expect(applyProductPicks([SWEATER, SCARF], [SCARF, SWEATER])).toEqual({ kind: "unchanged" });
   });
 
   it("stops at the cap and does not count the products that did not fit as added", () => {
-    expect(mergeProductPicks([SWEATER], [SCARF, TOTE], 2)).toEqual({
-      kind: "merged",
+    expect(applyProductPicks([SWEATER], [SWEATER, SCARF, TOTE], 2)).toEqual({
+      kind: "changed",
       products: [SWEATER, SCARF],
       addedCount: 1,
-      alreadyThereCount: 0,
+      removedCount: 0,
+      variantsChangedCount: 0,
     });
-  });
-
-  it("changes nothing when every picked product is new but the list is already full", () => {
-    expect(mergeProductPicks([SWEATER], [SCARF], 1)).toEqual({ kind: "unchanged" });
   });
 });
 
-describe("describeProductMerge", () => {
-  it("says how many were added and how many were already there, and does not say they were saved", () => {
-    expect(describeProductMerge(2, 1)).toBe("2 products added. 1 was already on the list.");
-    expect(describeProductMerge(2, 1)).not.toMatch(/saved/i);
+describe("describeProductChanges", () => {
+  it("says what was added and removed without saying it was saved", () => {
+    expect(describeProductChanges({ addedCount: 2, removedCount: 1, variantsChangedCount: 0 })).toBe(
+      "2 products added, 1 removed",
+    );
+    expect(describeProductChanges({ addedCount: 2, removedCount: 1, variantsChangedCount: 0 })).not.toMatch(/saved/i);
   });
 
-  it("uses the singular, leaves a period off a single sentence, and separates thousands", () => {
-    expect(describeProductMerge(1, 0)).toBe("1 product added");
-    expect(describeProductMerge(0, 2)).toBe("2 were already on the list");
-    expect(describeProductMerge(1000, 1)).toBe("1,000 products added. 1 was already on the list.");
+  it("uses the singular, names a removal on its own and separates thousands", () => {
+    expect(describeProductChanges({ addedCount: 1, removedCount: 0, variantsChangedCount: 0 })).toBe("1 product added");
+    expect(describeProductChanges({ addedCount: 0, removedCount: 2, variantsChangedCount: 0 })).toBe("2 products removed");
+    expect(describeProductChanges({ addedCount: 1000, removedCount: 1, variantsChangedCount: 0 })).toBe(
+      "1,000 products added, 1 removed",
+    );
+  });
+
+  it("says when the variants of a product changed", () => {
+    expect(describeProductChanges({ addedCount: 0, removedCount: 0, variantsChangedCount: 1 })).toBe(
+      "Variants changed on 1 product",
+    );
+    expect(describeProductChanges({ addedCount: 1, removedCount: 0, variantsChangedCount: 3 })).toBe(
+      "1 product added, variants changed on 3 products",
+    );
   });
 });
 

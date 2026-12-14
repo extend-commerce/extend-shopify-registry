@@ -11,6 +11,11 @@ export type SaveBarFormOptions<TValues extends FormValues> = {
   saveBarId: string;
   /** The values the form opens with. Give the form a `key` so it starts over when another record loads. */
   savedValues: TValues;
+  /**
+   * Values the form opens with when they are not the saved ones, like a draft that has not been
+   * created yet. The save bar shows from the start, and Discard goes back to `savedValues`.
+   */
+  initialValues?: TValues;
   /** Pure. Returns a message for every invalid field. The form shows it once the merchant has left the field. */
   validate: (values: TValues) => FieldErrors<TValues>;
   /** Saves to your backend. Reject when the save fails. The form keeps the values and the save bar. */
@@ -71,11 +76,12 @@ export function sortByDocumentOrder(elements: HTMLElement[]): HTMLElement[] {
 export function useSaveBarForm<TValues extends FormValues>({
   saveBarId,
   savedValues,
+  initialValues,
   validate,
   onSave,
 }: SaveBarFormOptions<TValues>): SaveBarForm<TValues> {
   const [lastSavedValues, setLastSavedValues] = useState(savedValues);
-  const [values, setValues] = useState(savedValues);
+  const [values, setValues] = useState(initialValues ?? savedValues);
   const [touchedNames, setTouchedNames] = useState<(keyof TValues)[]>([]);
   const [hasTriedToSave, setHasTriedToSave] = useState(false);
   const [isSaving, setIsSaving] = useState(false);

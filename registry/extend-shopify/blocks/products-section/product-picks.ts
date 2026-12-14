@@ -15,9 +15,13 @@ export type PickedProductResource = {
 
 export type ProductSelectionId = { id: string; variants?: { id: string }[] };
 
-export type ProductMerge =
-  | { kind: "unchanged" }
-  | { kind: "merged"; products: ProductPick[]; addedCount: number; alreadyThereCount: number };
+export type ProductChangeCounts = {
+  addedCount: number;
+  removedCount: number;
+  variantsChangedCount: number;
+};
+
+export type ProductChange = { kind: "unchanged" } | ({ kind: "changed"; products: ProductPick[] } & ProductChangeCounts);
 
 const DEFAULT_VARIANT_TITLE = "Default Title";
 
@@ -45,58 +49,75 @@ export function toSelectionIds(products: readonly ProductPick[]): ProductSelecti
   );
 }
 
+function dedupeById(products: readonly ProductPick[]): ProductPick[] {
+  const seenIds = new Set<string>();
+  return products.filter((product) => {
+    if (seenIds.has(product.id)) return false;
+    seenIds.add(product.id);
+    return true;
+  });
+}
+
+function hasSameVariants(first: ProductPick, second: ProductPick): boolean {
+  const secondIds = new Set(second.variantIds);
+  return (
+    first.variantIds.length === secondIds.size &&
+    first.variantIds.every((id) => secondIds.has(id)) &&
+    first.variantTitles.join("\n") === second.variantTitles.join("\n")
+  );
+}
+
 /**
- * Unions the picker's selection into the list. `undefined` is a cancel and leaves the list alone.
- * Products already on the list are not added again. Past `maxCount`, further new products are left out.
+ * Takes the picker's result as the new list. The picker opens with the current products ticked
+ * (`selectionIds`), so what comes back is the whole selection: an unticked product is gone and a
+ * product with other variants ticked has new variants. Products that stay keep their place.
+ * New products go last. `undefined` is a cancel and leaves the list alone, while `[]` empties it.
+ * Past `maxCount`, further new products are left out.
  */
-export function mergeProductPicks(
+export function applyProductPicks(
   current: readonly ProductPick[],
   picked: readonly ProductPick[] | undefined,
   maxCount?: number,
-): ProductMerge {
+): ProductChange {
   if (picked === undefined) return { kind: "unchanged" };
+  const pickedById = new Map(dedupeById(picked).map((product) => [product.id, product]));
   const currentIds = new Set(current.map((product) => product.id));
-  const seenIds = new Set(currentIds);
-  const additions: ProductPick[] = [];
-  let alreadyThereCount = 0;
-  for (const product of picked) {
-    if (seenIds.has(product.id)) {
-      if (currentIds.has(product.id)) alreadyThereCount += 1;
-      continue;
-    }
-    seenIds.add(product.id);
-    additions.push(product);
-  }
-  const room = maxCount === undefined ? additions.length : Math.max(0, maxCount - current.length);
-  const accepted = additions.slice(0, room);
-  if (accepted.length === 0 && alreadyThereCount === 0) return { kind: "unchanged" };
-  return {
-    kind: "merged",
-    products: [...current, ...accepted],
-    addedCount: accepted.length,
-    alreadyThereCount,
+  const kept = current.flatMap((product) => {
+    const next = pickedById.get(product.id);
+    return next ? [{ before: product, after: next }] : [];
+  });
+  const newProducts = [...pickedById.values()].filter((product) => !currentIds.has(product.id));
+  const room = maxCount === undefined ? newProducts.length : Math.max(0, maxCount - kept.length);
+  const added = newProducts.slice(0, room);
+  const counts: ProductChangeCounts = {
+    addedCount: added.length,
+    removedCount: current.length - kept.length,
+    variantsChangedCount: kept.filter(({ before, after }) => !hasSameVariants(before, after)).length,
   };
+  if (counts.addedCount + counts.removedCount + counts.variantsChangedCount === 0) return { kind: "unchanged" };
+  return { kind: "changed", products: [...kept.map(({ after }) => after), ...added], ...counts };
 }
 
-function addedSentence(addedCount: number): string {
-  const noun = addedCount === 1 ? "product" : "products";
-  return `${formatProductCount(addedCount)} ${noun} added`;
+function pluralizeProduct(count: number): string {
+  return `${formatProductCount(count)} ${count === 1 ? "product" : "products"}`;
 }
 
-function alreadyThereSentence(alreadyThereCount: number): string {
-  const verb = alreadyThereCount === 1 ? "was" : "were";
-  return `${formatProductCount(alreadyThereCount)} ${verb} already on the list`;
+function removedClause(removedCount: number, hasAddedClause: boolean): string {
+  return hasAddedClause ? `${formatProductCount(removedCount)} removed` : `${pluralizeProduct(removedCount)} removed`;
 }
 
-/** One sentence has no period. Two sentences each end with one. */
-export function describeProductMerge(addedCount: number, alreadyThereCount: number): string {
-  const sentences = [
-    ...(addedCount > 0 ? [addedSentence(addedCount)] : []),
-    ...(alreadyThereCount > 0 ? [alreadyThereSentence(alreadyThereCount)] : []),
+function variantsClause(variantsChangedCount: number, isFirstClause: boolean): string {
+  return `${isFirstClause ? "Variants" : "variants"} changed on ${pluralizeProduct(variantsChangedCount)}`;
+}
+
+/** The sentence under the Products heading after the picker closes. It never says the change was saved. */
+export function describeProductChanges({ addedCount, removedCount, variantsChangedCount }: ProductChangeCounts): string {
+  const clauses = [
+    ...(addedCount > 0 ? [`${pluralizeProduct(addedCount)} added`] : []),
+    ...(removedCount > 0 ? [removedClause(removedCount, addedCount > 0)] : []),
+    ...(variantsChangedCount > 0 ? [variantsClause(variantsChangedCount, addedCount + removedCount === 0)] : []),
   ];
-  if (sentences.length === 0) return "";
-  if (sentences.length === 1) return sentences[0];
-  return `${sentences[0]}. ${sentences[1]}.`;
+  return clauses.join(", ");
 }
 
 export function formatSelectionLabel(count: number, maxCount: number): string {
