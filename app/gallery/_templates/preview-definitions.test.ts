@@ -132,3 +132,25 @@ describe("the onboarding preview", () => {
     expect(onboarding.stateHints?.dismissed).toContain("Show setup guide");
   });
 });
+
+describe("the home page preview", () => {
+  const homePage = PREVIEW_DEFINITIONS["home-page"];
+
+  it("offers the loading, fresh, working, dismissed, failed and worst case states, and highlights Home", () => {
+    expect(homePage.states.map((state) => state.key)).toEqual([
+      "working",
+      "loading",
+      "fresh",
+      "dismissed",
+      "metrics-failed",
+      "partial",
+      "worst-case",
+    ]);
+    expect(homePage.currentNavItem).toBe("Home");
+  });
+
+  it("explains the failed metrics, and starts with theme extensions off", () => {
+    expect(homePage.stateHints?.["metrics-failed"]).toContain("Retry");
+    expect(parseSelection(homePage, {}).options.extensions).toBe("off");
+  });
+});

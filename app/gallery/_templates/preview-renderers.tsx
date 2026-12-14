@@ -15,6 +15,7 @@ import { type TableDataset } from "../_lib/table-data-messages";
 import { useReceivedTableDataset } from "../_lib/use-received-table-dataset";
 import { findNoMatchesQuery } from "./no-matches-query";
 import { getListPageScene } from "./list-page-sample-data";
+import { HomePagePreview } from "./home-page-preview";
 import { OnboardingPreview } from "./onboarding-preview";
 import { type PreviewSelection } from "./preview-definitions";
 import { SettingsPagePreview } from "./settings-page-preview";
@@ -103,6 +104,7 @@ const PREVIEW_RENDERERS: Record<string, (selection: PreviewSelection) => ReactNo
   "settings-page": (selection) => <SettingsPagePreview selection={selection} />,
   "empty-state": (selection) => <EmptyStatePreview selection={selection} />,
   onboarding: (selection) => <OnboardingPreview selection={selection} />,
+  "home-page": (selection) => <HomePagePreview selection={selection} />,
 };
 
 export function TemplatePreview({
