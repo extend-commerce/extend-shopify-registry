@@ -17,6 +17,10 @@ const SITE_FILES_WITH_COPY = [
   "components/site-header.tsx",
   "components/site-nav-items.ts",
   "components/site-footer.tsx",
+  "app/gallery/pos-look/page.tsx",
+  "app/gallery/pos-look/token-sections.tsx",
+  "app/gallery/pos-look/tag-comparisons.tsx",
+  "app/gallery/pos-look/shopify-screenshot.tsx",
 ];
 
 const SITE_FILES_WITH_STYLES = [
