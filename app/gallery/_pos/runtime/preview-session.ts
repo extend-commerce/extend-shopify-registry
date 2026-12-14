@@ -1,3 +1,5 @@
+import type { Cart } from "@shopify/ui-extensions/point-of-sale";
+
 import { findPosTarget } from "@/lib/polish/check-pos/pos-targets";
 
 import { createFetchStandIn } from "../apis/fetch-stand-in";
@@ -27,6 +29,8 @@ export interface PreviewSession {
   stopTarget(mount: Element): void;
   /** Runs `navigation.navigate()` as the running extension would, for a gallery state that starts on a later screen. */
   navigate(url: string, state: unknown): Promise<void>;
+  /** Calls `listener` with the cart at once and after every change, so the host's own cart panel agrees with the extension. Returns the unsubscribe. */
+  watchCart(listener: (cart: Cart) => void): () => void;
   dispose(): void;
 }
 
@@ -167,6 +171,9 @@ export function createPreviewSession(options: PreviewSessionOptions): PreviewSes
     async navigate(url, state) {
       if (!currentNavigation) throw new Error("navigate() ran before a target started.");
       await currentNavigation.navigate(url, { state });
+    },
+    watchCart(listener) {
+      return standIn.shopify.cart.current.subscribe(listener);
     },
     dispose() {
       for (const mount of new Set([...unmounts.keys(), ...stopListening.keys(), ...layerStacks.keys()])) stopTarget(mount);

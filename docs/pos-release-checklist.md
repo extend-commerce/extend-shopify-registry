@@ -10,7 +10,7 @@ You need:
 - A network connection. Steps 1, 3 and 6 call npm, GitHub and Shopify.
 - For steps 6 and 7: a Shopify app you can sign in to, a dev store with the POS app signed in on an iPad or iPhone, and the [Shopify CLI](https://shopify.dev/docs/api/shopify-cli) (`shopify version` prints a version).
 
-Work on a branch and open a pull request. Hasham or Fahad approve it, as for every POS change.
+Work on a branch and open a pull request. A maintainer approves it, as for every POS change.
 
 ## 1. Bump the package and run the drift tests
 
@@ -161,7 +161,7 @@ shopify app dev
 
 Open the Dev Console that the command prints, and scan its QR code with a phone or tablet that has the POS app signed in to the dev store. Put each of the five templates on its screen: the smart grid tile and modal on the home screen, the menu item and modal and the block on a customer details screen, the form modal and the list from the home screen.
 
-For each, compare the real screen with the previewer's state of the same name. Note every difference with a screenshot, and put them in the pull request. Do not commit the screenshots unless Hasham says so: they show Shopify's app. Commit only the measured numbers, as tokens with the basis `device`.
+For each, compare the real screen with the previewer's state of the same name. Note every difference with a screenshot, and put them in the pull request. Do not commit the screenshots unless a maintainer says so: they show Shopify's app. Commit only the measured numbers, as tokens with the basis `device`.
 
 Done when all five run on the device with no error screen, and the differences are listed.
 

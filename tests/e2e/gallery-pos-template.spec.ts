@@ -198,3 +198,12 @@ for (const [device, mode] of [["ipad", "dark"], ["ipad", "light"], ["iphone", "d
     }
   });
 }
+
+test("the cart panel beside the tile shows the same total as the tile", async ({ page }) => {
+  await page.goto(`${TEMPLATE_PAGE}/preview?state=ready&device=ipad&mode=light`);
+
+  const cartTotal = page.getByTestId("pos-cart-total");
+  await expect(cartTotal).toHaveText(/^\$[1-9]/);
+
+  await expect(page.locator("s-tile")).toHaveJSProperty("subheading", `Cart subtotal ${await cartTotal.textContent()}`);
+});

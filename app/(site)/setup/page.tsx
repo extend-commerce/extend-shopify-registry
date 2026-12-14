@@ -88,7 +88,7 @@ export default function SetupPage() {
       <Section>
         <h2 className={HEADING_CLASS}>Tell your agent to use Polish</h2>
         <p>Add this line to your app repo&apos;s CLAUDE.md or AGENTS.md:</p>
-        <CodeBlock lang="md" code={guide.agentInstruction} />
+        <CodeBlock lang="md" overflow="wrap" code={guide.agentInstruction} />
         <p className="text-(color:--es-text-secondary)">This one line works for admin pages and for POS extensions</p>
       </Section>
 
@@ -97,7 +97,7 @@ export default function SetupPage() {
         <p>
           <InlineText text={guide.pos.intro} />
         </p>
-        <p className="font-(--es-font-weight-medium)">2 more calls to the Shopify Dev MCP</p>
+        <p className="font-(--es-font-weight-medium)">The checks your agent runs</p>
         <div role="list" className="flex flex-col gap-2">
           {guide.pos.devMcpSteps.map((step, index) => (
             <p key={step} role="listitem">

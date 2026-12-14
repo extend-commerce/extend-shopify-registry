@@ -55,6 +55,8 @@ const PAGE_STYLES = `
   .close, .back { display: grid; place-items: center; justify-self: start; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
   .close svg, .back svg { inline-size: var(--pos-size-page-close-icon); block-size: var(--pos-size-page-close-icon); }
   .titles { flex: 1; min-inline-size: 0; }
+  /* A guess: a long action wraps at half the header, so a long title beside it is never squeezed to one word a line. */
+  :host(:not([data-tablet])) .actions { max-inline-size: 50%; }
   :host([data-tablet]) .titles { text-align: center; }
   .title { margin: 0; font-size: var(--pos-font-size-body); font-weight: var(--pos-font-weight-medium); line-height: var(--pos-font-line-height); }
   .subtitle { font-size: var(--pos-font-size-small); color: var(--pos-color-text-secondary); }

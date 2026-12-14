@@ -1,3 +1,4 @@
+import type { Cart } from "@shopify/ui-extensions/point-of-sale";
 import { createElement, type ReactNode, useEffect, useRef } from "react";
 
 import type { PosDevice } from "../apis/stand-in-settings";
@@ -59,13 +60,24 @@ function NativeTabBar() {
   );
 }
 
-function NativeCart() {
+function describeItemCount(cart: Cart): string {
+  const itemCount = cart.lineItems.reduce((count, lineItem) => count + lineItem.quantity, 0);
+  if (itemCount === 0) return "Add items";
+  return itemCount === 1 ? "1 item" : `${itemCount} items`;
+}
+
+function formatCartTotal(cart: Cart): string {
+  return new Intl.NumberFormat("en-US", { style: "currency", currency: cart.currency }).format(Number(cart.grandTotal));
+}
+
+// The cart arrives once the stand-ins run in the browser. Until then the total stays blank, so no wrong total shows.
+function NativeCart({ cart }: { cart: Cart | null }) {
   return (
     <aside className="cart" aria-hidden="true">
       <div className="cart-header">
         <div>
           <div className="cart-title">New order</div>
-          <div className="cart-subtitle">Add items</div>
+          <div className="cart-subtitle">{cart ? describeItemCount(cart) : null}</div>
         </div>
         <div className="cart-header-icons">
           <HostIcon type="menu-horizontal" />
@@ -76,19 +88,19 @@ function NativeCart() {
         <span className="glyph-box">
           <HostIcon type="person-add" />
         </span>
-        <span>Add customer</span>
+        <span>{cart?.customer ? "Customer added" : "Add customer"}</span>
       </div>
       <div className="cart-spacer" />
       <div className="checkout">
         <span>Checkout</span>
-        <span>$0.00</span>
+        <span data-testid="pos-cart-total">{cart ? formatCartTotal(cart) : null}</span>
       </div>
     </aside>
   );
 }
 
 /** The home screen: a navigation rail, a search bar, a grid of placeholder tiles with the extension's tile among them, page dots, and on an iPad the cart. */
-export function HomeGridChrome({ device, tileMountRef }: { device: PosDevice; tileMountRef: MountRef | null }) {
+export function HomeGridChrome({ device, cart, tileMountRef }: { device: PosDevice; cart: Cart | null; tileMountRef: MountRef | null }) {
   const cells: ReactNode[] = Array.from({ length: NATIVE_TILE_COUNT }, (_, index) => {
     if (index === EXTENSION_TILE_POSITION && tileMountRef) {
       return <div key="extension" className="extension-cell" ref={tileMountRef} data-testid="pos-tile-mount" />;
@@ -116,7 +128,7 @@ export function HomeGridChrome({ device, tileMountRef }: { device: PosDevice; ti
           ))}
         </div>
       </div>
-      <NativeCart />
+      <NativeCart cart={cart} />
       <NativeTabBar />
     </div>
   );

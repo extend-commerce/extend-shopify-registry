@@ -313,3 +313,18 @@ async function expectMarkerOf(key: StateKey, preview: FrameLocator): Promise<voi
     await expect(menuItemOf(preview)).toHaveText("Update the loyalty tier of this customer after their membership review");
   }
 }
+
+test("a long action label leaves the title half of the header on an iPhone", async ({ page }) => {
+  await page.goto(`${TEMPLATE_PAGE}/preview?state=worst-case&device=iphone&mode=light`);
+  await page.locator("s-page s-button[slot=secondary-actions]").evaluate((button) => {
+    button.textContent = "Save the new loyalty tier for this customer and close this screen";
+  });
+
+  const widths = await page.locator("s-page").evaluate((element) => {
+    const widthOf = (selector: string): number => element.shadowRoot?.querySelector(selector)?.getBoundingClientRect().width ?? 0;
+    return { header: widthOf(".header"), titles: widthOf(".titles"), actions: widthOf(".actions") };
+  });
+
+  expect(widths.actions).toBeLessThanOrEqual(widths.header / 2);
+  expect(widths.titles).toBeGreaterThan(widths.header / 4);
+});

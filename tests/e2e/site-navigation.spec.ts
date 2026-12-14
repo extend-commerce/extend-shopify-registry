@@ -123,6 +123,16 @@ test.describe("the setup page", () => {
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(command);
   });
 
+  test("shows the whole instruction line at a phone width, so people can read what they paste", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/setup");
+
+    const line = page.locator("pre").filter({ hasText: "start_here" });
+
+    await expect(line).toBeVisible();
+    expect(await line.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+  });
+
   test("names the three MCPs", async ({ page }) => {
     await page.goto("/setup");
 

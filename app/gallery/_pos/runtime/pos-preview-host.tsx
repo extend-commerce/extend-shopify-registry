@@ -1,5 +1,6 @@
 "use client";
 
+import type { Cart } from "@shopify/ui-extensions/point-of-sale";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { PosDevice } from "../apis/stand-in-settings";
@@ -21,11 +22,11 @@ function describeError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-function BackdropChrome({ layout, device, setEntryMount }: { layout: HostLayout; device: PosDevice; setEntryMount: (element: HTMLDivElement | null) => void }) {
+function BackdropChrome({ layout, device, cart, setEntryMount }: { layout: HostLayout; device: PosDevice; cart: Cart | null; setEntryMount: (element: HTMLDivElement | null) => void }) {
   const isEntryInChrome = layout.entryPlacement !== "modal";
   const blockMountRef = layout.entryPlacement === "block" ? setEntryMount : null;
   const menuItemMountRef = layout.entryPlacement === "menu-item" ? setEntryMount : null;
-  if (layout.backdrop === "home-grid") return <HomeGridChrome device={device} tileMountRef={isEntryInChrome ? setEntryMount : null} />;
+  if (layout.backdrop === "home-grid") return <HomeGridChrome device={device} cart={cart} tileMountRef={isEntryInChrome ? setEntryMount : null} />;
   if (layout.backdrop === "post-purchase-screen") return <PostPurchaseScreenChrome device={device} blockMountRef={blockMountRef} menuItemMountRef={menuItemMountRef} />;
   return <DetailScreenChrome device={device} blockMountRef={blockMountRef} menuItemMountRef={menuItemMountRef} />;
 }
@@ -39,6 +40,7 @@ export function PosPreviewHost({ scenario, stateKey, device, mode, entryBaseUrl 
   const rootRef = useRef<HTMLDivElement>(null);
   const layout = useMemo(() => resolveHostLayout(scenario), [scenario]);
   const [session, setSession] = useState<PreviewSession | null>(null);
+  const [cart, setCart] = useState<Cart | null>(null);
   const [entryMount, setEntryMount] = useState<HTMLDivElement | null>(null);
   const [sheetMount, setSheetMount] = useState<HTMLDivElement | null>(null);
   const [isSheetOpen, setIsSheetOpen] = useState(layout.isSheetOpenAtStart || findScenarioState(scenario, stateKey).overrides.isModalOpen === true);
@@ -82,6 +84,8 @@ export function PosPreviewHost({ scenario, stateKey, device, mode, entryBaseUrl 
     };
   }, [scenario, stateKey, device, entryBaseUrl, closeSheet]);
 
+  useEffect(() => session?.watchCart(setCart), [session]);
+
   useEffect(() => {
     if (!session || !entryMount || layout.entryPlacement === "modal") return;
     session.runTarget(layout.entry, entryMount).catch((error: unknown) => setErrorMessage(describeError(error)));
@@ -99,7 +103,7 @@ export function PosPreviewHost({ scenario, stateKey, device, mode, entryBaseUrl 
   return (
     <div ref={rootRef} className="host" data-testid="pos-preview-host" data-device={device} data-mode={mode}>
       <style>{HOST_STYLES}</style>
-      <BackdropChrome layout={layout} device={device} setEntryMount={setEntryMount} />
+      <BackdropChrome layout={layout} device={device} cart={cart} setEntryMount={setEntryMount} />
       {isSheetOpen && layout.modalTarget ? <ModalSheetChrome device={device} mountRef={setSheetMount} onClose={closeSheet} /> : null}
       {toastMessage ? (
         <div className="toast" role="status">
