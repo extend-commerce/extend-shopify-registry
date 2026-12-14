@@ -90,24 +90,7 @@ describe("the surface parameter, called the way an agent calls it", () => {
     expect(filled.text).not.toContain(FOOTER);
   });
 
-  describe("surface pos, where there is no POS content yet", () => {
-    it.each(SURFACE_CALLS.filter((call) => !["start_here", "get_rules", "check_copy", "check_design"].includes(call.tool)))(
-      "$tool starts with the Surface line and says there is nothing yet",
-      async ({ tool, args }) => {
-        const { text, isError } = await client.callTool(tool, { ...args, surface: "pos" });
-
-        expect(isError).toBe(false);
-        expect(text).toMatch(/^Surface: pos\n\nNo .+ for the pos surface yet\./);
-        expect(text).not.toContain(FOOTER);
-      },
-    );
-
-    it("list_templates says there are no templates for the surface", async () => {
-      const { text } = await client.callTool("list_templates", { surface: "pos" });
-
-      expect(text).toContain("No templates for the pos surface yet.");
-    });
-
+  describe("surface pos, for a topic with no POS rules", () => {
     it.each(["layout", "tables", "onboarding"])(
       "get_rules for %s says there are no rules and names the topics that have some",
       async (topic) => {

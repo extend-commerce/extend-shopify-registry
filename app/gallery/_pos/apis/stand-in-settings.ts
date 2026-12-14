@@ -23,11 +23,20 @@ export interface StandInContext {
   cartLineItem?: LineItem;
 }
 
+/** Makes the cart's working methods slow or fail, so a gallery state can show a button's loading state and a failed call. */
+export interface CartCallSettings {
+  /** Wait before every cart call answers, in milliseconds. */
+  delayMs?: number;
+  /** Reject every cart call with an error that carries this message. */
+  failureMessage?: string;
+}
+
 /** Plain data, so a server page can hand it to the client host. */
 export interface StandInSettings {
   device: PosDevice;
   connectivity: ConnectivityStateSeverity;
   cart: Partial<Cart>;
+  cartCalls?: CartCallSettings;
   catalogue: Record<string, CatalogueVariant>;
   context: StandInContext;
   translations: TranslationTree;

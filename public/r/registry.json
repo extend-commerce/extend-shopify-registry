@@ -506,6 +506,30 @@
         }
       ],
       "docs": "Load https://cdn.shopify.com/shopifycloud/polaris-2.js on the page (inside the Shopify admin it is already there). Work completedStepIds out from your app's data, and keep the guide's status on your backend."
+    },
+    {
+      "name": "pos-smart-grid-tile",
+      "type": "registry:item",
+      "title": "POS smart grid tile and modal",
+      "description": "A Shopify POS smart grid tile and its full-screen modal, in Preact with s-* components on API version 2026-10. The tile reads the cart and says why it is disabled, tapping it opens the modal, and the modal applies a loyalty discount and ends with a toast. Files go in the extension folder that the Shopify CLI created: the CLI writes shopify.extension.toml.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/pos/pos-smart-grid-tile/src/Tile.tsx",
+          "type": "registry:file",
+          "target": "~/extensions/pos-smart-grid-tile/src/Tile.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/pos/pos-smart-grid-tile/src/Modal.tsx",
+          "type": "registry:file",
+          "target": "~/extensions/pos-smart-grid-tile/src/Modal.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/pos/pos-smart-grid-tile/locales/en.default.json",
+          "type": "registry:file",
+          "target": "~/extensions/pos-smart-grid-tile/locales/en.default.json"
+        }
+      ],
+      "docs": "Move the files into the extension folder that `shopify app generate extension` created, and keep the shopify.extension.toml the CLI wrote. Add the two targets from the template's config snippet, then run the Shopify Dev MCP's validate on each file."
     }
   ]
 }

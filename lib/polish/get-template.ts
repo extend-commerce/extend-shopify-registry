@@ -8,6 +8,7 @@ import {
   type TemplateEntry,
 } from "./templates/catalogue";
 import { describeMissingForSurface, type Surface } from "./surface";
+import { renderPosTemplate } from "./templates/render-pos-template";
 import { renderTemplate, renderTemplateList, type TemplateCode } from "./templates/render-template";
 
 export function readInstalledFiles(codeSource: string): BuiltCodeFile[] {
@@ -31,5 +32,6 @@ export function getListTemplatesText(galleryOrigin: string, surface: Surface = "
 export function getTemplateText(name: string, galleryOrigin: string): string {
   const entry = findTemplate(REGISTERED_TEMPLATES, name);
   if (!entry) throw new Error(describeUnknownTemplate(REGISTERED_TEMPLATES, name));
-  return renderTemplate(entry, readTemplateCode(entry), galleryOrigin);
+  const code = readTemplateCode(entry);
+  return entry.surface === "pos" ? renderPosTemplate(entry, code, galleryOrigin) : renderTemplate(entry, code, galleryOrigin);
 }

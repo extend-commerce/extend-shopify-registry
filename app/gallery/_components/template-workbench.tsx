@@ -14,6 +14,7 @@ import { PREVIEW_DEFINITIONS, PREVIEW_WIDTHS, toSearchString, type PreviewSelect
 import { applyWorstCase, findWorstCase, WORST_CASES, type WorstCaseKey } from "../_templates/worst-case-rows";
 import { CodePanel, type CodePanelFile } from "./code-panel";
 import { CopyButton } from "./copy-button";
+import { NotesSection, type KeptException } from "./notes-section";
 import { PasteJsonPanel } from "./paste-json-panel";
 import { PreviewFrame } from "./preview-frame";
 import { SegmentedControl } from "./segmented-control";
@@ -21,8 +22,6 @@ import { SegmentedControl } from "./segmented-control";
 const CONFIG_FILE_TARGET = "components/list-page/list-page-config.ts";
 const FILTER_STATE = "no-matches";
 const EMPTY_RESOURCE: Resource = { singular: "", plural: "" };
-
-export type KeptException = { ruleId: string; reason: string };
 
 export function TemplateWorkbench({
   name,
@@ -162,26 +161,7 @@ export function TemplateWorkbench({
         <CodePanel key={pasted ? "pasted" : "template"} files={shownFiles} />
       </section>
 
-      <section aria-label="Notes" className="flex flex-col gap-2 rounded-(--es-popover-radius) bg-(--es-surface) p-4 ring-1 ring-(color:--es-border)">
-        <h2 className="text-[0.9375rem] font-(--es-font-weight-bold)">Notes</h2>
-        <ul className="flex list-disc flex-col gap-1 pl-5">
-          {shownNotes.map((note) => (
-            <li key={note}>{note}</li>
-          ))}
-        </ul>
-        {keptExceptions.length > 0 && (
-          <>
-            <h3 className="mt-2 font-(--es-font-weight-bold)">Kept exceptions</h3>
-            <ul className="flex list-disc flex-col gap-1 pl-5">
-              {keptExceptions.map((exception) => (
-                <li key={exception.ruleId}>
-                  <span className="font-(--es-font-weight-medium)">{exception.ruleId}</span> {exception.reason}
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-      </section>
+      <NotesSection notes={shownNotes} keptExceptions={keptExceptions} />
     </div>
   );
 }

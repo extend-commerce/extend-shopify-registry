@@ -78,7 +78,7 @@ function buildShopifyObject(settings: StandInSettings, hostEvents: StandInHostEv
   const scanner = createScannerStandIn(createSignal);
 
   return {
-    cart: createCartStandIn(signals, settings.cart, settings.catalogue),
+    cart: createCartStandIn(signals, settings.cart, settings.catalogue, settings.cartCalls),
     storage: createStorageStandIn(signals),
     session: createSessionStandIn(settings, createSignal),
     action: { presentModal: () => hostEvents.presentModal() },
