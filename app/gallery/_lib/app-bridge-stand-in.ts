@@ -1,7 +1,9 @@
 // The gallery preview runs outside the Shopify admin, where App Bridge does not exist. Templates call
-// the real `shopify.saveBar` and `shopify.toast` and render `<ui-save-bar>`, so the preview supplies
-// the same surface here. It is only the preview's: it draws a bar and a toast the admin would draw.
+// the real `shopify.saveBar`, `shopify.toast` and `shopify.resourcePicker`, so the preview supplies
+// the same surface here. It is only the preview's: a bar, a toast and a labelled picker dialog.
 // It installs nothing when a real `shopify` is already on the page.
+
+import { openResourcePickerStandIn } from "./resource-picker-stand-in";
 
 const SAVE_BAR_TAG = "ui-save-bar";
 const BAR_HEIGHT_REM = 3.5;
@@ -146,9 +148,14 @@ function showToast(message: string, options: ToastOptions = {}): string {
 
 // Polaris reads `window.shopify` to learn it runs inside the admin. It then leaves the page header
 // (title, breadcrumb, actions) to the admin, so the preview would show no header at all. The stand-in
-// therefore stays out of sight when Polaris is the one asking, and shows itself to everyone else.
+// stays out of sight for that read. A click Polaris forwards into the app has the app's own frame
+// above Polaris, and that read gets the stand-in. The getter's own frame is dropped: once bundled,
+// this file's name is gone, so the frame cannot be recognised by name.
 export function isReadByPolaris(stack: string | undefined): boolean {
-  return /polaris[\w.-]*\.js/.test(stack ?? "");
+  if (!stack) return false;
+  const scriptFrames = stack.split("\n").filter((line) => /\.js\b|\.tsx?\b|_next\b/.test(line));
+  const callers = scriptFrames.slice(1);
+  return callers.length > 0 && callers.every((line) => /polaris[\w.-]*\.js/.test(line));
 }
 
 export function installAppBridgeStandIn(): void {
@@ -161,6 +168,7 @@ export function installAppBridgeStandIn(): void {
       toggle: async (id: string) => findSaveBar(id).toggle(),
     },
     toast: { show: showToast },
+    resourcePicker: openResourcePickerStandIn,
   };
   Object.defineProperty(window, "shopify", {
     configurable: true,

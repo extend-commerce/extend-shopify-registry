@@ -1,4 +1,5 @@
 import { type TemplateEntry } from "./catalogue";
+import { CREATE_PAGE_TEMPLATE } from "./create-page-template";
 import { DETAIL_PAGE_TEMPLATE } from "./detail-page-template";
 import { EMPTY_STATE_TEMPLATE } from "./empty-state-template";
 import { LIST_PAGE_TEMPLATE } from "./list-page-template";
@@ -17,6 +18,7 @@ export const REGISTERED_TEMPLATES: readonly TemplateEntry[] = [
   SETTINGS_PAGE_TEMPLATE,
   EMPTY_STATE_TEMPLATE,
   ONBOARDING_TEMPLATE,
+  CREATE_PAGE_TEMPLATE,
   POS_SMART_GRID_TILE_TEMPLATE,
   POS_ACTION_MENU_ITEM_TEMPLATE,
   POS_DETAIL_BLOCK_TEMPLATE,

@@ -132,3 +132,28 @@ describe("the onboarding preview", () => {
     expect(onboarding.stateHints?.dismissed).toContain("Show setup guide");
   });
 });
+
+describe("the create page preview", () => {
+  const createPage = PREVIEW_DEFINITIONS["create-page"];
+
+  it("offers the create states, including an unfinished save and many products", () => {
+    expect(createPage.states.map((state) => state.key)).toEqual([
+      "untouched",
+      "dirty",
+      "invalid",
+      "saving",
+      "save-failed",
+      "unfinished",
+      "created",
+      "nothing-picked",
+      "many-products",
+      "worst-case",
+    ]);
+  });
+
+  it("explains the states that need the merchant to act", () => {
+    expect(createPage.stateHints?.invalid).toContain("Focus");
+    expect(createPage.stateHints?.unfinished).toContain("didn’t finish");
+    expect(createPage.stateHints?.created).toContain("toast");
+  });
+});

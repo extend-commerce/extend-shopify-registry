@@ -88,4 +88,15 @@ describe("isReadByPolaris", () => {
     expect(isReadByPolaris(stack)).toBe(false);
     expect(isReadByPolaris(undefined)).toBe(false);
   });
+
+  it("is false when Polaris forwarded a click into the app", () => {
+    const stack = [
+      "Error",
+      "    at get (app-bridge-stand-in.ts:1:1)",
+      "    at addProducts (http://127.0.0.1:4682/_next/static/chunks/products-section.tsx:1:1)",
+      "    at Yu (https://cdn.shopify.com/shopifycloud/polaris-2.js:1:104233)",
+    ].join("\n");
+
+    expect(isReadByPolaris(stack)).toBe(false);
+  });
 });

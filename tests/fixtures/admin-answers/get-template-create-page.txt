@@ -1,0 +1,845 @@
+# Create page
+
+A page for creating one resource your app owns, like a price list. Start the new-resource route here. For a Shopify resource such as a product, use the admin's own create flow instead of this page.
+
+Gallery: <origin>/gallery/create-page
+Prompt for your agent: Build this page from Polish's create-page template: call get_template with name "create-page" on the Polish MCP, then follow start_here.
+
+## Registry components it needs
+
+- @extend-shopify/use-wc
+- @extend-shopify/form-fields
+- @extend-shopify/save-bar-form
+
+Install: `npx shadcn@latest add @extend-shopify/create-page`
+
+## Notes
+
+- Built from Shopify's Details template for a resource that does not exist yet. A breadcrumb goes back to the index. There is no Duplicate, no Delete and no summary, because nothing is saved yet. There is no primary page button. The App Bridge save bar is the only save, and the page never auto-saves.
+- The save bar shows while the values differ from the saved ones. The page uses ui-save-bar and shopify.saveBar, not data-save-bar. With data-save-bar the bar hides when Save is clicked, even when the save then fails. Here a failed save keeps the values, keeps the bar and shows a critical banner with Retry.
+- Errors show under the field, in red, and only after the merchant leaves the field. Saving with an invalid value shows every error, does not save, and moves focus to the first invalid field (give each validated field fieldRef={form.registerField(name)}). The error is the field's accessible description, so a screen reader reads it with the field.
+- The percent field is hidden until the merchant chooses Percent off. Showing it before that choice asks for a value the form does not need yet.
+- Description is a text area. Catalog page is an s-url-field. Both go through the form-fields components, which set value as a DOM property. React renders before Shopify's script defines the elements, so passing value as a JSX prop leaves the elements broken.
+- The products section opens shopify.resourcePicker with type product, action add, multiple and selectionIds for the products already on the list. The call returns the selected products, or undefined when the merchant cancels. Undefined changes nothing: it is not an empty selection. The section merges the result without duplicates and says how many were added and how many were already there. Removing a row updates the same list. The section does not save. The parent form becomes dirty, and the save bar is what saves. Pass maxCount when the list has a cap. The badge then reads how many of that many are selected, and the picker receives that number as multiple.
+- The products section is also its own registry item, @extend-shopify/products-section, so a detail page can install it without the rest of this page. Wire onProductsChange to the detail form the same way: store the ids on the form, and do not save from the section.
+- A save that gets no answer in 10 seconds may still have created the price list. The wait rejects, and it cannot cancel the request. The banner says the save didn’t finish and tells the merchant to check the price lists before trying again. It never says that nothing was created. Make create idempotent: send a client token with the create, and treat a second create with the same token as the first one, so Retry does not add a second price list.
+- Show a toast when a create finishes, by calling shopify.toast.show in the page, then call onCreated and open the new price list from there.
+- Load polaris-2.js and App Bridge on the page. Inside the Shopify admin both are already loaded. Outside it there is no save bar, and the gallery preview plays the admin with a stand-in, including a resource picker dialog.
+- Swap the price list fields for your resource's. Keep the states: untouched, dirty, validation errors, saving, save failed, save unfinished, created, nothing picked and many products.
+
+## Sample copy
+
+- heading: Create price list
+- label: Price lists
+- heading: Price list details
+- label: Name
+- body: Only your team sees this name
+- label: Description
+- body: Tell your team who this price list is for
+- label: Catalog page
+- body: Customers open this page to see these prices
+- error: Enter a price list name
+- error: Enter a full URL, like https://example.com/prices
+- heading: Pricing
+- body: Choose how this price list changes your standard prices
+- label: Adjustment
+- label: Same as standard prices
+- label: Percent off
+- label: Percent off standard prices
+- error: Enter a percent from 0 to 100
+- heading: Products
+- button: Add products
+- placeholder: Search products
+- heading: No products on this price list
+- empty state: Add the products this price list applies to
+- body: 2 products added. 1 was already on the list.
+- heading: Products couldn’t be added
+- body: Try again
+- button: Retry
+- label: 3 of 10 selected
+- button: Show previous
+- button: Show next
+- heading: No products match that search
+- body: Try a different search term
+- button: Clear search
+- toast: Price list created
+- heading: Price list couldn’t be created
+- body: Check your connection and try again
+- heading: The save didn’t finish
+- body: Check the price lists before you try again
+
+## Rules it follows
+
+FRM-01, FRM-02, FRM-03, FRM-04, FRM-05, FRM-06, FRM-07, FRM-10, FRM-11, FRM-12, FRM-17, LAY-20, LAY-31, ERR-01, ERR-02, ERR-03, ERR-04, ERR-05, ERR-07, ERR-13, ACT-01, ACT-03, ACT-09, TAB-04, EMP-01, EMP-02, EMP-03, EMP-04, WRD-09, VOI-10, GRM-02, GRM-13, DES-10, DES-35, DES-36
+
+Call get_rules to read each rule. Fix or justify every flag in the pull request.
+
+## Kept exceptions
+
+- LAY-19: The failed-save banner offers Retry beside the save bar's Save, which is a second way to save. Shopify's banner guidance asks for an action on a critical banner (ERR-13), and the save bar can be out of view.
+- CON-08: One help link in the footer. Shopify's Details template recommends the Footer help composition, and it is shown only when the app passes a link.
+
+## Code
+
+#### `components/create-page/create-page.tsx`
+
+```tsx
+"use client";
+
+import { type ReactNode, useRef, useState } from "react";
+
+import { useElementId } from "@/hooks/use-wc";
+import { useSaveBarForm } from "@/hooks/use-save-bar-form";
+import { SaveBar } from "@/components/ui/save-bar";
+
+import { type ProductPick } from "../products-section/product-picks";
+import { ProductsSection } from "../products-section/products-section";
+
+import {
+  EMPTY_CREATE_PRICE_LIST,
+  mergeKnownProducts,
+  productsForIds,
+  readCreateSaveFailure,
+  toCreatePriceListDraft,
+  validateCreatePriceList,
+  withCreateTimeout,
+  type CreatePriceListDraft,
+  type CreatePriceListFields,
+  type CreateSaveFailure,
+} from "./create-price-list";
+import { DetailsSection, FooterHelp, PricingSection } from "./create-page-sections";
+import { CreateFailedBanner, CreateUnfinishedBanner } from "./create-page-states";
+
+export type CreatePageProps = {
+  /** Where the breadcrumb goes: the list page. */
+  backHref: string;
+  learnMoreHref?: string;
+  /** The draft the form opens with. Give the page a `key` when another draft should start over. */
+  fields?: CreatePriceListFields;
+  products?: readonly ProductPick[];
+  /**
+   * Creates the price list on your backend. Reject when the create fails.
+   * A request that is still going after 10 seconds is treated as unfinished: the page keeps every
+   * value and does not say that nothing was created, because the request may still land.
+   */
+  onCreate: (draft: CreatePriceListDraft) => Promise<void>;
+  /** Called after a create that finished. Open the new price list from here. */
+  onCreated: (draft: CreatePriceListDraft) => void;
+};
+
+function PageShell({ backHref, children }: { backHref: string; children: ReactNode }) {
+  return (
+    <s-page heading="Create price list">
+      <s-link slot="breadcrumb-actions" href={backHref}>
+        Price lists
+      </s-link>
+      {children}
+    </s-page>
+  );
+}
+
+function useCreateForm({
+  fields,
+  products,
+  onCreate,
+  onCreated,
+}: {
+  fields: CreatePriceListFields;
+  products: readonly ProductPick[];
+  onCreate: CreatePageProps["onCreate"];
+  onCreated: CreatePageProps["onCreated"];
+}) {
+  const saveBarId = useElementId("create-price-list-save-bar");
+  const [knownProducts, setKnownProducts] = useState(products);
+  const [productsGeneration, setProductsGeneration] = useState(0);
+  const [saveFailure, setSaveFailure] = useState<CreateSaveFailure | "none">("none");
+  const knownProductsRef = useRef(knownProducts);
+  knownProductsRef.current = knownProducts;
+  const form = useSaveBarForm({
+    saveBarId,
+    savedValues: fields,
+    validate: validateCreatePriceList,
+    onSave: async (values) => {
+      const draft = toCreatePriceListDraft(values, knownProductsRef.current);
+      try {
+        await withCreateTimeout(onCreate(draft));
+      } catch (error) {
+        setSaveFailure(readCreateSaveFailure(error));
+        throw error;
+      }
+      setSaveFailure("none");
+      setProductsGeneration((generation) => generation + 1);
+      shopify.toast.show("Price list created");
+      onCreated(draft);
+    },
+  });
+
+  function applyProducts(next: ProductPick[]): void {
+    setKnownProducts((current) => mergeKnownProducts(current, next));
+    form.setValue("productIds", next.map((product) => product.id));
+  }
+
+  function discard(): void {
+    form.discard();
+    setSaveFailure("none");
+    setProductsGeneration((generation) => generation + 1);
+  }
+
+  async function save(): Promise<void> {
+    setSaveFailure("none");
+    await form.save();
+  }
+
+  return {
+    saveBarId,
+    form,
+    displayedProducts: productsForIds(form.values.productIds, knownProducts),
+    productsGeneration,
+    saveFailure,
+    applyProducts,
+    discard,
+    save,
+  };
+}
+
+export function CreatePage({
+  backHref,
+  learnMoreHref,
+  fields = EMPTY_CREATE_PRICE_LIST,
+  products = [],
+  onCreate,
+  onCreated,
+}: CreatePageProps) {
+  const editor = useCreateForm({ fields, products, onCreate, onCreated });
+  const fieldProps = {
+    values: editor.form.values,
+    errors: editor.form.errors,
+    onChange: editor.form.setValue,
+    onBlur: editor.form.markTouched,
+    registerField: editor.form.registerField,
+  };
+
+  return (
+    <PageShell backHref={backHref}>
+      <SaveBar id={editor.saveBarId} isSaving={editor.form.isSaving} onSave={editor.save} onDiscard={editor.discard} />
+      {editor.saveFailure === "failed" && <CreateFailedBanner onRetry={editor.save} />}
+      {editor.saveFailure === "unfinished" && <CreateUnfinishedBanner onRetry={editor.save} />}
+      <DetailsSection {...fieldProps} />
+      <PricingSection {...fieldProps} />
+      <ProductsSection
+        key={editor.productsGeneration}
+        products={editor.displayedProducts}
+        onProductsChange={editor.applyProducts}
+      />
+      {learnMoreHref && <FooterHelp learnMoreHref={learnMoreHref} />}
+    </PageShell>
+  );
+}
+```
+
+#### `components/create-page/create-page-sections.tsx`
+
+```tsx
+import { type FieldErrors, type FieldRegistrar } from "@/hooks/use-save-bar-form";
+import { NumberField, SelectField, TextAreaField, TextField, UrlField } from "@/components/ui/form-fields";
+
+import {
+  ADJUSTMENT_OPTIONS,
+  isPriceAdjustment,
+  type CreatePriceListFields,
+} from "./create-price-list";
+
+type FieldSectionProps = {
+  values: CreatePriceListFields;
+  errors: FieldErrors<CreatePriceListFields>;
+  onChange: <TName extends keyof CreatePriceListFields>(name: TName, value: CreatePriceListFields[TName]) => void;
+  onBlur: (name: keyof CreatePriceListFields) => void;
+  registerField: (name: keyof CreatePriceListFields) => FieldRegistrar;
+};
+
+export function DetailsSection({ values, errors, onChange, onBlur, registerField }: FieldSectionProps) {
+  return (
+    <s-section heading="Price list details">
+      <TextField
+        label="Name"
+        name="name"
+        required
+        details="Only your team sees this name"
+        value={values.name}
+        error={errors.name}
+        onValueChange={(name) => onChange("name", name)}
+        onFieldBlur={() => onBlur("name")}
+        fieldRef={registerField("name")}
+      />
+      <TextAreaField
+        label="Description"
+        name="description"
+        details="Tell your team who this price list is for"
+        value={values.description}
+        onValueChange={(description) => onChange("description", description)}
+      />
+      <UrlField
+        label="Catalog page"
+        name="catalog-page"
+        required
+        details="Customers open this page to see these prices"
+        value={values.catalogUrl}
+        error={errors.catalogUrl}
+        onValueChange={(catalogUrl) => onChange("catalogUrl", catalogUrl)}
+        onFieldBlur={() => onBlur("catalogUrl")}
+        fieldRef={registerField("catalogUrl")}
+      />
+    </s-section>
+  );
+}
+
+export function PricingSection({ values, errors, onChange, onBlur, registerField }: FieldSectionProps) {
+  return (
+    <s-section heading="Pricing" subheading="Choose how this price list changes your standard prices">
+      <SelectField
+        label="Adjustment"
+        name="adjustment"
+        options={[...ADJUSTMENT_OPTIONS]}
+        value={values.adjustment}
+        onValueChange={(adjustment) => {
+          if (isPriceAdjustment(adjustment)) onChange("adjustment", adjustment);
+        }}
+      />
+      {values.adjustment === "percent" && (
+        <NumberField
+          label="Percent off standard prices"
+          name="percent-off"
+          suffix="%"
+          min={0}
+          max={100}
+          value={values.percentOff}
+          error={errors.percentOff}
+          onValueChange={(percentOff) => onChange("percentOff", percentOff)}
+          onFieldBlur={() => onBlur("percentOff")}
+          fieldRef={registerField("percentOff")}
+        />
+      )}
+    </s-section>
+  );
+}
+
+export function FooterHelp({ learnMoreHref }: { learnMoreHref: string }) {
+  return (
+    <s-stack alignItems="center" paddingBlock="large">
+      <s-text color="subdued">
+        Learn more about{" "}
+        <s-link href={learnMoreHref} target="_blank">
+          price lists
+        </s-link>
+      </s-text>
+    </s-stack>
+  );
+}
+```
+
+#### `components/create-page/create-page-states.tsx`
+
+```tsx
+export function CreateFailedBanner({ onRetry }: { onRetry: () => void }) {
+  return (
+    <s-banner tone="critical" heading="Price list couldn’t be created">
+      Check your connection and try again
+      <s-button slot="secondary-actions" onClick={onRetry}>
+        Retry
+      </s-button>
+    </s-banner>
+  );
+}
+
+// A timed-out create may still have landed, so this never says that nothing was created.
+export function CreateUnfinishedBanner({ onRetry }: { onRetry: () => void }) {
+  return (
+    <s-banner tone="critical" heading="The save didn’t finish">
+      Check the price lists before you try again
+      <s-button slot="secondary-actions" onClick={onRetry}>
+        Retry
+      </s-button>
+    </s-banner>
+  );
+}
+```
+
+#### `components/create-page/create-price-list.ts`
+
+```tsx
+import { type FieldErrors } from "@/hooks/use-save-bar-form";
+import { type ProductPick } from "../products-section/product-picks";
+
+export const CREATE_SAVE_TIMEOUT_MS = 10_000;
+
+export const ADJUSTMENT_OPTIONS = [
+  { value: "none", label: "Same as standard prices" },
+  { value: "percent", label: "Percent off" },
+] as const;
+
+export type PriceAdjustment = (typeof ADJUSTMENT_OPTIONS)[number]["value"];
+
+export function isPriceAdjustment(value: string): value is PriceAdjustment {
+  return ADJUSTMENT_OPTIONS.some((option) => option.value === value);
+}
+
+export type CreatePriceListFields = {
+  name: string;
+  description: string;
+  catalogUrl: string;
+  adjustment: PriceAdjustment;
+  /** Kept as text, because that is what the number field gives back. Ignored unless adjustment is percent. */
+  percentOff: string;
+  productIds: string[];
+};
+
+export type CreatePriceListDraft = {
+  name: string;
+  description: string;
+  catalogUrl: string;
+  adjustment: PriceAdjustment;
+  percentOff: string;
+  products: ProductPick[];
+};
+
+export const EMPTY_CREATE_PRICE_LIST: CreatePriceListFields = {
+  name: "",
+  description: "",
+  catalogUrl: "",
+  adjustment: "none",
+  percentOff: "",
+  productIds: [],
+};
+
+export type CreateSaveFailure = "failed" | "unfinished";
+
+/** A timeout rejects the wait. It cannot cancel the request, so the price list may still have been created. */
+export class CreateSaveTimeoutError extends Error {
+  constructor() {
+    super("The save didn’t finish");
+    this.name = "CreateSaveTimeoutError";
+  }
+}
+
+export function readCreateSaveFailure(error: unknown): CreateSaveFailure {
+  return error instanceof CreateSaveTimeoutError ? "unfinished" : "failed";
+}
+
+export function withCreateTimeout<T>(request: Promise<T>, waitMs = CREATE_SAVE_TIMEOUT_MS): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new CreateSaveTimeoutError()), waitMs);
+    request.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error: unknown) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
+
+function isPercent(text: string): boolean {
+  const percent = Number(text);
+  return text.trim() !== "" && Number.isFinite(percent) && percent >= 0 && percent <= 100;
+}
+
+function isFullUrl(text: string): boolean {
+  try {
+    const url = new URL(text.trim());
+    return url.protocol === "http:" || url.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+export function validateCreatePriceList(fields: CreatePriceListFields): FieldErrors<CreatePriceListFields> {
+  const errors: FieldErrors<CreatePriceListFields> = {};
+  if (fields.name.trim() === "") errors.name = "Enter a price list name";
+  if (!isFullUrl(fields.catalogUrl)) errors.catalogUrl = "Enter a full URL, like https://example.com/prices";
+  if (fields.adjustment === "percent" && !isPercent(fields.percentOff)) {
+    errors.percentOff = "Enter a percent from 0 to 100";
+  }
+  return errors;
+}
+
+export function productsForIds(ids: readonly string[], known: readonly ProductPick[]): ProductPick[] {
+  const productsById = new Map(known.map((product) => [product.id, product]));
+  return ids.flatMap((id) => {
+    const product = productsById.get(id);
+    return product ? [product] : [];
+  });
+}
+
+export function mergeKnownProducts(current: readonly ProductPick[], next: readonly ProductPick[]): ProductPick[] {
+  const productsById = new Map(current.map((product) => [product.id, product]));
+  for (const product of next) productsById.set(product.id, product);
+  return [...productsById.values()];
+}
+
+export function toCreatePriceListDraft(fields: CreatePriceListFields, known: readonly ProductPick[]): CreatePriceListDraft {
+  return {
+    name: fields.name,
+    description: fields.description,
+    catalogUrl: fields.catalogUrl,
+    adjustment: fields.adjustment,
+    percentOff: fields.adjustment === "percent" ? fields.percentOff : "",
+    products: productsForIds(fields.productIds, known),
+  };
+}
+```
+
+#### `components/products-section/products-section.tsx`
+
+```tsx
+"use client";
+
+import { Fragment, useRef, useState } from "react";
+
+import { useWcEvent, useWcProperty } from "@/hooks/use-wc";
+
+import { clampProductPage, filterProductPicks, formatProductPageLabel, getProductPage, getProductPageCount } from "./product-list";
+import {
+  describeProductMerge,
+  formatProductCount,
+  formatSelectionLabel,
+  mergeProductPicks,
+  toProductPick,
+  toSelectionIds,
+  type ProductPick,
+} from "./product-picks";
+
+export type ProductsSectionProps = {
+  products: readonly ProductPick[];
+  /** The parent stores the list and marks its form dirty. This section does not save. */
+  onProductsChange: (products: ProductPick[]) => void;
+  /**
+   * When set, the picker allows at most this many products and the badge reads “3 of 10 selected”.
+   * Omit it to let the merchant add as many as the shop has.
+   */
+  maxCount?: number;
+};
+
+function ProductSearchField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const ref = useRef<HTMLElementTagNameMap["s-search-field"]>(null);
+  useWcEvent(ref, "input", () => onChange(ref.current?.value ?? ""));
+  useWcProperty(ref, "s-search-field", "value", value);
+  return (
+    <s-search-field
+      ref={ref}
+      label="Search products"
+      labelAccessibilityVisibility="exclusive"
+      placeholder="Search products"
+    />
+  );
+}
+
+function ProductRow({ product, onRemove }: { product: ProductPick; onRemove: () => void }) {
+  const variantLine = product.variantTitles.join(", ");
+  return (
+    <s-grid gridTemplateColumns="1fr auto" alignItems="center" gap="base">
+      <s-box>
+        <s-text>{product.title}</s-text>
+        {variantLine !== "" && <s-paragraph color="subdued">{variantLine}</s-paragraph>}
+      </s-box>
+      <s-button
+        icon="x"
+        tone="neutral"
+        variant="tertiary"
+        accessibilityLabel={`Remove ${product.title} from this price list`}
+        onClick={onRemove}
+      />
+    </s-grid>
+  );
+}
+
+function EmptyProducts({ onAdd, isPickerOpen }: { onAdd: () => void; isPickerOpen: boolean }) {
+  return (
+    <s-empty-state heading="No products on this price list">
+      <s-text slot="subheading">Add the products this price list applies to</s-text>
+      <s-button slot="primary-action" variant="primary" disabled={isPickerOpen} onClick={onAdd}>
+        Add products
+      </s-button>
+    </s-empty-state>
+  );
+}
+
+function NoMatchingProducts({ onClearSearch }: { onClearSearch: () => void }) {
+  return (
+    <s-empty-state heading="No products match that search">
+      <s-icon slot="graphic" type="search" />
+      <s-text slot="subheading">Try a different search term</s-text>
+      <s-button slot="secondary-actions" variant="secondary" onClick={onClearSearch}>
+        Clear search
+      </s-button>
+    </s-empty-state>
+  );
+}
+
+function PickerErrorBanner({ onRetry }: { onRetry: () => void }) {
+  return (
+    <s-banner tone="critical" heading="Products couldn’t be added">
+      Try again
+      <s-button slot="secondary-actions" onClick={onRetry}>
+        Retry
+      </s-button>
+    </s-banner>
+  );
+}
+
+function ProductPages({
+  products,
+  page,
+  onPageChange,
+  onRemove,
+}: {
+  products: readonly ProductPick[];
+  page: number;
+  onPageChange: (page: number) => void;
+  onRemove: (productId: string) => void;
+}) {
+  const pageCount = getProductPageCount(products.length);
+  const rows = getProductPage(products, page);
+  return (
+    <s-stack gap="base">
+      {rows.map((product, index) => (
+        <Fragment key={product.id}>
+          {index > 0 && <s-divider />}
+          <ProductRow product={product} onRemove={() => onRemove(product.id)} />
+        </Fragment>
+      ))}
+      {pageCount > 1 && (
+        <s-stack direction="inline" gap="base" alignItems="center">
+          <s-button disabled={page <= 1} onClick={() => onPageChange(page - 1)}>
+            Show previous
+          </s-button>
+          <s-text>{formatProductPageLabel(page, pageCount)}</s-text>
+          <s-button disabled={page >= pageCount} onClick={() => onPageChange(page + 1)}>
+            Show next
+          </s-button>
+        </s-stack>
+      )}
+    </s-stack>
+  );
+}
+
+function selectionBadge(count: number, maxCount: number | undefined): string {
+  return maxCount === undefined ? formatProductCount(count) : formatSelectionLabel(count, maxCount);
+}
+
+export function ProductsSection({ products, onProductsChange, maxCount }: ProductsSectionProps) {
+  const [search, setSearch] = useState("");
+  const [requestedPage, setRequestedPage] = useState(1);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [hasPickerFailed, setHasPickerFailed] = useState(false);
+  const [isPickerOpen, setIsPickerOpen] = useState(false);
+  const matchingProducts = filterProductPicks(products, search);
+  const page = clampProductPage(requestedPage, matchingProducts.length);
+
+  async function addProducts(): Promise<void> {
+    if (isPickerOpen) return;
+    setIsPickerOpen(true);
+    setHasPickerFailed(false);
+    try {
+      // undefined means the merchant cancelled. multiple is true unless the parent set a cap.
+      const selected = await shopify.resourcePicker({
+        type: "product",
+        action: "add",
+        multiple: maxCount ?? true,
+        selectionIds: toSelectionIds(products),
+      });
+      const outcome = mergeProductPicks(
+        products,
+        selected === undefined ? undefined : selected.map((product) => toProductPick(product)),
+        maxCount,
+      );
+      if (outcome.kind === "unchanged") return;
+      onProductsChange(outcome.products);
+      setNotice(describeProductMerge(outcome.addedCount, outcome.alreadyThereCount));
+    } catch {
+      setHasPickerFailed(true);
+    } finally {
+      setIsPickerOpen(false);
+    }
+  }
+
+  function removeProduct(productId: string): void {
+    onProductsChange(products.filter((product) => product.id !== productId));
+    setNotice(null);
+  }
+
+  return (
+    <s-section heading="Products">
+      {products.length > 0 && <s-badge slot="accessory">{selectionBadge(products.length, maxCount)}</s-badge>}
+      {products.length > 0 && (
+        <s-button slot="secondary-actions" disabled={isPickerOpen} onClick={() => void addProducts()}>
+          Add products
+        </s-button>
+      )}
+      {hasPickerFailed && <PickerErrorBanner onRetry={() => void addProducts()} />}
+      {notice && <s-paragraph>{notice}</s-paragraph>}
+      {products.length === 0 ? (
+        <EmptyProducts onAdd={() => void addProducts()} isPickerOpen={isPickerOpen} />
+      ) : (
+        <s-stack gap="base">
+          <ProductSearchField
+            value={search}
+            onChange={(value) => {
+              setSearch(value);
+              setRequestedPage(1);
+            }}
+          />
+          {matchingProducts.length === 0 ? (
+            <NoMatchingProducts onClearSearch={() => setSearch("")} />
+          ) : (
+            <ProductPages products={matchingProducts} page={page} onPageChange={setRequestedPage} onRemove={removeProduct} />
+          )}
+        </s-stack>
+      )}
+    </s-section>
+  );
+}
+```
+
+#### `components/products-section/product-picks.ts`
+
+```tsx
+export type ProductPick = {
+  id: string;
+  title: string;
+  variantIds: string[];
+  variantTitles: string[];
+};
+
+/** The fields `shopify.resourcePicker` returns that this section reads. The rest of the product stays with Shopify. */
+export type PickedProductResource = {
+  id: string;
+  title: string;
+  hasOnlyDefaultVariant: boolean;
+  variants: readonly { id?: string; title?: string | null }[];
+};
+
+export type ProductSelectionId = { id: string; variants?: { id: string }[] };
+
+export type ProductMerge =
+  | { kind: "unchanged" }
+  | { kind: "merged"; products: ProductPick[]; addedCount: number; alreadyThereCount: number };
+
+const DEFAULT_VARIANT_TITLE = "Default Title";
+
+const countFormatter = new Intl.NumberFormat("en-US");
+
+export function formatProductCount(count: number): string {
+  return countFormatter.format(count);
+}
+
+export function toProductPick(product: PickedProductResource): ProductPick {
+  const variantIds = product.variants.flatMap((variant) => (variant.id ? [variant.id] : []));
+  const variantTitles = product.hasOnlyDefaultVariant
+    ? []
+    : product.variants.flatMap((variant) =>
+        variant.title && variant.title !== DEFAULT_VARIANT_TITLE ? [variant.title] : [],
+      );
+  return { id: product.id, title: product.title, variantIds, variantTitles };
+}
+
+export function toSelectionIds(products: readonly ProductPick[]): ProductSelectionId[] {
+  return products.map((product) =>
+    product.variantIds.length === 0
+      ? { id: product.id }
+      : { id: product.id, variants: product.variantIds.map((id) => ({ id })) },
+  );
+}
+
+/**
+ * Unions the picker's selection into the list. `undefined` is a cancel and leaves the list alone.
+ * Products already on the list are not added again. Past `maxCount`, further new products are left out.
+ */
+export function mergeProductPicks(
+  current: readonly ProductPick[],
+  picked: readonly ProductPick[] | undefined,
+  maxCount?: number,
+): ProductMerge {
+  if (picked === undefined) return { kind: "unchanged" };
+  const currentIds = new Set(current.map((product) => product.id));
+  const seenIds = new Set(currentIds);
+  const additions: ProductPick[] = [];
+  let alreadyThereCount = 0;
+  for (const product of picked) {
+    if (seenIds.has(product.id)) {
+      if (currentIds.has(product.id)) alreadyThereCount += 1;
+      continue;
+    }
+    seenIds.add(product.id);
+    additions.push(product);
+  }
+  const room = maxCount === undefined ? additions.length : Math.max(0, maxCount - current.length);
+  const accepted = additions.slice(0, room);
+  if (accepted.length === 0 && alreadyThereCount === 0) return { kind: "unchanged" };
+  return {
+    kind: "merged",
+    products: [...current, ...accepted],
+    addedCount: accepted.length,
+    alreadyThereCount,
+  };
+}
+
+function addedSentence(addedCount: number): string {
+  const noun = addedCount === 1 ? "product" : "products";
+  return `${formatProductCount(addedCount)} ${noun} added`;
+}
+
+function alreadyThereSentence(alreadyThereCount: number): string {
+  const verb = alreadyThereCount === 1 ? "was" : "were";
+  return `${formatProductCount(alreadyThereCount)} ${verb} already on the list`;
+}
+
+/** One sentence has no period. Two sentences each end with one. */
+export function describeProductMerge(addedCount: number, alreadyThereCount: number): string {
+  const sentences = [
+    ...(addedCount > 0 ? [addedSentence(addedCount)] : []),
+    ...(alreadyThereCount > 0 ? [alreadyThereSentence(alreadyThereCount)] : []),
+  ];
+  if (sentences.length === 0) return "";
+  if (sentences.length === 1) return sentences[0];
+  return `${sentences[0]}. ${sentences[1]}.`;
+}
+
+export function formatSelectionLabel(count: number, maxCount: number): string {
+  return `${formatProductCount(count)} of ${formatProductCount(maxCount)} selected`;
+}
+```
+
+#### `components/products-section/product-list.ts`
+
+```tsx
+import { formatProductCount, type ProductPick } from "./product-picks";
+
+export const PRODUCT_PAGE_SIZE = 10;
+
+export function filterProductPicks(products: readonly ProductPick[], search: string): ProductPick[] {
+  const term = search.trim().toLowerCase();
+  if (term === "") return [...products];
+  return products.filter((product) => `${product.title} ${product.variantTitles.join(" ")}`.toLowerCase().includes(term));
+}
+
+export function getProductPageCount(count: number): number {
+  return Math.max(1, Math.ceil(count / PRODUCT_PAGE_SIZE));
+}
+
+/** Keeps the page inside the rows that exist, so removing the last row of a page does not leave an empty page. */
+export function clampProductPage(page: number, count: number): number {
+  return Math.min(Math.max(1, page), getProductPageCount(count));
+}
+
+export function getProductPage(products: readonly ProductPick[], page: number): ProductPick[] {
+  const start = (clampProductPage(page, products.length) - 1) * PRODUCT_PAGE_SIZE;
+  return products.slice(start, start + PRODUCT_PAGE_SIZE);
+}
+
+export function formatProductPageLabel(page: number, pageCount: number): string {
+  return `${formatProductCount(page)} of ${formatProductCount(pageCount)}`;
+}
+```

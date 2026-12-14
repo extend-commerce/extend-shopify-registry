@@ -227,7 +227,7 @@ describe("the Polish MCP endpoint, called the way an agent calls it", () => {
     expect(text).toMatch(/## Rules it follows\n\n.*ONB-01/);
   });
 
-  for (const name of ["list-page", "detail-page", "settings-page", "empty-state", "onboarding"]) {
+  for (const name of ["list-page", "detail-page", "settings-page", "empty-state", "onboarding", "create-page"]) {
     it(`get_template returns exactly the code \`shadcn add\` installs for ${name}`, async () => {
       const { text } = await callTool("get_template", { name });
       const builtItem: { files: { target: string; content: string }[] } = await (

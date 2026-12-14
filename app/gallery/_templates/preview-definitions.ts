@@ -109,6 +109,30 @@ export const PREVIEW_DEFINITIONS: Record<string, PreviewDefinition> = {
       dismissed: "Press Show setup guide to bring the guide back.",
     },
   },
+  "create-page": {
+    navLabel: "Price lists",
+    states: [
+      { key: "untouched", label: "Untouched" },
+      { key: "dirty", label: "Dirty" },
+      { key: "invalid", label: "Invalid" },
+      { key: "saving", label: "Saving" },
+      { key: "save-failed", label: "Save failed" },
+      { key: "unfinished", label: "Unfinished" },
+      { key: "created", label: "Created" },
+      { key: "nothing-picked", label: "Nothing picked" },
+      { key: "many-products", label: "Many products" },
+      { key: "worst-case", label: "Worst case" },
+    ],
+    options: [],
+    stateHints: {
+      dirty: "Change the name. The save bar shows, and Discard puts it back.",
+      invalid: "Clear the name and press Save. Focus moves to the first invalid field.",
+      saving: "Change a field and press Save. The save takes a moment.",
+      "save-failed": "Change a field and press Save. The preview makes every save fail.",
+      unfinished: "Change a field and press Save. The preview never answers, so the page says the save didn’t finish.",
+      created: "Change a field and press Save. The preview shows the toast and records the create.",
+    },
+  },
 };
 
 function pickChoice(choices: PreviewChoice[], value: string | string[] | undefined): string {

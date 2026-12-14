@@ -5,6 +5,7 @@ import checklistsItem from "@/public/r/polish-checklists.json";
 import checklistsPosItem from "@/public/r/polish-checklists-pos.json";
 import copyRulesItem from "@/public/r/polish-rules-copy.json";
 import designRulesItem from "@/public/r/polish-rules-design.json";
+import createPageItem from "@/public/r/create-page.json";
 import detailPageItem from "@/public/r/detail-page.json";
 import emptyStateItem from "@/public/r/empty-state.json";
 import emptyStatesRulesItem from "@/public/r/polish-rules-empty-states.json";
@@ -94,6 +95,7 @@ const CODE_ITEMS: Record<string, unknown> = {
   "settings-page": settingsPageItem,
   "empty-state": emptyStateItem,
   onboarding: onboardingItem,
+  "create-page": createPageItem,
   "pos-smart-grid-tile": posSmartGridTileItem,
   "pos-action-menu-item": posActionMenuItemItem,
   "pos-detail-block": posDetailBlockItem,
