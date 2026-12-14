@@ -42,6 +42,8 @@ type ExtensionWorkflow = {
   /** How the shadcn line names the surface, such as "POS" or "customer accounts". */
   shadcnSurface: string;
   finalCheck: string;
+  /** Inserted after learn_shopify_api. POS has none, so its nine steps stay as they are. */
+  readingStep?: string;
   intro: readonly string[];
   rules: string;
 };
@@ -52,6 +54,7 @@ function extensionWorkflow(input: ExtensionWorkflow): readonly string[] {
     `If the app has no ${input.extensionName} extension yet, scaffold one with the Shopify CLI (\`shopify app generate extension\`, choose ${input.cliChoice}). Do not hand-write \`shopify.extension.toml\`.`,
     `Pick a template. Call list_templates with surface "${input.surface}", then get_template.`,
     `Call the Shopify Dev MCP's \`learn_shopify_api\` with \`api: "${api}"\` and \`version: "${EXTENSION_API_VERSION}"\`. It returns a \`conversationId\` that the other Dev MCP tools need.`,
+    ...(input.readingStep === undefined ? [] : [input.readingStep]),
     `Build from the template. Preact and \`s-*\` components only. API version ${EXTENSION_API_VERSION}.`,
     `Validate every file with the Dev MCP's \`validate\`: \`conversationId\` from step 3, \`api: "${api}"\`, \`version: "${EXTENSION_API_VERSION}"\`, the file's exact \`extensionTarget\`, and the code as \`code: [{ content, language: "tsx" }]\`. Fix and validate again until clean.`,
     `Run check_copy on every string (the locale file's values, each with its role) and check_design on every file, with surface "${input.surface}" and the file's target.`,
@@ -125,12 +128,16 @@ const POS_DEFINITION = extensionDefinition({
     'Call get_rules with surface "pos" and a topic: copy, forms, errors, empty states, pos targets, pos components or pos device. Call it with "checklists" for the POS copy and design questions.',
 });
 
+const READING_STEP =
+  "Before you draw a control, read `shopify.instructions`. Read the result of every cart change (`applyMetafieldChange`, `applyNoteChange`, `applyCartLinesChange`). A failure comes back as `{ type: \"error\" }` and does not throw.";
+
 const CHECKOUT_DEFINITION = extensionDefinition({
   surface: "checkout",
   extensionName: "checkout",
-  cliChoice: "a checkout template",
-  checklists: "the checkout checklists",
+  cliChoice: '"Checkout UI"',
+  checklists: "both checkout checklists",
   shadcnSurface: "checkout",
+  readingStep: READING_STEP,
   finalCheck:
     "Check it for real: run `shopify app dev`, open the checkout preview link in a dev store, and open the checkout editor.",
   intro: [
@@ -138,22 +145,25 @@ const CHECKOUT_DEFINITION = extensionDefinition({
     FLAG_LINE,
     VALIDATE_BEFORE_CHECKS,
   ],
-  rules: 'Call get_rules with surface "checkout". No checkout rules or checklists are written yet.',
+  rules:
+    'Call get_rules with surface "checkout" and a topic: copy, forms, errors, extension targets, extension components or extension data. Call it with "checklists" for the checkout copy and design questions.',
 });
 
 const CUSTOMER_ACCOUNT_DEFINITION = extensionDefinition({
   surface: "customer-account",
   extensionName: "customer account",
-  cliChoice: "a customer account template",
-  checklists: "the customer account checklists",
+  cliChoice: '"Customer account UI"',
+  checklists: "both customer account checklists",
   shadcnSurface: "customer accounts",
+  readingStep: READING_STEP,
   finalCheck: "Check it for real: run `shopify app dev` and open the customer account preview link in a dev store.",
   intro: [
     "Polish helps you build Shopify customer account UI extensions that use the `s-*` components the target allows.",
     FLAG_LINE,
     VALIDATE_BEFORE_CHECKS,
   ],
-  rules: 'Call get_rules with surface "customer-account". No customer account rules or checklists are written yet.',
+  rules:
+    'Call get_rules with surface "customer-account" and a topic: copy, forms, errors, empty states, extension targets, extension components or extension data. Call it with "checklists" for the customer account copy and design questions.',
 });
 
 export const START_HERE_BY_SURFACE: Record<Surface, StartHereDefinition> = {

@@ -2,8 +2,8 @@ import { z } from "zod";
 
 import { SURFACES } from "../surface";
 
-/** Admin rule IDs look like GRM-02. POS rule IDs look like POS-TGT-01. */
-export const RULE_ID_PATTERN = /^(?:POS-)?[A-Z]{3}-\d{2}$/;
+/** Admin rule IDs look like GRM-02. POS, checkout and customer account IDs add a prefix: POS-TGT-01, EXT-TGT-01, CAC-PAG-01. */
+export const RULE_ID_PATTERN = /^(?:(?:POS|EXT|CAC)-)?[A-Z]{3}-\d{2}$/;
 
 export const RULE_TOPICS = [
   "copy",
@@ -17,6 +17,9 @@ export const RULE_TOPICS = [
   "pos targets",
   "pos components",
   "pos device",
+  "extension targets",
+  "extension components",
+  "extension data",
 ] as const;
 
 export type RuleTopic = (typeof RULE_TOPICS)[number];

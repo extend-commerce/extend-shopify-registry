@@ -195,6 +195,45 @@
       ]
     },
     {
+      "name": "polish-rules-extension-targets",
+      "type": "registry:file",
+      "title": "Extension targets rules",
+      "description": "Polish extension targets rules as markdown. Each rule has an ID, check type, reason and source.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/polish/rules/extension-targets.md",
+          "type": "registry:file",
+          "target": "~/polish/rules/extension-targets.md"
+        }
+      ]
+    },
+    {
+      "name": "polish-rules-extension-components",
+      "type": "registry:file",
+      "title": "Extension components rules",
+      "description": "Polish extension components rules as markdown. Each rule has an ID, check type, reason and source.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/polish/rules/extension-components.md",
+          "type": "registry:file",
+          "target": "~/polish/rules/extension-components.md"
+        }
+      ]
+    },
+    {
+      "name": "polish-rules-extension-data",
+      "type": "registry:file",
+      "title": "Extension data rules",
+      "description": "Polish extension data rules as markdown. Each rule has an ID, check type, reason and source.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/polish/rules/extension-data.md",
+          "type": "registry:file",
+          "target": "~/polish/rules/extension-data.md"
+        }
+      ]
+    },
+    {
       "name": "polish-checklists-pos",
       "type": "registry:file",
       "title": "Polish POS checklists",
@@ -204,6 +243,19 @@
           "path": "registry/extend-shopify/polish/checklists-pos.md",
           "type": "registry:file",
           "target": "~/polish/checklists-pos.md"
+        }
+      ]
+    },
+    {
+      "name": "polish-checklists-extensions",
+      "type": "registry:file",
+      "title": "Polish extension checklists",
+      "description": "The 12 checkout and customer account copy questions and the 10 design questions an agent answers before handing work back.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/polish/checklists-extensions.md",
+          "type": "registry:file",
+          "target": "~/polish/checklists-extensions.md"
         }
       ]
     },

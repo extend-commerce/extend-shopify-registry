@@ -4,11 +4,15 @@ import { doesRuleApplyToSurface, getRuleSurfaces } from "./rule-surfaces";
 
 describe("getRuleSurfaces", () => {
   it("reads the Surfaces line of a shared rule", () => {
-    expect(getRuleSurfaces("GRM-02")).toEqual(["admin", "pos"]);
+    expect(getRuleSurfaces("GRM-02")).toEqual(["admin", "pos", "checkout", "customer-account"]);
   });
 
   it("gives a rule with no Surfaces line the admin surface only", () => {
-    expect(getRuleSurfaces("CON-09")).toEqual(["admin"]);
+    expect(getRuleSurfaces("VOI-01")).toEqual(["admin"]);
+  });
+
+  it("reads checkout and customer account on a buyer copy rule that is not for POS", () => {
+    expect(getRuleSurfaces("CON-09")).toEqual(["admin", "checkout", "customer-account"]);
   });
 
   it("reads a POS only rule", () => {

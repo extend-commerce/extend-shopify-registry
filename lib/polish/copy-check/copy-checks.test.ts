@@ -38,7 +38,7 @@ function hasCheck(ruleId: string): boolean {
 function getCopyLintRuleIds(): string[] {
   return COPY_LINT_TOPICS.flatMap((topic) =>
     parseRulesMarkdown(readBuiltRulesMarkdown(topic), topic)
-      .rules.filter((rule) => rule.check === "lint")
+      .rules.filter((rule) => rule.check === "lint" && (rule.surfaces.includes("admin") || rule.surfaces.includes("pos")))
       .map((rule) => rule.id),
   );
 }

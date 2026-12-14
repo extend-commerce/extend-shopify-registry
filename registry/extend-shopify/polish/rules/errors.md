@@ -281,3 +281,75 @@ Check types: `lint` means a script can catch it, `review` needs a person or an a
 - Rule: A long-running action shows a spinner, sets loading on its button and ends with a toast. POS has no progress bar.
 - Reason: Shopify says nothing on this as one rule. This is Polish's call, taken from Shopify's Spinner, Button and Toast API pages.
 - Source: [Spinner](https://shopify.dev/docs/api/pos-ui-extensions/latest/web-components/feedback-and-status-indicators/spinner), [Button](https://shopify.dev/docs/api/pos-ui-extensions/latest/web-components/actions/button), [Toast API](https://shopify.dev/docs/api/pos-ui-extensions/latest/target-apis/standard-apis/toast-api)
+
+## EXT-FDB-01
+
+- Check: lint
+- Surfaces: checkout, customer-account
+- Rule: A spinner has an accessibilityLabel, or text beside it that names the wait. Use a spinner for a region, not for a button. A button uses loading.
+- Reason: A spinner with no name is a silent wait. A button already has a loading state and should not contain a second spinner.
+- Source: [Spinner](https://shopify.dev/docs/api/checkout-ui-extensions/2026-10/web-components/feedback-and-status-indicators/spinner)
+
+## EXT-FDB-02
+
+- Check: review
+- Surfaces: checkout, customer-account
+- Rule: Use one banner for the message that matters. critical means the buyer is blocked. warning needs attention. success confirms. info is general.
+- Reason: Two banners compete. The wrong tone makes a notice look like a failure, or a block look optional.
+- Source: [Banner](https://shopify.dev/docs/api/customer-account-ui-extensions/2026-10/web-components/feedback-and-status-indicators/banner)
+
+## EXT-FDB-03
+
+- Check: review
+- Surfaces: checkout, customer-account
+- Rule: An informational banner can be dismissed. A critical banner stays until the problem is resolved.
+- Reason: The buyer must not be able to dismiss the only copy of a blocking error.
+- Source: [Banner](https://shopify.dev/docs/api/customer-account-ui-extensions/2026-10/web-components/feedback-and-status-indicators/banner)
+
+## EXT-FDB-04
+
+- Check: review
+- Surfaces: customer-account
+- Rule: An error the customer must act on is a banner with tone warning or critical, not a toast.
+- Reason: A toast goes away. The customer can miss the only instruction for what to do next.
+- Source: [Customer account UX](https://shopify.dev/docs/apps/build/customer-accounts/ux)
+
+## EXT-FDB-05
+
+- Check: review
+- Surfaces: customer-account
+- Rule: A toast is a few words in the past tense, with no link and no button. Only one shows at a time, and the extension cannot choose how long it stays.
+- Reason: A toast is a confirmation, not a second screen. A link in it has nowhere to live once it closes.
+- Source: [Toast API](https://shopify.dev/docs/api/customer-account-ui-extensions/2026-10/target-apis/platform-apis/toast-api)
+
+## EXT-FDB-06
+
+- Check: review
+- Surfaces: checkout, customer-account
+- Rule: An error says what went wrong and how to fix it.
+- Reason: Sorry or Something went wrong does not tell the buyer the next step.
+- Source: [Customer account UX](https://shopify.dev/docs/apps/build/customer-accounts/ux)
+
+## EXT-FDB-07
+
+- Check: review
+- Surfaces: checkout
+- Rule: When a checkout mutation fails, put the control back to the state it had before the click.
+- Reason: A switch that stays on after a failed save shows a choice that did not stick.
+- Source: [Information step](https://shopify.dev/docs/api/checkout-ui-extensions/2026-10/targets/checkout/information)
+
+## EXT-FDB-09
+
+- Check: review
+- Surfaces: checkout, customer-account
+- Rule: A skeleton matches the shape of the content it stands in for.
+- Reason: A generic block that then becomes a form shifts the page when the content arrives.
+- Source: [Skeleton paragraph](https://shopify.dev/docs/api/checkout-ui-extensions/2026-10/web-components/typography-and-content/skeleton-paragraph)
+
+## EXT-FDB-10
+
+- Check: review
+- Surfaces: checkout
+- Rule: Checkout has no toast. Confirmation and failure stay on the page.
+- Reason: Polish's call. The checkout component index and target APIs list no toast, so a toast call has nowhere to go.
+- Source: [Web components](https://shopify.dev/docs/api/checkout-ui-extensions/2026-10/web-components)
