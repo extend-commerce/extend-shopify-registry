@@ -19,36 +19,38 @@ import { readLocaleValues } from "./read-locale-values";
 import { REGISTERED_TEMPLATES } from "./registered-templates";
 import { readRuleSummaries } from "./rule-summaries";
 
+type PosTemplate = Extract<TemplateEntry, { surface: "pos" }>;
+
 const BANNED_WORDS = parseBannedWords(readBuiltBannedWordsJson());
-const POS_TEMPLATES = REGISTERED_TEMPLATES.filter((entry) => entry.surface === "pos");
+const POS_TEMPLATES: PosTemplate[] = REGISTERED_TEMPLATES.filter((entry) => entry.surface === "pos");
 const TEMPLATE_SOURCE_ROOT = fileURLToPath(new URL("../../../registry/extend-shopify/pos/", import.meta.url));
 const REGISTRY_TARGET_PREFIX = `~/extensions/`;
 const BUNDLE_LIMIT_BYTES = 64 * 1024;
 
 type Flag = { ruleId: string; where: string };
 
-function readSourceFolder(entry: TemplateEntry): string {
+function readSourceFolder(entry: PosTemplate): string {
   return path.join(TEMPLATE_SOURCE_ROOT, entry.name);
 }
 
 /** The path of a built file inside its template's source folder: `~/extensions/<name>/src/Tile.tsx` becomes `src/Tile.tsx`. */
-function toSourcePath(entry: TemplateEntry, registryTarget: string): string {
+function toSourcePath(entry: PosTemplate, registryTarget: string): string {
   return registryTarget.slice(`${REGISTRY_TARGET_PREFIX}${entry.name}/`.length);
 }
 
-function readBuiltFile(entry: TemplateEntry, registryTarget: string): string {
+function readBuiltFile(entry: PosTemplate, registryTarget: string): string {
   const file = readTemplateCode(entry).files.find((candidate) => candidate.target === registryTarget);
   if (!file) throw new Error(`The built item ${entry.codeSource} has no file ${registryTarget}`);
   return file.content;
 }
 
-function readLocaleStrings(entry: TemplateEntry): CopyString[] {
+function readLocaleStrings(entry: PosTemplate): CopyString[] {
   const roleByText = new Map(entry.sampleCopy.map((copy) => [copy.text, copy.role]));
   const values = readLocaleValues(readBuiltFile(entry, readPosDetails(entry).localeFile));
   return values.map((text) => ({ text, role: roleByText.get(text) }));
 }
 
-function findCopyFlags(entry: TemplateEntry): Flag[] {
+function findCopyFlags(entry: PosTemplate): Flag[] {
   const sampleStrings: CopyString[] = entry.sampleCopy.map((copy) => ({ text: copy.text, role: copy.role }));
   const reports = findCopyProblems({ strings: [...readLocaleStrings(entry), ...sampleStrings], bannedWords: BANNED_WORDS, surface: "pos" });
   return reports.flatMap((report) =>
@@ -56,7 +58,7 @@ function findCopyFlags(entry: TemplateEntry): Flag[] {
   );
 }
 
-function findDesignFlags(entry: TemplateEntry): Flag[] {
+function findDesignFlags(entry: PosTemplate): Flag[] {
   return readPosDetails(entry).targets.flatMap(({ target, file }) =>
     checkPosDesign({ code: readBuiltFile(entry, file), target, language: "tsx" }).flags.map((flag) => ({
       ruleId: flag.ruleId,
@@ -69,7 +71,7 @@ function describeFlags(flags: Flag[]): string[] {
   return flags.map((flag) => `${flag.ruleId} at ${flag.where}`);
 }
 
-function typeCheckTemplate(entry: TemplateEntry): string[] {
+function typeCheckTemplate(entry: PosTemplate): string[] {
   const configPath = path.join(readSourceFolder(entry), "tsconfig.json");
   const config = ts.getParsedCommandLineOfConfigFile(configPath, undefined, { ...ts.sys, onUnRecoverableConfigFileDiagnostic: (diagnostic) => { throw new Error(ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n")); } });
   if (!config) throw new Error(`Cannot read ${configPath}`);
@@ -80,7 +82,7 @@ function typeCheckTemplate(entry: TemplateEntry): string[] {
 }
 
 /** The bundle a device would load: minified, Preact included, and no preview shim. */
-async function measureBundleBytes(entry: TemplateEntry, registryTarget: string): Promise<number> {
+async function measureBundleBytes(entry: PosTemplate, registryTarget: string): Promise<number> {
   const result = await build({
     entryPoints: [path.join(readSourceFolder(entry), toSourcePath(entry, registryTarget))],
     bundle: true,

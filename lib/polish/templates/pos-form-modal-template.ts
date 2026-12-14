@@ -2,7 +2,7 @@ import { type TemplateEntry } from "./catalogue";
 
 const EXTENSION_FOLDER = "~/extensions/pos-form-modal";
 
-export const POS_FORM_MODAL_TEMPLATE: TemplateEntry = {
+export const POS_FORM_MODAL_TEMPLATE = {
   name: "pos-form-modal",
   title: "POS form modal",
   surface: "pos",
@@ -149,11 +149,11 @@ export const POS_FORM_MODAL_TEMPLATE: TemplateEntry = {
   galleryPath: "/gallery/pos-form-modal",
   codeSource: "pos-form-modal",
   optionalParts: [],
-  pos: {
+  extension: {
     apiVersion: "2026-10",
     minimumPosVersion: "10.19",
     targets: [{ target: "pos.home.modal.render", file: `${EXTENSION_FOLDER}/src/FormModal.tsx` }],
     localeFile: `${EXTENSION_FOLDER}/locales/en.default.json`,
     configSnippet: ["api_version = \"2026-10\"", "", "[[extensions.targeting]]", 'module = "./src/FormModal.tsx"', 'target = "pos.home.modal.render"'].join("\n"),
   },
-};
+} satisfies TemplateEntry;

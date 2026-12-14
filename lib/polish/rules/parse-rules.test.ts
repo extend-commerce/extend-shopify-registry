@@ -85,7 +85,7 @@ describe("parseRulesMarkdown", () => {
   });
 
   it("names the rule whose Surfaces line holds a surface that does not exist", () => {
-    const unknown = COPY_FILE.replace("- Check: lint\n", "- Check: lint\n- Surfaces: admin, checkout\n");
+    const unknown = COPY_FILE.replace("- Check: lint\n", "- Check: lint\n- Surfaces: admin, storefront\n");
 
     expect(() => parseRulesMarkdown(unknown, "copy")).toThrow(/GRM-02/);
   });

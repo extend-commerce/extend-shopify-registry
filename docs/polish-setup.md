@@ -1,6 +1,6 @@
 # Set up Polish in an app repo
 
-Polish helps coding agents build Shopify admin pages and Shopify POS extensions that look and read like Shopify's own. This guide gets one app repo ready to use it. It takes about ten minutes.
+Polish helps coding agents build Shopify admin pages and extensions for POS, checkout, and customer accounts that look and read like Shopify's own. This guide gets one app repo ready to use it. It takes about ten minutes.
 
 You will do six things:
 
@@ -166,10 +166,10 @@ Each server should say `Connected`. A project server that says `Pending approval
 Add this line to the app repo's `CLAUDE.md` or `AGENTS.md`:
 
 ```md
-For any Shopify UI or copy, call Polish's `start_here` first and pass surface "admin" or "pos" for the app you are building for.
+For any Shopify UI or copy, call Polish's `start_here` first and pass surface "admin", "pos", "checkout", or "customer-account" for the app you are building for.
 ```
 
-One line works for every surface. `start_here` returns the workflow, the component order and which MCP does what for that surface. The agent takes it from there. An agent that leaves `surface` out gets the admin answer, with a line at the end that says so and names POS.
+One line works for every surface. `start_here` returns the workflow, the component order and which MCP does what for that surface. The agent takes it from there. An agent that leaves `surface` out gets the admin answer, with a line at the end that says so and names POS, checkout, and customer accounts.
 
 ## 4. Install the eight design skills
 

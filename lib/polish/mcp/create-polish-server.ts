@@ -30,7 +30,7 @@ export function createPolishServer({ galleryOrigin }: { galleryOrigin: string })
     {
       title: "Start here",
       description:
-        "Call this first for any Shopify admin UI or copy. Returns the workflow, the component order and which MCP does what.",
+        "Call this first for a Shopify admin page or a POS, checkout or customer account extension. Pass surface. Returns the workflow, the component order and which MCP does what.",
       inputSchema: { surface: surfaceInputSchema },
     },
     ({ surface }) =>
@@ -78,7 +78,7 @@ export function createPolishServer({ galleryOrigin }: { galleryOrigin: string })
     {
       title: "Check design",
       description:
-        "Check JSX, TSX or CSS text against the design lint rules. Returns each flag with rule ID, line, column, message and fix hint. Fix every flag, or justify it in the PR. Flags transition all, ease-in, scale(0) entrances, backdrop-filter, raw colours, ungated hover, page-load animation and durations outside 100 to 250 ms. Reads CSS, Tailwind v4 classes, style objects and CSS-in-JS text. Does not follow imports, variables or motion libraries. With surface \"pos\" it checks POS UI extension code instead: components the target does not allow, a second tile or menu item button, the old React style, a modal with no heading, secrets in code and more. Pass target, the extension target of the file such as pos.home.tile.render, or the checks that need it are skipped. It reads JSX tags, not a full parse, so it does not follow imports, variables, spread props or components defined in other files.",
+        "Check JSX, TSX or CSS text against the design lint rules. Returns each flag with rule ID, line, column, message and fix hint. Fix every flag, or justify it in the PR. Flags transition all, ease-in, scale(0) entrances, backdrop-filter, raw colours, ungated hover, page-load animation and durations outside 100 to 250 ms. Reads CSS, Tailwind v4 classes, style objects and CSS-in-JS text. Does not follow imports, variables or motion libraries. With surface \"pos\" it checks POS UI extension code instead: components the target does not allow, a second tile or menu item button, the old React style, a modal with no heading, secrets in code and more. Pass target, the extension target of the file such as pos.home.tile.render, or the checks that need it are skipped. It reads JSX tags, not a full parse, so it does not follow imports, variables, spread props or components defined in other files. With surface \"checkout\" or \"customer-account\" Polish has no design checks yet: the answer says so and points to the Shopify Dev MCP's validate.",
       inputSchema: {
         code: z.string().min(1).max(500_000),
         language: z.enum(DESIGN_LANGUAGES).optional(),
@@ -87,7 +87,9 @@ export function createPolishServer({ galleryOrigin }: { galleryOrigin: string })
           .string()
           .max(MAXIMUM_TARGET_LENGTH)
           .optional()
-          .describe("The extension target of the file, for example pos.home.tile.render. Only used with surface pos."),
+          .describe(
+            "The extension target of the file, for example pos.home.tile.render. Polish uses it for surface pos. For checkout and customer-account there are no design checks yet.",
+          ),
       },
     },
     ({ code, language, surface, target }) =>

@@ -23,7 +23,7 @@ function describeScreen({ screen, target, member, gives }: DetailBlockScreen): s
   return `${screen} screen, ${target}: read ${member}, which gives ${gives}.`;
 }
 
-export const POS_DETAIL_BLOCK_TEMPLATE: TemplateEntry = {
+export const POS_DETAIL_BLOCK_TEMPLATE = {
   name: "pos-detail-block",
   title: "POS detail screen block",
   surface: "pos",
@@ -115,7 +115,7 @@ export const POS_DETAIL_BLOCK_TEMPLATE: TemplateEntry = {
   galleryPath: "/gallery/pos-detail-block",
   codeSource: "pos-detail-block",
   optionalParts: [],
-  pos: {
+  extension: {
     apiVersion: "2026-10",
     minimumPosVersion: "10.19",
     targets: [{ target: "pos.customer-details.block.render", file: `${EXTENSION_FOLDER}/src/Block.tsx` }],
@@ -128,4 +128,4 @@ export const POS_DETAIL_BLOCK_TEMPLATE: TemplateEntry = {
       'target = "pos.customer-details.block.render"',
     ].join("\n"),
   },
-};
+} satisfies TemplateEntry;

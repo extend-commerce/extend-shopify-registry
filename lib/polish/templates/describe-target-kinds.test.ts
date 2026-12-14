@@ -4,10 +4,12 @@ import { type TemplateEntry } from "./catalogue";
 import { describeTargetKinds } from "./describe-target-kinds";
 import { POS_SMART_GRID_TILE_TEMPLATE } from "./pos-smart-grid-tile-template";
 
-function withTargets(...targets: string[]): TemplateEntry {
-  const details = POS_SMART_GRID_TILE_TEMPLATE.pos;
-  if (!details) throw new Error("The smart grid tile template has no POS details");
-  return { ...POS_SMART_GRID_TILE_TEMPLATE, pos: { ...details, targets: targets.map((target) => ({ target, file: `${target}.tsx` })) } };
+function withTargets(...targets: string[]): Extract<TemplateEntry, { surface: "pos" }> {
+  const details = POS_SMART_GRID_TILE_TEMPLATE.extension;
+  return {
+    ...POS_SMART_GRID_TILE_TEMPLATE,
+    extension: { ...details, targets: targets.map((target) => ({ target, file: `${target}.tsx` })) },
+  };
 }
 
 describe("describeTargetKinds", () => {

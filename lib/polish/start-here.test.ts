@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
 import { renderStartHere } from "./start-here";
@@ -81,5 +83,55 @@ describe("renderStartHere", () => {
 
   it("answers for admin when asked for admin", () => {
     expect(renderStartHere("admin")).toBe(renderStartHere());
+  });
+
+  it("matches the pinned admin body", () => {
+    const pinned = readFileSync(new URL("../../tests/fixtures/admin-answers/start-here.txt", import.meta.url), "utf8");
+
+    expect(renderStartHere()).toBe(pinned);
+  });
+
+  it("matches the pinned POS answer under the Surface line", () => {
+    const pinned = readFileSync(new URL("../../tests/fixtures/pos-answers/start-here.txt", import.meta.url), "utf8");
+
+    expect(`Surface: pos\n\n${renderStartHere("pos")}`).toBe(pinned);
+  });
+
+  describe.each([
+    ["checkout", "polaris-checkout-extensions", "checkout editor"],
+    ["customer-account", "polaris-customer-account-extensions", "customer account preview link"],
+  ] as const)("for %s", (surface, api, realCheck) => {
+    const text = renderStartHere(surface);
+
+    it("follows the extension workflow through a real check", () => {
+      const lines = text.split("\n").filter((line) => /^\d+\. /.test(line)).slice(0, 9);
+
+      expect(lines.map((line) => Number.parseInt(line, 10))).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+      expect(lines[0]).toContain("shopify app generate extension");
+      expect(lines[1]).toContain(`list_templates with surface "${surface}"`);
+      expect(lines[2]).toContain(`\`api: "${api}"\` and \`version: "2026-10"\``);
+      expect(lines[4]).toContain("extensionTarget");
+      expect(lines[5]).toContain(`surface "${surface}"`);
+      expect(lines[6]).toContain(`topic "checklists" and surface "${surface}"`);
+      expect(lines[8]).toContain("shopify app dev");
+      expect(lines[8]).toContain(realCheck);
+    });
+
+    it("allows only the s-* component the target allows, with branding from checkout settings", () => {
+      expect(text).toMatch(/1\. The `s-\*` component that the target allows/);
+      expect(text).toContain("No registry components, no Tailwind, no CSS, no HTML elements");
+      expect(text).toContain("merchant's checkout settings and cannot be overridden");
+      expect(text).not.toContain("--es-*");
+    });
+
+    it("says no rules are written yet", () => {
+      expect(text).toContain("are written yet");
+      expect(text).not.toContain("pos targets");
+    });
+  });
+
+  it("sends a checkout agent to the checkout editor and a customer account agent to the preview link", () => {
+    expect(renderStartHere("checkout")).toContain("open the checkout editor");
+    expect(renderStartHere("customer-account")).not.toContain("checkout editor");
   });
 });

@@ -14,8 +14,8 @@ the Polish template gallery (`/gallery`) and a page that sets up an agent
 
 ## Polish
 
-Polish helps coding agents build Shopify admin pages that look and read like
-the admin. Agents are fast, but they have no taste: they invent layouts Shopify
+Polish helps coding agents build Shopify admin pages and extensions for POS,
+checkout, and customer accounts that look and read like Shopify's own. Agents are fast, but they have no taste: they invent layouts Shopify
 already solved and write marketing copy where the admin speaks plainly. Polish
 gives them Shopify's design and copy rules, plus ours, and checks that tell an
 agent exactly which rule its work breaks. An agent reaches Polish through an MCP

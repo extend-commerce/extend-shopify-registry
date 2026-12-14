@@ -1,0 +1,36 @@
+Surface: pos
+
+# Start here
+
+Polish helps you build Shopify POS UI extensions that follow Shopify's POS rules and read like Shopify POS.
+Every flag must be fixed or justified in the pull request. A flag is not an optional warning.
+A component with a bad property replaces the whole extension with an error screen on the device. That is why `validate` comes before the checks.
+
+## Workflow
+
+1. If the app has no POS extension yet, scaffold one with the Shopify CLI (`shopify app generate extension`, choose a POS template). Do not hand-write `shopify.extension.toml`.
+2. Pick a template. Call list_templates with surface "pos", then get_template.
+3. Call the Shopify Dev MCP's `learn_shopify_api` with `api: "pos-ui"` and `version: "2026-10"`. It returns a `conversationId` that the other Dev MCP tools need.
+4. Build from the template. Preact and `s-*` components only. API version 2026-10.
+5. Validate every file with the Dev MCP's `validate`: `conversationId` from step 3, `api: "pos-ui"`, `version: "2026-10"`, the file's exact `extensionTarget`, and the code as `code: [{ content, language: "tsx" }]`. Fix and validate again until clean.
+6. Run check_copy on every string (the locale file's values, each with its role) and check_design on every file, with surface "pos" and the file's target.
+7. Answer both POS checklists. Call get_rules with topic "checklists" and surface "pos".
+8. Fix or justify every flag in the pull request.
+9. Check on a device: run `shopify app dev`, open the Dev Console, and scan the QR code with a phone or tablet that has the POS app signed in to a dev store. The gallery preview is approximate.
+
+## Component order
+
+1. The `s-*` POS component that the target allows. There is nothing else.
+2. No registry components, no Tailwind, no CSS, no HTML elements. Layout comes from properties such as `padding` on `s-box` and `gap` on `s-stack`.
+
+## Which MCP does what
+
+- Shopify Dev MCP checks your code against Shopify's components, targets and APIs.
+- shadcn MCP is optional for POS. It can install template files.
+- Polish (this MCP) gives templates, rules and taste.
+
+A note for the team: Published builds of Shopify's Dev MCP send tool inputs and results to Shopify. Its README documents an opt-out: set `OPT_OUT_INSTRUMENTATION=true` or `DO_NOT_TRACK=1` where the server starts, or create an empty `~/.config/shopify-ai-toolkit/opt-out` file.
+
+## Rules
+
+Call get_rules with surface "pos" and a topic: copy, forms, errors, empty states, pos targets, pos components or pos device. Call it with "checklists" for the POS copy and design questions.

@@ -2,7 +2,7 @@ import { type TemplateEntry } from "./catalogue";
 
 const EXTENSION_FOLDER = "~/extensions/pos-smart-grid-tile";
 
-export const POS_SMART_GRID_TILE_TEMPLATE: TemplateEntry = {
+export const POS_SMART_GRID_TILE_TEMPLATE = {
   name: "pos-smart-grid-tile",
   title: "POS smart grid tile and modal",
   surface: "pos",
@@ -85,7 +85,7 @@ export const POS_SMART_GRID_TILE_TEMPLATE: TemplateEntry = {
   galleryPath: "/gallery/pos-smart-grid-tile",
   codeSource: "pos-smart-grid-tile",
   optionalParts: [],
-  pos: {
+  extension: {
     apiVersion: "2026-10",
     minimumPosVersion: "10.19",
     targets: [
@@ -105,4 +105,4 @@ export const POS_SMART_GRID_TILE_TEMPLATE: TemplateEntry = {
       'target = "pos.home.modal.render"',
     ].join("\n"),
   },
-};
+} satisfies TemplateEntry;

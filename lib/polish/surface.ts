@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const SURFACES = ["admin", "pos"] as const;
+export const SURFACES = ["admin", "pos", "checkout", "customer-account"] as const;
 
 export type Surface = (typeof SURFACES)[number];
 
@@ -14,10 +14,12 @@ export type SurfaceInput = (typeof SURFACE_INPUTS)[number];
 export const surfaceInputSchema = z
   .enum(SURFACE_INPUTS)
   .optional()
-  .describe('The Shopify surface the answer is for: "admin" (the default), "pos", or "admin app page", an old name for "admin".');
+  .describe(
+    'The Shopify surface the answer is for: "admin" (the default), "pos", "checkout", "customer-account", or "admin app page", an old name for "admin".',
+  );
 
 export const OMITTED_SURFACE_FOOTER =
-  'No surface given, so this is the admin answer. For POS, pass surface "pos".';
+  'No surface given, so this is the admin answer. For POS, pass surface "pos". For checkout, pass surface "checkout". For customer accounts, pass surface "customer-account".';
 
 export function resolveSurface(input: SurfaceInput | undefined): Surface {
   if (input === undefined || input === LEGACY_ADMIN_SURFACE) return "admin";

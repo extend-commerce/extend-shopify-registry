@@ -26,7 +26,7 @@ describe("readSetupGuide", () => {
   it("reads the shared config with all three servers and the line for the agent's instructions", () => {
     expect(Object.keys(JSON.parse(guide.sharedConfigJson).mcpServers)).toEqual(["polish", "shopify-dev-mcp", "shadcn"]);
     expect(guide.agentInstruction).toBe(
-      "For any Shopify UI or copy, call Polish's `start_here` first and pass surface \"admin\" or \"pos\" for the app you are building for.",
+      "For any Shopify UI or copy, call Polish's `start_here` first and pass surface \"admin\", \"pos\", \"checkout\", or \"customer-account\" for the app you are building for.",
     );
   });
 

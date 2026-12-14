@@ -2,8 +2,13 @@ import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 
 import { connectPolishClient, type PolishClient } from "./polish-client";
 
-const FOOTER = 'No surface given, so this is the admin answer. For POS, pass surface "pos".';
-const OTHER_SURFACES_LINE = 'POS: call start_here with surface "pos".';
+const FOOTER =
+  'No surface given, so this is the admin answer. For POS, pass surface "pos". For checkout, pass surface "checkout". For customer accounts, pass surface "customer-account".';
+const OTHER_SURFACES_LINE = [
+  'POS: call start_here with surface "pos".',
+  'Checkout: call start_here with surface "checkout".',
+  'Customer accounts: call start_here with surface "customer-account".',
+].join("\n");
 
 // One valid call for each tool that takes a surface.
 const SURFACE_CALLS = [
@@ -55,11 +60,11 @@ describe("the surface parameter, called the way an agent calls it", () => {
       expect(withoutSurface.text.startsWith(withSurface.text)).toBe(true);
     });
 
-    it("returns a tool error that lists admin, pos and admin app page for a surface that does not exist", async () => {
-      const { text, isError } = await client.callTool(tool, { ...args, surface: "checkout" });
+    it("returns a tool error that lists the surfaces for a surface that does not exist", async () => {
+      const { text, isError } = await client.callTool(tool, { ...args, surface: "storefront" });
 
       expect(isError).toBe(true);
-      expect(text).toMatch(/admin.*pos.*admin app page/);
+      expect(text).toMatch(/admin.*pos.*checkout.*customer-account.*admin app page/);
     });
 
     it("still works when an older or newer client sends a key the tool does not know", async () => {
@@ -129,6 +134,74 @@ describe("the surface parameter, called the way an agent calls it", () => {
       expect(text.startsWith("Surface: pos\n\n")).toBe(true);
       expect(text).toContain("POS-ACT-01");
       expect(text).toContain("BANNED-WORD");
+      expect(text).not.toContain(FOOTER);
+    });
+  });
+
+  describe.each([
+    ["checkout", "polaris-checkout-extensions", "checkout editor"],
+    ["customer-account", "polaris-customer-account-extensions", "customer account preview link"],
+  ] as const)("surface %s", (surface, api, realCheck) => {
+    it("start_here gives the extension workflow and the real check", async () => {
+      const { text, isError } = await client.callTool("start_here", { surface });
+
+      expect(isError).toBe(false);
+      expect(text.startsWith(`Surface: ${surface}\n\n`)).toBe(true);
+      expect(text).toContain(`\`api: "${api}"\``);
+      expect(text).toContain("shopify app dev");
+      expect(text).toContain(realCheck);
+      expect(text).not.toContain(FOOTER);
+      expect(text).not.toContain("pos-ui");
+    });
+
+    it("list_templates says there are none yet", async () => {
+      const { text, isError } = await client.callTool("list_templates", { surface });
+
+      expect(isError).toBe(false);
+      expect(text).toBe(
+        `Surface: ${surface}\n\nNo templates for the ${surface} surface yet. Pass surface "admin" for the admin ones.\n`,
+      );
+    });
+
+    it("get_rules says none yet", async () => {
+      const { text, isError } = await client.callTool("get_rules", { topic: "copy", surface });
+
+      expect(isError).toBe(false);
+      expect(text).toBe(
+        `Surface: ${surface}\n\nThere are no ${surface} rules for the topic "copy". Topics with ${surface} rules: none yet.\n`,
+      );
+    });
+
+    it("check_copy runs no surface rules and still flags a shared banned word", async () => {
+      const { text, isError } = await client.callTool("check_copy", {
+        strings: [
+          { text: "OK", role: "button" },
+          { text: "Saved successfully", role: "toast" },
+        ],
+        surface,
+      });
+
+      expect(isError).toBe(false);
+      expect(text.startsWith(`Surface: ${surface}\n\n`)).toBe(true);
+      expect(text).toContain("BANNED-WORD");
+      expect(text).not.toContain("POS-ACT-01");
+      expect(text).not.toContain(FOOTER);
+    });
+
+    it("check_design says Polish has no design checks yet and points at validate", async () => {
+      const { text, isError } = await client.callTool("check_design", {
+        code: "<s-banner></s-banner>",
+        language: "tsx",
+        surface,
+        target: "purchase.checkout.block.render",
+      });
+
+      expect(isError).toBe(false);
+      expect(text.startsWith(`Surface: ${surface}\n\n`)).toBe(true);
+      expect(text).toContain("no design checks");
+      expect(text).toContain(`\`api: "${api}"\``);
+      expect(text).toContain("validate");
+      expect(text).not.toContain("DES-");
       expect(text).not.toContain(FOOTER);
     });
   });

@@ -8,12 +8,16 @@ export type TemplateSurface = Surface;
 export const SURFACE_LABELS: Record<TemplateSurface, string> = {
   admin: "admin app page",
   pos: "pos",
+  checkout: "checkout",
+  "customer-account": "customer-account",
 };
 
 /** The heading of each surface's group on the gallery index. */
 export const SURFACE_HEADINGS: Record<TemplateSurface, string> = {
   admin: "Admin",
   pos: "POS",
+  checkout: "Checkout",
+  "customer-account": "Customer accounts",
 };
 
 export const SAMPLE_COPY_ROLES = [
@@ -36,11 +40,15 @@ export type TemplatePart = {
   whenToUse: string;
 };
 
-/** What a POS template adds to an entry: the Shopify extension targets, the locale file and the config the CLI does not write for you. */
-export type PosTemplateDetails = {
+/** A capability key in shopify.extension.toml, and why the template turns it on. */
+export type ExtensionCapability = {
+  capability: string;
+  reason: string;
+};
+
+/** The targets, locale file and config shared by every extension surface. */
+type ExtensionDetailsBase = {
   apiVersion: "2026-10";
-  /** The oldest POS app that draws the components the template uses. */
-  minimumPosVersion: string;
   /** `file` is the registry target path of the target's code file. */
   targets: { target: string; file: string }[];
   /** The registry target path of the locale file. */
@@ -49,11 +57,31 @@ export type PosTemplateDetails = {
   configSnippet: string;
 };
 
-export type TemplateEntry = {
+/** POS is the only extension surface with a minimum app version. */
+export type PosExtensionDetails = ExtensionDetailsBase & {
+  /** The oldest POS app that draws the components the template uses. */
+  minimumPosVersion: string;
+};
+
+/**
+ * Checkout and customer account. `minimumPosVersion` is `never` so a template for
+ * either surface cannot carry a POS version, and a POS template cannot omit its own.
+ */
+export type CheckoutExtensionDetails = ExtensionDetailsBase & {
+  capabilities: ExtensionCapability[];
+  /** Access scopes the template needs. Omit when it needs none. */
+  accessScopes?: string[];
+  minimumPosVersion?: never;
+};
+
+export type CustomerAccountExtensionDetails = CheckoutExtensionDetails;
+
+export type ExtensionTemplateDetails = PosExtensionDetails | CheckoutExtensionDetails;
+
+type TemplateEntryBase = {
   /** The name agents pass to get_template. Also the slug in the gallery path. */
   name: string;
   title: string;
-  surface: TemplateSurface;
   whenToUse: string;
   notes: string[];
   sampleCopy: { role: SampleCopyRole; text: string }[];
@@ -71,9 +99,13 @@ export type TemplateEntry = {
    * template files that hold the sample resource, which fill_table leaves out and replaces with a config.
    */
   fillTable?: { sampleTargets: string[] };
-  /** Required when `surface` is `pos`, and for no other surface. */
-  pos?: PosTemplateDetails;
 };
+
+export type TemplateEntry =
+  | (TemplateEntryBase & { surface: "admin" })
+  | (TemplateEntryBase & { surface: "pos"; extension: PosExtensionDetails })
+  | (TemplateEntryBase & { surface: "checkout"; extension: CheckoutExtensionDetails })
+  | (TemplateEntryBase & { surface: "customer-account"; extension: CustomerAccountExtensionDetails });
 
 export function listTemplates(entries: readonly TemplateEntry[], surface?: TemplateSurface): TemplateEntry[] {
   return entries.filter((entry) => surface === undefined || entry.surface === surface);
@@ -98,8 +130,8 @@ export function describeUnknownTemplate(entries: readonly TemplateEntry[], name:
 }
 
 export function buildAgentPrompt(entry: TemplateEntry): string {
-  if (entry.surface === "pos") {
-    return `Build this extension from Polish's ${entry.name} template: call get_template with name "${entry.name}" on the Polish MCP, then call start_here with surface "pos" and follow it.`;
+  if (entry.surface !== "admin") {
+    return `Build this extension from Polish's ${entry.name} template: call get_template with name "${entry.name}" on the Polish MCP, then call start_here with surface "${entry.surface}" and follow it.`;
   }
   return `Build this page from Polish's ${entry.name} template: call get_template with name "${entry.name}" on the Polish MCP, then follow start_here.`;
 }
@@ -113,7 +145,12 @@ export function buildUrlInstallCommand(codeSource: string, origin: string): stri
   return `npx shadcn@latest add ${origin}/r/${codeSource}.json`;
 }
 
-export function readPosDetails(entry: TemplateEntry): PosTemplateDetails {
-  if (!entry.pos) throw new Error(`The template ${entry.name} has no POS details`);
-  return entry.pos;
+export function readPosDetails(entry: Extract<TemplateEntry, { surface: "pos" }>): PosExtensionDetails {
+  return entry.extension;
+}
+
+export function readExtensionDetails(
+  entry: Extract<TemplateEntry, { extension: ExtensionTemplateDetails }>,
+): ExtensionTemplateDetails {
+  return entry.extension;
 }

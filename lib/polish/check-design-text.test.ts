@@ -64,4 +64,21 @@ describe("checkDesignText", () => {
   it("does not say anything is skipped when the target is known", () => {
     expect(checkDesignText({ code: "<s-tile />", surface: "pos", target: TILE_TARGET })).not.toContain("skipped");
   });
+
+  it("says checkout has no design checks yet and names the Dev MCP validate api", () => {
+    const text = checkDesignText({ code: ADMIN_CODE, language: "tsx", surface: "checkout", target: "purchase.checkout.block.render" });
+
+    expect(text).toBe(
+      'Polish has no design checks for checkout yet. Validate each file with the Shopify Dev MCP\'s `validate` (`api: "polaris-checkout-extensions"`, the file\'s `extensionTarget`).\n',
+    );
+    expect(text).not.toContain("DES-");
+  });
+
+  it("says customer account has no design checks yet and does not run the admin checks", () => {
+    const text = checkDesignText({ code: ADMIN_CODE, surface: "customer-account" });
+
+    expect(text).toContain("no design checks for customer account yet");
+    expect(text).toContain('`api: "polaris-customer-account-extensions"`');
+    expect(text).not.toContain("DES-");
+  });
 });

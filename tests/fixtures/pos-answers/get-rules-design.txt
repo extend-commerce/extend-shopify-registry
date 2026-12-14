@@ -1,0 +1,14 @@
+Surface: pos
+
+# Design rules
+
+Rules for how a page looks and moves: Emil Kowalski's principles adapted to the Shopify admin (DES), Shopify's visual design, accessibility, trust and Built for Shopify requirements. They apply to registry components and our own layout. Shopify `s-*` components are never restyled.
+
+Check types: `lint` means a script can catch it, `review` needs a person or an agent to look, `measure` has a number to test.
+
+## TRU-04
+
+- Check: review
+- Rule: No countdown timers, guilt or shame wording on buttons, or rewards for 5-star reviews.
+- Reason: Built for Shopify requirement 4.3.2. Apps are rejected for breaking it.
+- Source: [Built for Shopify requirements](https://shopify.dev/docs/apps/launch/built-for-shopify/requirements), [Alerts guidelines](https://shopify.dev/docs/apps/design/user-experience/alerts)
