@@ -16,7 +16,7 @@ function createLine(uuid: string, title: string, price: number, overrides: Parti
 
 const READY_LINES = [createLine("line-1", "Canvas tote", 60), createLine("line-2", "Enamel mug", 60)];
 
-// Two of the six lines carry a discount of their own, so the discount reaches four lines.
+// Two lines carry a discount of their own. The cart discount covers them too, so the tile counts all six.
 const MIXED_LINES = [
   createLine("line-1", "Canvas tote", 24),
   createLine("line-2", "Enamel mug", 24),

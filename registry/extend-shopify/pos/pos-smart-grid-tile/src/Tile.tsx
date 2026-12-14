@@ -20,13 +20,12 @@ function Extension() {
   const discountTitle = i18n.translate("discount_title");
   const isApplied = cart.cartDiscounts.some((discount) => discount.discountDescription === discountTitle);
   const isDisabled = isApplied || shortfall > 0;
-  const eligibleCount = cart.lineItems.filter((lineItem) => lineItem.discounts.length === 0).length;
 
   return (
     <s-tile
       heading={i18n.translate("tile_heading")}
       subheading={describeStatus({ isApplied, shortfall, subtotal })}
-      itemCount={isDisabled ? undefined : eligibleCount}
+      itemCount={isDisabled ? undefined : cart.lineItems.length}
       disabled={isDisabled}
       onClick={() => shopify.action.presentModal()}
     />

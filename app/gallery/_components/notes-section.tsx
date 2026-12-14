@@ -1,3 +1,8 @@
+"use client";
+
+// A client component on purpose. React 19.2, which Next 15 bundles, fails hydration when a server-rendered element's
+// children arrive late: the retry compares the element with its own first child. Plain props avoid that. Next 16 has the fix.
+
 export type KeptException = { ruleId: string; reason: string };
 
 export function NotesSection({ notes, keptExceptions }: { notes: string[]; keptExceptions: KeptException[] }) {

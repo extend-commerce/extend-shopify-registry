@@ -1,4 +1,3 @@
-import fs from "node:fs";
 import { expect, test, type FrameLocator, type Page } from "@playwright/test";
 
 const TEMPLATE_PAGE = "/gallery/pos-smart-grid-tile";
@@ -20,19 +19,8 @@ test.beforeEach(async ({ context }) => {
 
 function watchConsoleErrors(page: Page): string[] {
   const errors: string[] = [];
-  let documentHtml = "";
-  page.on("response", async (response) => {
-    if (response.request().resourceType() === "document") documentHtml = await response.text().catch(() => "");
-  });
-  page.on("console", async (message) => {
-    if (message.type() === "error" && message.text().includes("Hydration")) {
-      const dom = await page.evaluate(() => document.querySelector('[aria-label="Rules it follows"]')?.outerHTML.slice(0, 400));
-      const at = documentHtml.indexOf("Rules it follows");
-      fs.writeFileSync(`/tmp/flake-${Date.now()}.json`, JSON.stringify({ url: page.url(), dom, at, html: documentHtml.slice(at - 100, at + 600), length: documentHtml.length, full: message.text().slice(0, 300) }));
-    }
-  });
   page.on("console", (message) => {
-    if (message.type() === "error") errors.push(`${message.location().url} :: ${message.text().slice(0, 120)}`);
+    if (message.type() === "error") errors.push(message.text());
   });
   page.on("pageerror", (error) => errors.push(error.message));
   return errors;
@@ -184,7 +172,7 @@ for (const [device, mode] of [["ipad", "dark"], ["ipad", "light"], ["iphone", "d
           await expect(tile).toHaveJSProperty("disabled", true);
           await expect(tile).toHaveJSProperty("subheading", "Add $20.00 more to apply");
         }
-        if (key === "item-count") await expect(tile).toHaveJSProperty("itemCount", 4);
+        if (key === "item-count") await expect(tile).toHaveJSProperty("itemCount", 6);
         if (key === "modal-open") {
           await expect(preview.locator("s-page")).toHaveJSProperty("heading", "Loyalty discount");
           await expect(preview.locator("s-page s-text")).toHaveText("This takes 10% off the whole cart. The cart subtotal is $120.00.");

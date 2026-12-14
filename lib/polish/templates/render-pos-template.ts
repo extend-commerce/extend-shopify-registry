@@ -11,7 +11,6 @@ import {
   renderCodeFiles,
   renderExceptions,
   renderSampleCopy,
-  type RenderedCodeFile,
   type TemplateCode,
 } from "./render-template";
 
@@ -61,11 +60,6 @@ function renderNextSteps(entry: TemplateEntry, details: PosTemplateDetails): str
   ].join("\n");
 }
 
-function renderPosCode(code: TemplateCode): string {
-  const files: RenderedCodeFile[] = code.files;
-  return renderCodeFiles(files);
-}
-
 /** The answer of get_template for a POS template. It carries its own `Surface: pos` line, after the title, as the spec orders. */
 export function renderPosTemplate(entry: TemplateEntry, code: TemplateCode, galleryOrigin: string): string {
   const details = readPosDetails(entry);
@@ -110,7 +104,7 @@ export function renderPosTemplate(entry: TemplateEntry, code: TemplateCode, gall
     "",
     "## Code",
     "",
-    renderPosCode(code),
+    renderCodeFiles(code.files),
     "## Next steps",
     "",
     renderNextSteps(entry, details),

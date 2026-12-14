@@ -1,3 +1,8 @@
+"use client";
+
+// A client component on purpose. React 19.2, which Next 15 bundles, fails hydration when a server-rendered element's
+// children arrive late: the retry compares the element with its own first child. Plain props avoid that. Next 16 has the fix.
+
 const ID_COLUMN_WIDTHS = { short: "w-14", long: "w-24" } as const;
 
 /** `idColumn` is the width of the rule ID column: admin IDs (TAB-08) are short, POS IDs (POS-TGT-01) are long. */

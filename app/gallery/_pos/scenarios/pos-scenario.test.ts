@@ -2,9 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { POS_FIXTURE_SCENARIO } from "@/tests/fixtures/pos-extension/scenario";
 
-import type { PosScenario } from "./pos-scenario";
-
-import { findScenarioState, resolveScenarioRun } from "./pos-scenario";
+import { findScenarioState, resolveScenarioRun, type PosScenario } from "./pos-scenario";
 
 describe("resolveScenarioRun", () => {
   it("uses the base settings and the device for the first state", () => {
