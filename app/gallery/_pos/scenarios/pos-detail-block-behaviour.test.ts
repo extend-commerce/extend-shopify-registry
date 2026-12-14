@@ -198,7 +198,7 @@ describe("redeeming points", () => {
 
     await confirmRedeem(mount);
 
-    await waitForText(mount, "The points weren’t redeemed. Check the balance, then try again.");
+    await waitForText(mount, "Redeeming didn’t finish");
     expect(readOperations()).toEqual(["LoyaltyBalance", "RedeemLoyaltyPoints", "LoyaltyBalance"]);
     expect(readTexts(mount)).toContain("1,280");
     expect(hostEvents.showToast).not.toHaveBeenCalled();
@@ -214,7 +214,7 @@ describe("redeeming points", () => {
 
     await confirmRedeem(mount);
 
-    await waitForText(mount, "The points weren’t redeemed. Check the balance, then try again.");
+    await waitForText(mount, "Redeeming didn’t finish");
     expect(readTexts(mount)).not.toContain("780");
     expect(hostEvents.showToast).not.toHaveBeenCalled();
   });
@@ -225,7 +225,7 @@ describe("redeeming points", () => {
 
     await confirmRedeem(mount);
 
-    await waitForText(mount, "The points weren’t redeemed. Check the balance, then try again.");
+    await waitForText(mount, "Redeeming didn’t finish");
     expect(hostEvents.showToast).not.toHaveBeenCalled();
   });
 });
@@ -252,7 +252,7 @@ describe("loading, empty and error", () => {
   it("shows a critical alert icon, what to do and Try again when GraphQL answers with errors", async () => {
     const { mount } = await startBlock("error");
 
-    await waitForText(mount, "Loyalty details didn’t load. Check the connection, then try again.");
+    await waitForText(mount, "Loyalty details didn’t load");
     expect(readIcons(mount)).toEqual(["alert-circle"]);
     expect(mount.querySelector("s-icon")).toHaveProperty("tone", "critical");
     expect(readSecondaryAction(mount)).toBeNull();
@@ -262,25 +262,25 @@ describe("loading, empty and error", () => {
   it("shows the error when the server answers with status 500", async () => {
     const { mount } = await startBlock("data", { fetch: { failureMessage: "The shop is unavailable" } });
 
-    await waitForText(mount, "Loyalty details didn’t load. Check the connection, then try again.");
+    await waitForText(mount, "Loyalty details didn’t load");
   });
 
   it("shows the error when the device is offline", async () => {
     const { mount } = await startBlock("data", { fetch: { isOffline: true } });
 
-    await waitForText(mount, "Loyalty details didn’t load. Check the connection, then try again.");
+    await waitForText(mount, "Loyalty details didn’t load");
   });
 
   it("shows the error when the balance is not a whole number", async () => {
     const malformed: GraphqlFixture = { data: { customer: { displayName: "Jordan Rivera", points: { value: "lots", compareDigest: "digest" }, tier: null } } };
     const { mount } = await startBlock("data", { fixtures: { LoyaltyBalance: malformed } });
 
-    await waitForText(mount, "Loyalty details didn’t load. Check the connection, then try again.");
+    await waitForText(mount, "Loyalty details didn’t load");
   });
 
   it("loads again when staff tap Try again, and shows the data once the request works", async () => {
     const { mount, fixtures, readOperations } = await startBlock("error");
-    await waitForText(mount, "Loyalty details didn’t load. Check the connection, then try again.");
+    await waitForText(mount, "Loyalty details didn’t load");
     fixtures.LoyaltyBalance = POS_DETAIL_BLOCK_SCENARIO.graphql.LoyaltyBalance;
 
     findButtonByText(mount, "Try again").click();
@@ -297,7 +297,7 @@ describe("loading, empty and error", () => {
 
     await vi.advanceTimersByTimeAsync(1_500);
 
-    expect(readTexts(mount)).toContain("Loyalty details didn’t load. Check the connection, then try again.");
+    expect(readTexts(mount)).toContain("Loyalty details didn’t load");
   });
 });
 

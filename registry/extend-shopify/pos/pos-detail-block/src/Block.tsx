@@ -63,7 +63,7 @@ function Extension() {
   const [redeemStatus, setRedeemStatus] = useState<RedeemStatus>("idle");
   const [loadCount, setLoadCount] = useState(0);
 
-  // Loads again when the customer changes or staff tap Try again. A late answer for an earlier customer is dropped.
+  // Loads again when staff tap Try again or a redeem fails. A late answer to an earlier load is dropped.
   useEffect(() => {
     let isCurrent = true;
     setState({ status: "loading" });
@@ -114,7 +114,8 @@ function Extension() {
   );
 }
 
-// A block allows no spinner, banner or empty state, so a status is an icon beside plain text.
+// A block allows no spinner, banner or empty state, so a status is an icon beside plain text. Keep the text short:
+// an inline stack wraps, and a long line drops below its icon.
 function IconText({ icon, message, tone }: { icon: StatusIcon; message: string; tone?: "critical" }) {
   return (
     <s-stack direction="inline" alignItems="center" gap="small">
@@ -137,7 +138,8 @@ function ErrorStatus({ onRetry }: { onRetry: () => void }) {
   return (
     <s-section>
       <s-stack gap="small">
-        <IconText icon="alert-circle" tone="critical" message={i18n.translate("error")} />
+        <IconText icon="alert-circle" tone="critical" message={i18n.translate("error_heading")} />
+        <s-text>{i18n.translate("error_body")}</s-text>
         <s-button onClick={onRetry}>{i18n.translate("try_again")}</s-button>
       </s-stack>
     </s-section>
@@ -161,7 +163,12 @@ function BalanceDetails({ balance, redeemStatus, onRedeem }: { balance: Balance;
           </s-stack>
           {canRedeem(balance) ? null : <s-text>{i18n.translate("points_below_minimum", { amount })}</s-text>}
           {redeemStatus === "working" ? <IconText icon="clock" message={i18n.translate("redeeming", { amount })} /> : null}
-          {redeemStatus === "failed" ? <IconText icon="alert-circle" tone="critical" message={i18n.translate("redeem_failed")} /> : null}
+          {redeemStatus === "failed" ? (
+            <>
+              <IconText icon="alert-circle" tone="critical" message={i18n.translate("redeem_failed_heading")} />
+              <s-text>{i18n.translate("redeem_failed_body")}</s-text>
+            </>
+          ) : null}
         </s-stack>
       </s-section>
       <s-modal id={CONFIRM_MODAL_ID} heading={i18n.translate("confirm_heading", { amount })}>

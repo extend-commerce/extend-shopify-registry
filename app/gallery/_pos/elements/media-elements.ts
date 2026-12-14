@@ -82,7 +82,7 @@ export class SImageElement extends PosElement {
 }
 
 const EMBED_STYLES = `
-  :host { display: block; box-sizing: border-box; border-radius: var(--pos-radius-embed); border: var(--pos-size-divider) solid var(--pos-color-border); ${CARD_SURFACE_DECLARATIONS.join("; ")}; overflow: hidden; }
+  :host { display: block; box-sizing: border-box; border-radius: var(--pos-radius-embed); border: var(--pos-size-divider) solid var(--pos-color-border) !important; ${CARD_SURFACE_DECLARATIONS.join("; ")}; overflow: hidden; }
   .paper { box-sizing: border-box; padding: var(--pos-size-embed-padding); }
   .printer { inline-size: var(--pos-size-embed-icon); block-size: var(--pos-size-embed-icon); margin-block-end: var(--pos-size-embed-padding); color: var(--pos-color-spinner-segment); }
   .bars { display: flex; flex-direction: column; gap: var(--pos-size-embed-group-gap); }

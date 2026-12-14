@@ -1,8 +1,8 @@
 import { expect, test, type FrameLocator, type Page } from "@playwright/test";
 
 const TEMPLATE_PAGE = "/gallery/pos-detail-block";
-const LOAD_FAILED = "Loyalty details didn’t load. Check the connection, then try again.";
-const REDEEM_FAILED = "The points weren’t redeemed. Check the balance, then try again.";
+const LOAD_FAILED = "Loyalty details didn’t load";
+const REDEEM_FAILED = "Redeeming didn’t finish";
 const STATES = [
   { key: "data", label: "Data" },
   { key: "below-minimum", label: "Below the minimum" },
