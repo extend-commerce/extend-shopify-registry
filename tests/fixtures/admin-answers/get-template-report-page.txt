@@ -1,0 +1,874 @@
+# Report page
+
+The page merchants open from a metric on the home page: the numbers for a date range, how each one changed since the previous period, and one breakdown they can sort, page through and export. Start every report route here.
+
+Gallery: <origin>/gallery/report-page
+Prompt for your agent: Build this page from Polish's report-page template: call get_template with name "report-page" on the Polish MCP, then follow start_here.
+
+## Registry components it needs
+
+- @extend-shopify/use-wc
+- @extend-shopify/list-page
+
+Install: `npx shadcn@latest add @extend-shopify/report-page`
+
+## Notes
+
+- Built from the metrics card and the index table. There is no chart. App Home has no chart component, and a chart library or a hand-drawn chart would not be a Shopify component. The numbers and the breakdown are the report.
+- The range is a prop. Keep it in the URL so a refresh stays on the same range. The presets are the last 7, 30 and 90 days. Custom is two s-date-fields, a start and an end, applied only when both days are real and the end is on or after the start. s-date-picker is in @shopify/polaris-types 2.0.0 with type range, but polaris-2.js uses that host as the calendar inside a date field’s popover. The host is display contents and is not a control you put on the page. A date field is one day, so a range is two fields.
+- Each metric says which direction is good. The badge is the only severity signal: its tone says whether the change is the good one, and its arrow says which way the number moved. The number itself stays neutral.
+- A change needs a previous value. No previous value means no badge. A previous value of zero, when this period is not zero, has no finite percent, so that is no badge too. The page never shows an infinite change.
+- The breakdown reuses the list page’s cells, number formatting, pagination and sort menu. Installing this template also installs the list page. The list page’s own files are unchanged.
+- The table has no built-in sort. The sort menu sits in the filters slot, and a new sort returns to the first page.
+- The totals under the table sum every row, not the current page. In the sample they match the metric cards: 12 price lists and 48 customers.
+- Export calls onExport with a CSV of every row in the current sort, plus the totals line. The button is hidden when there is nothing to export.
+- Pass the previous report while isLoading is true. The page keeps those numbers and says it is updating, so the layout does not jump. The page does not fetch. useLatestRangeLoad drops a slow answer for an older range, so it cannot replace a newer one. That is the same split as the detail page, which also leaves the request to the app, with the race handled beside the page because a late response is easy to apply by mistake.
+- An empty range names the period and offers the last 90 days. It does not ask the merchant to create a price list.
+- Set the select value through the use-wc hook. The date fields mount only after Custom is chosen, so their value is set in an effect once they exist, for the same reason: React’s value prop lands before the element upgrades. Load polaris-2.js on the page. Inside the Shopify admin it is already loaded.
+- There is no save bar. Home in the breadcrumb is the way back.
+
+## Sample copy
+
+- heading: Price list report
+- label: Home
+- button: Export report
+- label: Range
+- label: Last 7 days
+- label: Last 30 days
+- label: Last 90 days
+- label: Custom
+- label: Start date
+- label: End date
+- body: Compared with the previous period
+- body: Updating the report
+- heading: Price lists
+- body: 12
+- label: 4%
+- heading: Customers on a list
+- body: 48
+- heading: By price list
+- label: Price list
+- label: Customers
+- label: Orders
+- body: Total
+- label: Loading report
+- heading: No price lists in the last 30 days
+- empty state: Try a longer range
+- button: Show the last 90 days
+- heading: Report couldn’t be loaded
+- body: Check your connection and try again
+- button: Retry
+- heading: That range couldn’t be loaded
+- body: The numbers on the page are from the previous range
+- heading: Breakdown couldn’t be loaded
+- body: The totals above are ready. Try the breakdown again.
+- body: Learn more about price list reports
+
+## Rules it follows
+
+HOM-03, TAB-01, TAB-03, TAB-05, TAB-06, TAB-07, TAB-12, TAB-14, EMP-01, EMP-02, EMP-03, EMP-04, ERR-13, LAY-20, WRD-06, GRM-02, ACT-01
+
+Call get_rules to read each rule. Fix or justify every flag in the pull request.
+
+## Kept exceptions
+
+- ACT-09: The button is “Show the last 90 days”. “The” is part of the period’s name, the same words as the empty heading “in the last 30 days”. Dropping it would make the label “Show last 90 days”.
+- LAY-19: On an empty 7 or 30 day range, the empty state’s button shows the last 90 days, and the range select can choose that preset too. The select is the control for every range. The button is the empty state’s next step, which EMP-03 requires, and it is not a second page action.
+
+## Code
+
+#### `components/report-page/report-page.tsx`
+
+```tsx
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+
+import { buildBreakdownCsv, sortBreakdownRows } from "./breakdown";
+import { MetricCards } from "./report-metrics";
+import { getReportView, type PriceListReport } from "./report-model";
+import { BreakdownTable } from "./report-breakdown";
+import { RangeField } from "./report-range-field";
+import { toRangeKey, type ReportRange } from "./report-range";
+import { BreakdownFailed, EmptyRange, FooterHelp, LoadingReport, ReportFailed, StaleRangeBanner } from "./report-page-states";
+
+export type ReportPageProps = {
+  /** The range the app is showing. Keep it in the URL so a refresh stays on it. */
+  range: ReportRange;
+  onRangeChange: (range: ReportRange) => void;
+  /**
+   * Null on the first load and when the whole report failed.
+   * While a newer range loads, pass the previous report so those numbers stay.
+   */
+  report: PriceListReport | null;
+  isLoading?: boolean;
+  /** The latest request failed. When a report is still on screen, those numbers stay and a banner says why. */
+  hasFailed?: boolean;
+  onRetry?: () => void;
+  /** Called with the breakdown as CSV, every row in the current sort, plus the totals line. */
+  onExport?: (csv: string) => void;
+  /** Where the Home breadcrumb goes. */
+  backHref: string;
+  learnMoreHref?: string;
+};
+
+export function ReportPage({
+  range,
+  onRangeChange,
+  report,
+  isLoading = false,
+  hasFailed = false,
+  onRetry,
+  onExport,
+  backHref,
+  learnMoreHref,
+}: ReportPageProps) {
+  const view = getReportView({ report, isLoading, hasFailed });
+  const rangeKey = toRangeKey(range);
+  const [sortId, setSortId] = useState(report?.defaultSortId ?? "");
+  const [page, setPage] = useState(1);
+  const activeSortId = report && report.sorts.some((option) => option.id === sortId) ? sortId : (report?.defaultSortId ?? "");
+
+  useEffect(() => {
+    setPage(1);
+  }, [rangeKey]);
+
+  const sortedRows = useMemo(() => {
+    if (!report?.rows) return [];
+    return sortBreakdownRows(report.rows, report.columns, report.sorts, activeSortId);
+  }, [report, activeSortId]);
+
+  function retry(): void {
+    onRetry?.();
+  }
+
+  function exportCsv(): void {
+    if (!report?.rows) return;
+    onExport?.(buildBreakdownCsv(report.columns, sortedRows));
+  }
+
+  return (
+    <s-page heading="Price list report" inlineSize="large">
+      <s-link slot="breadcrumb-actions" href={backHref}>
+        Home
+      </s-link>
+      {sortedRows.length > 0 && (
+        <s-button slot="secondary-actions" variant="secondary" onClick={exportCsv}>
+          Export report
+        </s-button>
+      )}
+
+      <s-section accessibilityLabel="Range">
+        <RangeField range={range} isUpdating={view.isUpdating} onRangeChange={onRangeChange} />
+      </s-section>
+
+      {view.showStaleBanner && <StaleRangeBanner onRetry={retry} />}
+      {view.kind === "loading" && <LoadingReport />}
+      {view.kind === "failed" && <ReportFailed onRetry={retry} />}
+      {view.kind === "empty" && <EmptyRange range={range} onShowWiderRange={() => onRangeChange({ preset: "90" })} />}
+      {(view.kind === "ready" || view.kind === "breakdown-failed") && report && <MetricCards metrics={report.metrics} />}
+      {view.kind === "breakdown-failed" && !view.showStaleBanner && (
+        <s-section accessibilityLabel="Breakdown">
+          <BreakdownFailed onRetry={retry} />
+        </s-section>
+      )}
+      {view.kind === "ready" && report?.rows && (
+        <s-section heading="By price list" padding="none">
+          <BreakdownTable
+            columns={report.columns}
+            rows={sortedRows}
+            sorts={report.sorts}
+            sortId={activeSortId}
+            page={page}
+            isUpdating={view.isUpdating}
+            onSortChange={(nextSortId) => {
+              setSortId(nextSortId);
+              setPage(1);
+            }}
+            onPageChange={setPage}
+          />
+        </s-section>
+      )}
+      {learnMoreHref && <FooterHelp learnMoreHref={learnMoreHref} />}
+    </s-page>
+  );
+}
+```
+
+#### `components/report-page/report-page-states.tsx`
+
+```tsx
+import { emptyRangeHeading, type ReportRange } from "./report-range";
+
+export function LoadingReport() {
+  return (
+    <s-section accessibilityLabel="Price list report">
+      <s-stack direction="inline" gap="small" alignItems="center" justifyContent="center" padding="large">
+        <s-spinner size="base" accessibilityLabel="Loading report" />
+        <s-text>Loading report</s-text>
+      </s-stack>
+    </s-section>
+  );
+}
+
+export function ReportFailed({ onRetry }: { onRetry: () => void }) {
+  return (
+    <s-banner tone="critical" heading="Report couldn’t be loaded">
+      Check your connection and try again
+      <s-button slot="secondary-actions" onClick={onRetry}>
+        Retry
+      </s-button>
+    </s-banner>
+  );
+}
+
+export function StaleRangeBanner({ onRetry }: { onRetry: () => void }) {
+  return (
+    <s-banner tone="critical" heading="That range couldn’t be loaded">
+      The numbers on the page are from the previous range
+      <s-button slot="secondary-actions" onClick={onRetry}>
+        Retry
+      </s-button>
+    </s-banner>
+  );
+}
+
+export function BreakdownFailed({ onRetry }: { onRetry: () => void }) {
+  return (
+    <s-banner tone="critical" heading="Breakdown couldn’t be loaded">
+      The totals above are ready. Try the breakdown again.
+      <s-button slot="secondary-actions" onClick={onRetry}>
+        Retry
+      </s-button>
+    </s-banner>
+  );
+}
+
+export function EmptyRange({ range, onShowWiderRange }: { range: ReportRange; onShowWiderRange: () => void }) {
+  return (
+    <s-section accessibilityLabel="Empty range">
+      <s-empty-state heading={emptyRangeHeading(range)}>
+        <s-icon slot="graphic" type="calendar" />
+        <s-text slot="subheading">Try a longer range</s-text>
+        {range.preset !== "90" && (
+          <s-button slot="primary-action" variant="primary" onClick={onShowWiderRange}>
+            Show the last 90 days
+          </s-button>
+        )}
+      </s-empty-state>
+    </s-section>
+  );
+}
+
+export function FooterHelp({ learnMoreHref }: { learnMoreHref: string }) {
+  return (
+    <s-stack alignItems="center" paddingBlock="large">
+      <s-text color="subdued">
+        Learn more about{" "}
+        <s-link href={learnMoreHref}>price list reports</s-link>
+      </s-text>
+    </s-stack>
+  );
+}
+```
+
+#### `components/report-page/report-metrics.tsx`
+
+```tsx
+import { describeMetricChange, formatMetricValue, type ReportMetric } from "./metric-change";
+
+function ChangeBadge({ metric }: { metric: ReportMetric }) {
+  const change = describeMetricChange(metric);
+  if (!change) return null;
+  if (!change.icon) return <s-badge tone={change.tone}>{change.text}</s-badge>;
+  return (
+    <s-badge tone={change.tone} icon={change.icon}>
+      {change.text}
+    </s-badge>
+  );
+}
+
+export function MetricCards({ metrics }: { metrics: ReportMetric[] }) {
+  return (
+    <s-grid gap="base" gridTemplateColumns="repeat(auto-fit, minmax(12rem, 1fr))">
+      {metrics.map((metric) => (
+        <s-section key={metric.id} heading={metric.label}>
+          <s-stack direction="inline" gap="small" alignItems="center">
+            <s-text>{formatMetricValue(metric)}</s-text>
+            <ChangeBadge metric={metric} />
+          </s-stack>
+        </s-section>
+      ))}
+    </s-grid>
+  );
+}
+```
+
+#### `components/report-page/report-breakdown.tsx`
+
+```tsx
+"use client";
+
+import { useRef } from "react";
+
+import { useWcEvent } from "@/hooks/use-wc";
+import { DataCell } from "../list-page/list-page-cells";
+import { SortMenu } from "../list-page/list-page-controls";
+import { getPageCount, getPageRows } from "../list-page/list-page-query";
+import { type SortOption } from "../list-page/list-page-types";
+import { getHeaderFormat, getListSlot, type TableColumn, type TableRow } from "../list-page/table-columns";
+
+import { listColumnTotals } from "./breakdown";
+
+export function BreakdownTable({
+  columns,
+  rows,
+  sorts,
+  sortId,
+  page,
+  isUpdating,
+  onSortChange,
+  onPageChange,
+}: {
+  columns: TableColumn[];
+  rows: TableRow[];
+  sorts: SortOption[];
+  sortId: string;
+  page: number;
+  isUpdating: boolean;
+  onSortChange: (sortId: string) => void;
+  onPageChange: (page: number) => void;
+}) {
+  const tableRef = useRef<HTMLElementTagNameMap["s-table"]>(null);
+  const pageCount = getPageCount(rows.length);
+  const safePage = Math.min(Math.max(page, 1), pageCount);
+  const pageRows = getPageRows(rows, safePage);
+  const totals = listColumnTotals(columns, rows);
+
+  useWcEvent(tableRef, "nextpage", () => onPageChange(safePage + 1));
+  useWcEvent(tableRef, "previouspage", () => onPageChange(safePage - 1));
+
+  return (
+    <s-stack gap="base">
+      <s-table
+        ref={tableRef}
+        loading={isUpdating}
+        paginate={pageCount > 1}
+        hasPreviousPage={safePage > 1}
+        hasNextPage={safePage < pageCount}
+      >
+        <s-stack slot="filters" direction="inline" justifyContent="end">
+          <SortMenu sorts={sorts} sortId={sortId} onChange={onSortChange} />
+        </s-stack>
+        <s-table-header-row>
+          {columns.map((column, index) => (
+            <s-table-header key={column.key} listSlot={getListSlot(columns, index)} format={getHeaderFormat(column.format)}>
+              {column.label}
+            </s-table-header>
+          ))}
+        </s-table-header-row>
+        <s-table-body>
+          {pageRows.map((row, rowIndex) => {
+            const id = typeof row.id === "string" || typeof row.id === "number" ? String(row.id) : String(rowIndex);
+            return (
+              <s-table-row key={id}>
+                {columns.map((column, index) => (
+                  <s-table-cell key={column.key}>
+                    <DataCell column={column} row={row} isPrimary={index === 0} />
+                  </s-table-cell>
+                ))}
+              </s-table-row>
+            );
+          })}
+        </s-table-body>
+      </s-table>
+      <s-box padding="base">
+        <s-stack direction="inline" gap="large">
+          <s-text>Total</s-text>
+          {totals.map((total) => (
+            <s-text key={total.key}>{`${total.label} ${total.value}`}</s-text>
+          ))}
+        </s-stack>
+      </s-box>
+    </s-stack>
+  );
+}
+```
+
+#### `components/report-page/report-range-field.tsx`
+
+```tsx
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
+import { useWcEvent, useWcProperty } from "@/hooks/use-wc";
+
+import { isIsoDate } from "../list-page/format-cell-value";
+
+import { isPresetDays, RANGE_OPTIONS, type ReportRange } from "./report-range";
+
+export function RangeField({
+  range,
+  isUpdating,
+  onRangeChange,
+}: {
+  range: ReportRange;
+  isUpdating: boolean;
+  onRangeChange: (range: ReportRange) => void;
+}) {
+  const selectRef = useRef<HTMLElementTagNameMap["s-select"]>(null);
+  const startRef = useRef<HTMLElementTagNameMap["s-date-field"]>(null);
+  const endRef = useRef<HTMLElementTagNameMap["s-date-field"]>(null);
+  const [isCustomOpen, setIsCustomOpen] = useState(range.preset === "custom");
+  const showCustom = isCustomOpen || range.preset === "custom";
+  const selectValue = showCustom ? "custom" : range.preset;
+
+  useEffect(() => {
+    if (range.preset !== "custom") setIsCustomOpen(false);
+  }, [range.preset]);
+
+  useWcEvent(selectRef, "change", () => {
+    const chosen = selectRef.current?.value ?? "";
+    if (isPresetDays(chosen)) {
+      setIsCustomOpen(false);
+      onRangeChange({ preset: chosen });
+      return;
+    }
+    if (chosen === "custom") setIsCustomOpen(true);
+  });
+  useWcProperty(selectRef, "s-select", "value", selectValue);
+
+  // The fields mount only after Custom is chosen, so the listener has to run again then.
+  // useWcEvent would miss them: it binds once, while the ref is still empty.
+  useEffect(() => {
+    if (!showCustom) return;
+    const start = startRef.current;
+    const end = endRef.current;
+    if (!start || !end) return;
+    let isCancelled = false;
+    const applyValue = () => {
+      if (isCancelled || !startRef.current || !endRef.current) return;
+      startRef.current.value = range.preset === "custom" ? range.start : "";
+      endRef.current.value = range.preset === "custom" ? range.end : "";
+    };
+    void customElements.whenDefined("s-date-field").then(applyValue);
+    const onChange = () => {
+      const startValue = startRef.current?.value ?? "";
+      const endValue = endRef.current?.value ?? "";
+      if (!isIsoDate(startValue) || !isIsoDate(endValue) || startValue > endValue) return;
+      onRangeChange({ preset: "custom", start: startValue, end: endValue });
+    };
+    start.addEventListener("change", onChange);
+    end.addEventListener("change", onChange);
+    return () => {
+      isCancelled = true;
+      start.removeEventListener("change", onChange);
+      end.removeEventListener("change", onChange);
+    };
+  }, [showCustom, range, onRangeChange]);
+
+  return (
+    <s-stack gap="base">
+      <s-select ref={selectRef} label="Range">
+        {RANGE_OPTIONS.map((option) => (
+          <s-option key={option.value} value={option.value}>
+            {option.label}
+          </s-option>
+        ))}
+      </s-select>
+      <s-text>{isUpdating ? "Updating the report" : "Compared with the previous period"}</s-text>
+      {showCustom && (
+        <s-grid gap="base" gridTemplateColumns="repeat(auto-fit, minmax(12rem, 1fr))">
+          <s-date-field ref={startRef} label="Start date" />
+          <s-date-field ref={endRef} label="End date" />
+        </s-grid>
+      )}
+    </s-stack>
+  );
+}
+```
+
+#### `components/report-page/report-range.ts`
+
+```tsx
+import { formatDate, isIsoDate } from "../list-page/format-cell-value";
+
+export const RANGE_PRESET_DAYS = ["7", "30", "90"] as const;
+
+export type RangePresetDays = (typeof RANGE_PRESET_DAYS)[number];
+
+/** A preset, or a custom inclusive start and end (`YYYY-MM-DD`). The page takes this as a prop so the app can keep it in the URL. */
+export type ReportRange = { preset: RangePresetDays } | { preset: "custom"; start: string; end: string };
+
+export const RANGE_OPTIONS: { value: RangePresetDays | "custom"; label: string }[] = [
+  { value: "7", label: "Last 7 days" },
+  { value: "30", label: "Last 30 days" },
+  { value: "90", label: "Last 90 days" },
+  { value: "custom", label: "Custom" },
+];
+
+const COMPLETE_RANGE = /^(\d{4}-\d{2}-\d{2})--(\d{4}-\d{2}-\d{2})$/;
+
+export function isPresetDays(value: string): value is RangePresetDays {
+  return RANGE_PRESET_DAYS.some((preset) => preset === value);
+}
+
+export function toRangeKey(range: ReportRange): string {
+  if (range.preset === "custom") return `custom:${range.start}:${range.end}`;
+  return range.preset;
+}
+
+export function formatRangeLabel(range: ReportRange): string {
+  if (range.preset === "custom") return `${formatDate(range.start)} to ${formatDate(range.end)}`;
+  return `Last ${range.preset} days`;
+}
+
+export function emptyRangeHeading(range: ReportRange): string {
+  if (range.preset === "custom") return `No price lists from ${formatDate(range.start)} to ${formatDate(range.end)}`;
+  return `No price lists in the last ${range.preset} days`;
+}
+
+/**
+ * `s-date-picker` with `type="range"` commits `YYYY-MM-DD--YYYY-MM-DD`.
+ * A partial value (`YYYY-MM-DD--`) is not a range yet. Days out of range are not either.
+ */
+export function parseCustomRangeValue(value: string): { start: string; end: string } | null {
+  const match = COMPLETE_RANGE.exec(value);
+  if (!match) return null;
+  const [, first, second] = match;
+  if (!isIsoDate(first) || !isIsoDate(second)) return null;
+  return first <= second ? { start: first, end: second } : { start: second, end: first };
+}
+
+export function toCustomRangeValue(range: ReportRange): string {
+  if (range.preset !== "custom") return "";
+  return `${range.start}--${range.end}`;
+}
+```
+
+#### `components/report-page/metric-change.ts`
+
+```tsx
+import { formatNumber } from "../list-page/format-cell-value";
+
+export type MetricGoodDirection = "up" | "down";
+
+export type MetricFormat = "count" | "rate";
+
+export type ReportMetric = {
+  id: string;
+  label: string;
+  value: number;
+  format: MetricFormat;
+  /** Left out when the previous period has no value. Zero is a value. */
+  previousValue?: number;
+  /** Which way the number should move. Up is not always an improvement. */
+  goodDirection: MetricGoodDirection;
+};
+
+export type MetricChange = {
+  text: string;
+  tone: "success" | "critical" | "neutral";
+  icon?: "arrow-up" | "arrow-down";
+};
+
+export function formatMetricValue(metric: ReportMetric): string {
+  const printed = formatNumber(metric.value);
+  return metric.format === "rate" ? `${printed}%` : printed;
+}
+
+/**
+ * The badge text for the change against the previous period.
+ * No previous value, or a previous value of zero when this period is not zero, has no finite percent.
+ * Those cases return null so the page draws no badge and never the word infinite.
+ */
+export function describeMetricChange(metric: ReportMetric): MetricChange | null {
+  const { previousValue, value, goodDirection } = metric;
+  if (previousValue === undefined || !Number.isFinite(previousValue) || !Number.isFinite(value)) return null;
+  if (previousValue === 0) {
+    if (value === 0) return { text: "0%", tone: "neutral" };
+    return null;
+  }
+
+  const ratio = (value - previousValue) / previousValue;
+  if (!Number.isFinite(ratio)) return null;
+  const percent = Math.round(ratio * 100);
+  if (percent === 0) return { text: "0%", tone: "neutral" };
+
+  const direction = percent > 0 ? "up" : "down";
+  return {
+    text: `${Math.abs(percent)}%`,
+    tone: direction === goodDirection ? "success" : "critical",
+    icon: direction === "up" ? "arrow-up" : "arrow-down",
+  };
+}
+```
+
+#### `components/report-page/breakdown.ts`
+
+```tsx
+import { formatCellText, formatNumber } from "../list-page/format-cell-value";
+import { applyQuery } from "../list-page/list-page-query";
+import { type ListPageConfig, type SortOption } from "../list-page/list-page-types";
+import { readCellValue, type TableColumn, type TableRow } from "../list-page/table-columns";
+
+export type ColumnTotal = { key: string; label: string; value: string };
+
+function toListConfig(columns: readonly TableColumn[], sorts: readonly SortOption[], sortId: string): ListPageConfig {
+  return {
+    resource: { singular: "price list", plural: "price lists" },
+    columns: [...columns],
+    searchKeys: [],
+    filters: [],
+    sorts: [...sorts],
+    defaultSortId: sortId,
+  };
+}
+
+/**
+ * The list page's sorter is not exported. Calling it with no search and no filters is that sorter,
+ * and exporting it would change the files the list page installs.
+ */
+export function sortBreakdownRows(
+  rows: readonly TableRow[],
+  columns: readonly TableColumn[],
+  sorts: readonly SortOption[],
+  sortId: string,
+): TableRow[] {
+  const config = toListConfig(columns, sorts, sortId);
+  return applyQuery([...rows], { search: "", filters: {}, sort: sortId, page: 1 }, config);
+}
+
+export function sumNumericColumn(rows: readonly TableRow[], column: TableColumn): number | null {
+  if (column.format !== "number" && column.format !== "count") return null;
+  let sum = 0;
+  for (const row of rows) {
+    const value = readCellValue(row, column.key);
+    if (typeof value !== "number" || !Number.isFinite(value)) return null;
+    sum += value;
+  }
+  return sum;
+}
+
+export function listColumnTotals(columns: readonly TableColumn[], rows: readonly TableRow[]): ColumnTotal[] {
+  return columns.flatMap((column) => {
+    const sum = sumNumericColumn(rows, column);
+    if (sum === null) return [];
+    return [{ key: column.key, label: column.label, value: formatNumber(sum) }];
+  });
+}
+
+function escapeCsvField(value: string): string {
+  if (/[",\n]/.test(value)) return `"${value.replaceAll('"', '""')}"`;
+  return value;
+}
+
+function totalCell(column: TableColumn, rows: readonly TableRow[], index: number): string {
+  if (index === 0) return "Total";
+  const sum = sumNumericColumn(rows, column);
+  return sum === null ? "" : formatNumber(sum);
+}
+
+/** Every row, in the current sort, plus a totals line. The totals use the same numbers as the footer. */
+export function buildBreakdownCsv(columns: readonly TableColumn[], rows: readonly TableRow[]): string {
+  const header = columns.map((column) => escapeCsvField(column.label)).join(",");
+  const body = rows.map((row) => columns.map((column) => escapeCsvField(formatCellText(column, row))).join(","));
+  const totals = columns.map((column, index) => escapeCsvField(totalCell(column, rows, index))).join(",");
+  return [header, ...body, totals].join("\n");
+}
+```
+
+#### `components/report-page/report-model.ts`
+
+```tsx
+import { type SortOption } from "../list-page/list-page-types";
+import { type TableColumn, type TableRow } from "../list-page/table-columns";
+
+import { type ReportMetric } from "./metric-change";
+
+export type PriceListReport = {
+  metrics: ReportMetric[];
+  columns: TableColumn[];
+  /** Null when the totals loaded and the breakdown did not. */
+  rows: TableRow[] | null;
+  sorts: SortOption[];
+  defaultSortId: string;
+};
+
+export type ReportViewKind = "loading" | "failed" | "empty" | "breakdown-failed" | "ready";
+
+export type ReportView = {
+  kind: ReportViewKind;
+  /** The previous numbers stay on screen while a newer range loads. */
+  isUpdating: boolean;
+  /** The latest range failed and the previous numbers are still here. */
+  showStaleBanner: boolean;
+};
+
+export function getReportView(options: {
+  report: PriceListReport | null;
+  isLoading?: boolean;
+  hasFailed?: boolean;
+}): ReportView {
+  const { report, isLoading = false, hasFailed = false } = options;
+  if (report === null) return { kind: isLoading ? "loading" : "failed", isUpdating: false, showStaleBanner: false };
+
+  const kind = report.rows === null ? "breakdown-failed" : report.rows.length === 0 ? "empty" : "ready";
+  if (isLoading) return { kind, isUpdating: true, showStaleBanner: false };
+  if (hasFailed) return { kind, isUpdating: false, showStaleBanner: true };
+  return { kind, isUpdating: false, showStaleBanner: false };
+}
+```
+
+#### `components/report-page/use-latest-range-load.ts`
+
+```tsx
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
+import { toRangeKey, type ReportRange } from "./report-range";
+
+export type LatestRangeLoad<T> = {
+  /** The newest range that has landed. An older range that arrives later does not replace it. */
+  value: T | undefined;
+  isLoading: boolean;
+  error: Error | null;
+  retry: () => void;
+};
+
+export type LatestRangeLoadOptions<T> = {
+  /** The report for `range` on the first render. The hook does not load again until the range changes or retry runs. */
+  initialValue?: T;
+};
+
+/**
+ * Loads `range` and ignores a response whose range is no longer the one on screen.
+ * A slow answer for an older range cannot replace a newer one. The page stays presentational,
+ * the same way the detail page does, and the app uses this hook for the request.
+ */
+export function useLatestRangeLoad<T>(
+  range: ReportRange,
+  load: (range: ReportRange) => Promise<T>,
+  options?: LatestRangeLoadOptions<T>,
+): LatestRangeLoad<T> {
+  const loadRef = useRef(load);
+  const rangeRef = useRef(range);
+  loadRef.current = load;
+  rangeRef.current = range;
+
+  const rangeKey = toRangeKey(range);
+  const [value, setValue] = useState<T | undefined>(options?.initialValue);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<Error | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const skipInitialLoad = useRef(options?.initialValue !== undefined);
+
+  useEffect(() => {
+    if (skipInitialLoad.current) {
+      skipInitialLoad.current = false;
+      return;
+    }
+
+    let isCurrent = true;
+    setIsLoading(true);
+    setError(null);
+    loadRef.current(rangeRef.current).then(
+      (next) => {
+        if (!isCurrent) return;
+        setValue(next);
+        setIsLoading(false);
+      },
+      (reason: unknown) => {
+        if (!isCurrent) return;
+        setError(reason instanceof Error ? reason : new Error("report request failed"));
+        setIsLoading(false);
+      },
+    );
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [rangeKey, attempt]);
+
+  return { value, isLoading, error, retry: () => setAttempt((current) => current + 1) };
+}
+```
+
+#### `components/report-page/price-list-report.ts`
+
+```tsx
+import { type SortOption } from "../list-page/list-page-types";
+import { type TableColumn, type TableRow } from "../list-page/table-columns";
+
+import { type ReportMetric } from "./metric-change";
+import { type PriceListReport } from "./report-model";
+
+export const REPORT_COLUMNS: TableColumn[] = [
+  { key: "name", label: "Price list", format: "text" },
+  { key: "customers", label: "Customers", format: "number" },
+  { key: "orders", label: "Orders", format: "number" },
+];
+
+export const REPORT_SORTS: SortOption[] = [
+  { id: "name-asc", label: "Name, A–Z", key: "name", direction: "asc" },
+  { id: "name-desc", label: "Name, Z–A", key: "name", direction: "desc" },
+  { id: "customers-desc", label: "Most customers", key: "customers", direction: "desc" },
+  { id: "customers-asc", label: "Fewest customers", key: "customers", direction: "asc" },
+  { id: "orders-desc", label: "Most orders", key: "orders", direction: "desc" },
+  { id: "orders-asc", label: "Fewest orders", key: "orders", direction: "asc" },
+];
+
+export const DEFAULT_SORT_ID = "customers-desc";
+
+const SAMPLE_ROWS: TableRow[] = [
+  { id: "standard", name: "Standard wholesale", customers: 8, orders: 11 },
+  { id: "euro", name: "Euro wholesale", customers: 7, orders: 10 },
+  { id: "summer", name: "Summer retail", customers: 6, orders: 9 },
+  { id: "holiday", name: "Holiday retail", customers: 5, orders: 8 },
+  { id: "contract", name: "Contract pricing", customers: 4, orders: 7 },
+  { id: "staff", name: "Staff pricing", customers: 4, orders: 6 },
+  { id: "loyalty", name: "Loyalty pricing", customers: 3, orders: 5 },
+  { id: "regional", name: "Regional partners", customers: 3, orders: 4 },
+  { id: "outlet", name: "Outlet pricing", customers: 2, orders: 3 },
+  { id: "clearance", name: "Clearance pricing", customers: 2, orders: 2 },
+  { id: "distributor", name: "Distributor pricing", customers: 2, orders: 1 },
+  { id: "marketplace", name: "Marketplace pricing", customers: 2, orders: 0 },
+];
+
+function sumKey(rows: readonly TableRow[], key: string): number {
+  return rows.reduce((total, row) => total + (typeof row[key] === "number" ? row[key] : 0), 0);
+}
+
+const CUSTOMER_TOTAL = sumKey(SAMPLE_ROWS, "customers");
+
+export const SAMPLE_METRICS: ReportMetric[] = [
+  {
+    id: "price-lists",
+    label: "Price lists",
+    value: SAMPLE_ROWS.length,
+    format: "count",
+    previousValue: SAMPLE_ROWS.length / 1.04,
+    goodDirection: "up",
+  },
+  {
+    id: "customers",
+    label: "Customers on a list",
+    value: CUSTOMER_TOTAL,
+    format: "count",
+    previousValue: 50,
+    goodDirection: "up",
+  },
+];
+
+export function getSampleReport(): PriceListReport {
+  return {
+    metrics: SAMPLE_METRICS,
+    columns: REPORT_COLUMNS,
+    rows: SAMPLE_ROWS,
+    sorts: REPORT_SORTS,
+    defaultSortId: DEFAULT_SORT_ID,
+  };
+}
+```

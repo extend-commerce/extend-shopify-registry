@@ -3,6 +3,7 @@ import { DETAIL_PAGE_TEMPLATE } from "./detail-page-template";
 import { EMPTY_STATE_TEMPLATE } from "./empty-state-template";
 import { LIST_PAGE_TEMPLATE } from "./list-page-template";
 import { ONBOARDING_TEMPLATE } from "./onboarding-template";
+import { REPORT_PAGE_TEMPLATE } from "./report-page-template";
 import { POS_ACTION_MENU_ITEM_TEMPLATE } from "./pos-action-menu-item-template";
 import { POS_DETAIL_BLOCK_TEMPLATE } from "./pos-detail-block-template";
 import { POS_FORM_MODAL_TEMPLATE } from "./pos-form-modal-template";
@@ -17,6 +18,7 @@ export const REGISTERED_TEMPLATES: readonly TemplateEntry[] = [
   SETTINGS_PAGE_TEMPLATE,
   EMPTY_STATE_TEMPLATE,
   ONBOARDING_TEMPLATE,
+  REPORT_PAGE_TEMPLATE,
   POS_SMART_GRID_TILE_TEMPLATE,
   POS_ACTION_MENU_ITEM_TEMPLATE,
   POS_DETAIL_BLOCK_TEMPLATE,

@@ -508,6 +508,77 @@
       "docs": "Load https://cdn.shopify.com/shopifycloud/polaris-2.js on the page (inside the Shopify admin it is already there). Work completedStepIds out from your app's data, and keep the guide's status on your backend."
     },
     {
+      "name": "report-page",
+      "type": "registry:block",
+      "title": "Report page",
+      "description": "A report page for a date range: metric cards with the change against the previous period, and one breakdown table that sorts, paginates and exports to CSV. The range is a prop so the app can keep it in the URL. A slow answer for an older range does not replace a newer one. The sample resource is price lists.",
+      "devDependencies": [
+        "@shopify/polaris-types@2.0.0"
+      ],
+      "registryDependencies": [
+        "@extend-shopify/use-wc",
+        "@extend-shopify/list-page"
+      ],
+      "files": [
+        {
+          "path": "registry/extend-shopify/blocks/report-page/report-page.tsx",
+          "type": "registry:component",
+          "target": "components/report-page/report-page.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/report-page/report-page-states.tsx",
+          "type": "registry:component",
+          "target": "components/report-page/report-page-states.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/report-page/report-metrics.tsx",
+          "type": "registry:component",
+          "target": "components/report-page/report-metrics.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/report-page/report-breakdown.tsx",
+          "type": "registry:component",
+          "target": "components/report-page/report-breakdown.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/report-page/report-range-field.tsx",
+          "type": "registry:component",
+          "target": "components/report-page/report-range-field.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/report-page/report-range.ts",
+          "type": "registry:component",
+          "target": "components/report-page/report-range.ts"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/report-page/metric-change.ts",
+          "type": "registry:component",
+          "target": "components/report-page/metric-change.ts"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/report-page/breakdown.ts",
+          "type": "registry:component",
+          "target": "components/report-page/breakdown.ts"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/report-page/report-model.ts",
+          "type": "registry:component",
+          "target": "components/report-page/report-model.ts"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/report-page/use-latest-range-load.ts",
+          "type": "registry:component",
+          "target": "components/report-page/use-latest-range-load.ts"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/report-page/price-list-report.ts",
+          "type": "registry:component",
+          "target": "components/report-page/price-list-report.ts"
+        }
+      ],
+      "docs": "Load https://cdn.shopify.com/shopifycloud/polaris-2.js on the page (inside the Shopify admin it is already there). Keep the chosen range in the URL and pass it back in. Use useLatestRangeLoad so a slow answer for an older range cannot replace a newer one. Installing this block also installs the list page, which the breakdown reuses."
+    },
+    {
       "name": "pos-smart-grid-tile",
       "type": "registry:item",
       "title": "POS smart grid tile and modal",

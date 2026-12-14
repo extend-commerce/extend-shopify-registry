@@ -109,6 +109,25 @@ export const PREVIEW_DEFINITIONS: Record<string, PreviewDefinition> = {
       dismissed: "Press Show setup guide to bring the guide back.",
     },
   },
+  "report-page": {
+    navLabel: "Price list report",
+    states: [
+      { key: "data", label: "Data" },
+      { key: "loading", label: "Loading" },
+      { key: "updating", label: "Updating" },
+      { key: "empty", label: "Empty" },
+      { key: "failed", label: "Couldn’t load" },
+      { key: "breakdown-failed", label: "Breakdown failed" },
+      { key: "worst-case", label: "Worst case" },
+    ],
+    options: [],
+    stateHints: {
+      updating: "The previous numbers stay, and the page says it is updating, until the new range loads.",
+      empty: "The empty state names the period and offers the last 90 days.",
+      failed: "Press Retry. The preview loads the report after a short wait.",
+      "breakdown-failed": "The totals loaded. The breakdown did not. Press Retry to load it.",
+    },
+  },
 };
 
 function pickChoice(choices: PreviewChoice[], value: string | string[] | undefined): string {

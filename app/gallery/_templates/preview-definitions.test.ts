@@ -132,3 +132,25 @@ describe("the onboarding preview", () => {
     expect(onboarding.stateHints?.dismissed).toContain("Show setup guide");
   });
 });
+
+describe("the report page preview", () => {
+  const reportPage = PREVIEW_DEFINITIONS["report-page"];
+
+  it("offers loading, updating, an empty range, both failures and the worst case", () => {
+    expect(reportPage.states.map((state) => state.key)).toEqual([
+      "data",
+      "loading",
+      "updating",
+      "empty",
+      "failed",
+      "breakdown-failed",
+      "worst-case",
+    ]);
+  });
+
+  it("explains the states that need a word", () => {
+    expect(reportPage.stateHints?.updating).toContain("previous numbers");
+    expect(reportPage.stateHints?.failed).toContain("Retry");
+    expect(reportPage.stateHints?.["breakdown-failed"]).toContain("totals");
+  });
+});

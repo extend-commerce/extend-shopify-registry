@@ -17,6 +17,7 @@ import { findNoMatchesQuery } from "./no-matches-query";
 import { getListPageScene } from "./list-page-sample-data";
 import { OnboardingPreview } from "./onboarding-preview";
 import { type PreviewSelection } from "./preview-definitions";
+import { ReportPagePreview } from "./report-page-preview";
 import { SettingsPagePreview } from "./settings-page-preview";
 
 const LEARN_MORE_URL = "https://help.shopify.com";
@@ -103,6 +104,7 @@ const PREVIEW_RENDERERS: Record<string, (selection: PreviewSelection) => ReactNo
   "settings-page": (selection) => <SettingsPagePreview selection={selection} />,
   "empty-state": (selection) => <EmptyStatePreview selection={selection} />,
   onboarding: (selection) => <OnboardingPreview selection={selection} />,
+  "report-page": (selection) => <ReportPagePreview selection={selection} />,
 };
 
 export function TemplatePreview({

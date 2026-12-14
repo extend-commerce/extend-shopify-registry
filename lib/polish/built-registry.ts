@@ -14,6 +14,7 @@ import layoutRulesItem from "@/public/r/polish-rules-layout.json";
 import listPageItem from "@/public/r/list-page.json";
 import listPageSavedViewsItem from "@/public/r/list-page-saved-views.json";
 import onboardingItem from "@/public/r/onboarding.json";
+import reportPageItem from "@/public/r/report-page.json";
 import onboardingRulesItem from "@/public/r/polish-rules-onboarding.json";
 import posComponentsRulesItem from "@/public/r/polish-rules-pos-components.json";
 import posDeviceRulesItem from "@/public/r/polish-rules-pos-device.json";
@@ -94,6 +95,7 @@ const CODE_ITEMS: Record<string, unknown> = {
   "settings-page": settingsPageItem,
   "empty-state": emptyStateItem,
   onboarding: onboardingItem,
+  "report-page": reportPageItem,
   "pos-smart-grid-tile": posSmartGridTileItem,
   "pos-action-menu-item": posActionMenuItemItem,
   "pos-detail-block": posDetailBlockItem,
