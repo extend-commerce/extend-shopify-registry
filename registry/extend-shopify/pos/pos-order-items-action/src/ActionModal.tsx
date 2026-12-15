@@ -57,7 +57,7 @@ class RequestError extends Error {
   readonly key: FailureKey | null;
   readonly isOutcomeUnknown: boolean;
 
-  constructor(detail: FailureKey | { text: string }, isOutcomeUnknown = false) {
+  constructor(detail: FailureKey | { text: string }, { isOutcomeUnknown = false }: { isOutcomeUnknown?: boolean } = {}) {
     super(typeof detail === "string" ? detail : detail.text);
     this.key = typeof detail === "string" ? detail : null;
     this.isOutcomeUnknown = isOutcomeUnknown;
@@ -120,7 +120,7 @@ function joinMessages(entries: unknown): string | null {
 // A request that hangs would leave staff on a spinner. The timer rejects, and the request itself keeps running.
 function withTimeout<T>(request: Promise<T>): Promise<T> {
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new RequestError("reason_timeout", true)), REQUEST_TIMEOUT_MS);
+    const timer = setTimeout(() => reject(new RequestError("reason_timeout", { isOutcomeUnknown: true })), REQUEST_TIMEOUT_MS);
     request.then(resolve, reject).finally(() => clearTimeout(timer));
   });
 }
@@ -179,7 +179,7 @@ export function readRepairAnswer(payload: unknown, requestedIds: readonly string
   const accepted = readField(payload, "accepted");
   const refused = readField(payload, "refused");
   // The app answered with success but not in a shape that says what happened to each line, so the request may well exist.
-  if (!Array.isArray(accepted) || !Array.isArray(refused)) throw new RequestError("reason_unexpected", true);
+  if (!Array.isArray(accepted) || !Array.isArray(refused)) throw new RequestError("reason_unexpected", { isOutcomeUnknown: true });
   const refusals = new Map<string, string | null>();
   for (const entry of refused) {
     const id = readField(entry, "lineItemId");
@@ -207,7 +207,7 @@ function readAppError(payload: unknown): RequestError {
 
 /** Turns the app's HTTP answer into either its per-line answer or an error that says whether the request may have been created. */
 export function interpretReply(status: number, payload: unknown, requestedIds: readonly string[]): RepairAnswer {
-  if (status >= HTTP_SERVER_ERROR) throw new RequestError("reason_server", true);
+  if (status >= HTTP_SERVER_ERROR) throw new RequestError("reason_server", { isOutcomeUnknown: true });
   if (status === HTTP_UNAUTHORIZED || status === HTTP_FORBIDDEN) throw new RequestError("reason_unauthorized");
   if (status === HTTP_CONFLICT) throw new RequestError("reason_conflict");
   if (status >= HTTP_CLIENT_ERROR) throw readAppError(payload);
@@ -227,7 +227,7 @@ async function postRepairRequest(body: RepairRequestBody, idempotencyKey: string
     });
   } catch {
     // fetch rejects with a TypeError when no answer came back, so the request may still have arrived.
-    throw new RequestError("reason_connection", true);
+    throw new RequestError("reason_connection", { isOutcomeUnknown: true });
   }
   return interpretReply(response.status, await readJson(response), body.items.map((item) => item.lineItemId));
 }
