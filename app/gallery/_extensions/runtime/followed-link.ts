@@ -12,8 +12,18 @@ export function describeDestination(href: string): string {
  */
 export function findFollowedLink(path: readonly EventTarget[]): string | null {
   for (const node of path) {
-    const href = node instanceof HTMLAnchorElement ? node.getAttribute("href") : null;
+    const href = readAddress(node);
     if (href) return href;
+  }
+  return null;
+}
+
+// A click on a link's own text lands on the s-link element, not on the anchor in its shadow root, so the path has no anchor.
+function readAddress(node: EventTarget): string | null {
+  if (node instanceof HTMLAnchorElement) return node.getAttribute("href");
+  if (node instanceof HTMLElement && node.localName === "s-link") {
+    const href = Reflect.get(node, "href");
+    return typeof href === "string" ? href : null;
   }
   return null;
 }

@@ -1,3 +1,6 @@
+import { ACCOUNT_ORDER_ACTION_TEMPLATE } from "./account-order-action-template";
+import { ACCOUNT_ORDER_STATUS_BLOCK_TEMPLATE } from "./account-order-status-block-template";
+import { ACCOUNT_PROFILE_BLOCK_TEMPLATE } from "./account-profile-block-template";
 import { type TemplateEntry } from "./catalogue";
 import { CHECKOUT_PRODUCT_OFFER_TEMPLATE } from "./checkout-product-offer-template";
 import { CHECKOUT_THANK_YOU_SURVEY_TEMPLATE } from "./checkout-thank-you-survey-template";
@@ -32,4 +35,7 @@ export const REGISTERED_TEMPLATES: readonly TemplateEntry[] = [
   CHECKOUT_BANNER_TEMPLATE,
   CHECKOUT_ORDER_NOTE_TEMPLATE,
   CHECKOUT_METAFIELD_FIELD_TEMPLATE,
+  ACCOUNT_ORDER_STATUS_BLOCK_TEMPLATE,
+  ACCOUNT_ORDER_ACTION_TEMPLATE,
+  ACCOUNT_PROFILE_BLOCK_TEMPLATE,
 ];

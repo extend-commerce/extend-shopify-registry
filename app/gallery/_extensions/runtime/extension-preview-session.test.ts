@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeAll, describe, expect, inject, it, vi } from "vitest";
 
-import { CHECKOUT_FIXTURE_SCENARIO, ORDER_STATUS_FIXTURE_SCENARIO, PROFILE_FIXTURE_SCENARIO, THANK_YOU_FIXTURE_SCENARIO } from "@/tests/fixtures/extension-scenarios";
+import { CHECKOUT_FIXTURE_SCENARIO, ORDER_ACTION_FIXTURE_SCENARIO, ORDER_STATUS_FIXTURE_SCENARIO, PROFILE_FIXTURE_SCENARIO, THANK_YOU_FIXTURE_SCENARIO } from "@/tests/fixtures/extension-scenarios";
 
 import type { AppServerRequest } from "../apis/extension-fetch-stand-in";
 import type { ExtensionHostEvents } from "../apis/extension-stand-in-settings";
@@ -154,6 +154,27 @@ describe("the session", () => {
     session?.dispose();
     session = undefined;
     expect(Reflect.has(window, "shopify")).toBe(false);
+  });
+
+  it("draws two targets in the order they were asked for, so the one asked for last is the current target however fast each bundle loads", async () => {
+    const run = resolveExtensionRun(ORDER_ACTION_FIXTURE_SCENARIO, "ready");
+    const baseUrl = bundleUrls[ORDER_ACTION_FIXTURE_SCENARIO.name];
+    const [menuItem, modal] = ORDER_ACTION_FIXTURE_SCENARIO.targets;
+    if (!baseUrl || !menuItem || !modal) throw new Error("The order action fixture needs a bundle and two targets.");
+    // The first target's bundle is the slow one, which is the order that used to leave `close()` unavailable to the modal.
+    const loadModule = async (url: string) => {
+      if (url.endsWith(`${menuItem.module}.js`)) await new Promise((resolve) => setTimeout(resolve, 50));
+      return import(/* @vite-ignore */ url);
+    };
+    session = createExtensionSession({ scope: window, run, hostEvents: createHostEvents(), entryBaseUrl: baseUrl, loadModule });
+    const menuMount = document.createElement("div");
+    const modalMount = document.createElement("div");
+    document.body.append(menuMount, modalMount);
+
+    await Promise.all([session.runTarget(menuItem, menuMount), session.runTarget(modal, modalMount)]);
+
+    expect(Reflect.get(Object(Reflect.get(window, "shopify")), "extension").target).toBe(modal.target);
+    expect(Reflect.get(Object(Reflect.get(window, "shopify")), "close")).toBeTypeOf("function");
   });
 
   it("rejects with the extension's own error when it needs a member nobody drew", async () => {

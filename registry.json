@@ -560,6 +560,68 @@
       "docs": "Load https://cdn.shopify.com/shopifycloud/polaris-2.js on the page (inside the Shopify admin it is already there). Work completedStepIds out from your app's data, and keep the guide's status on your backend."
     },
     {
+      "name": "account-order-status-block",
+      "type": "registry:item",
+      "title": "Customer account order status block",
+      "description": "A Shopify customer account block for the order status page, in Preact with s-* components on API version 2026-10. It asks your app's server what the order earned and shows it in a banner, with a skeleton while it loads, a warning with Try again when it fails, a 10 second timeout, and nothing at all when there is nothing to say. Files go in the extension folder that the Shopify CLI created: the CLI writes shopify.extension.toml.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/customer-account/account-order-status-block/src/OrderStatusBlock.tsx",
+          "type": "registry:file",
+          "target": "~/extensions/account-order-status-block/src/OrderStatusBlock.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/customer-account/account-order-status-block/locales/en.default.json",
+          "type": "registry:file",
+          "target": "~/extensions/account-order-status-block/locales/en.default.json"
+        }
+      ],
+      "docs": "Move the files into the extension folder that `shopify app generate extension` created, and keep the shopify.extension.toml the CLI wrote. Add the target and the network_access capability from the template's config snippet, then run the Shopify Dev MCP's validate on OrderStatusBlock.tsx."
+    },
+    {
+      "name": "account-order-action",
+      "type": "registry:item",
+      "title": "Customer account order action",
+      "description": "A Shopify customer account order action, in Preact with s-* components on API version 2026-10. It is a menu item for the order list and the order status page, and the modal it opens. The modal reads the order with the Customer Account API, asks the app's server to email the invoice, handles failures and a 10 second timeout, and ends with a toast. Files go in the extension folder that the Shopify CLI created: the CLI writes shopify.extension.toml.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/customer-account/account-order-action/src/MenuItem.tsx",
+          "type": "registry:file",
+          "target": "~/extensions/account-order-action/src/MenuItem.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/customer-account/account-order-action/src/ActionModal.tsx",
+          "type": "registry:file",
+          "target": "~/extensions/account-order-action/src/ActionModal.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/customer-account/account-order-action/locales/en.default.json",
+          "type": "registry:file",
+          "target": "~/extensions/account-order-action/locales/en.default.json"
+        }
+      ],
+      "docs": "Move the files into the extension folder that `shopify app generate extension` created, and keep the shopify.extension.toml the CLI wrote. Add the two targets and the network_access capability from the template's config snippet, declare the customer_read_orders access scope, then run the Shopify Dev MCP's validate on each file."
+    },
+    {
+      "name": "account-profile-block",
+      "type": "registry:item",
+      "title": "Customer account profile block",
+      "description": "A Shopify customer account block for the profile page, in Preact with s-* components on API version 2026-10. It is a section with a heading, one sentence and a link that opens your full-page extension. Files go in the extension folder that the Shopify CLI created: the CLI writes shopify.extension.toml.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/customer-account/account-profile-block/src/ProfileBlock.tsx",
+          "type": "registry:file",
+          "target": "~/extensions/account-profile-block/src/ProfileBlock.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/customer-account/account-profile-block/locales/en.default.json",
+          "type": "registry:file",
+          "target": "~/extensions/account-profile-block/locales/en.default.json"
+        }
+      ],
+      "docs": "Move the files into the extension folder that `shopify app generate extension` created, and keep the shopify.extension.toml the CLI wrote. Add the target from the template's config snippet, set PAGE_HANDLE to the handle of your full-page extension, then run the Shopify Dev MCP's validate on ProfileBlock.tsx."
+    },
+    {
       "name": "pos-smart-grid-tile",
       "type": "registry:item",
       "title": "POS smart grid tile and modal",

@@ -24,6 +24,11 @@ describe("following a link in the preview", () => {
     expect(findFollowedLink([createAnchor(null), document.body])).toBeNull();
   });
 
+  it("finds the address of an s-link that the click landed on, because the click on its text has no anchor on the path", () => {
+    expect(findFollowedLink([createControl("s-link", "extension:wishlist/"), document.body])).toBe("extension:wishlist/");
+    expect(findFollowedLink([createControl("s-link"), document.body])).toBeNull();
+  });
+
   it("says where the buyer would go, and names an extension page", () => {
     expect(describeDestination("https://example.com/a")).toBe("The buyer would go to https://example.com/a");
     expect(describeDestination("extension:wishlist/")).toBe("The buyer would open the extension page wishlist/");

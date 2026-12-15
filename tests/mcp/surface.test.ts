@@ -141,9 +141,9 @@ describe("the surface parameter, called the way an agent calls it", () => {
   });
 
   describe.each([
-    ["checkout", "polaris-checkout-extensions", "checkout editor"],
-    ["customer-account", "polaris-customer-account-extensions", "customer account preview link"],
-  ] as const)("surface %s", (surface, api, realCheck) => {
+    ["checkout", "polaris-checkout-extensions", "checkout editor", []],
+    ["customer-account", "polaris-customer-account-extensions", "customer account preview link", ["account-order-status-block", "account-order-action", "account-profile-block"]],
+  ] as const)("surface %s", (surface, api, realCheck, templates) => {
     it("start_here gives the extension workflow and the real check", async () => {
       const { text, isError } = await client.callTool("start_here", { surface });
 

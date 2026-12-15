@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+import accountOrderActionItem from "@/public/r/account-order-action.json";
+import accountOrderStatusBlockItem from "@/public/r/account-order-status-block.json";
+import accountProfileBlockItem from "@/public/r/account-profile-block.json";
 import bannedWordsItem from "@/public/r/polish-banned-words.json";
 import checkoutProductOfferItem from "@/public/r/checkout-product-offer.json";
 import checkoutThankYouSurveyItem from "@/public/r/checkout-thank-you-survey.json";
@@ -108,6 +111,9 @@ const CODE_ITEMS: Record<string, unknown> = {
   "settings-page": settingsPageItem,
   "empty-state": emptyStateItem,
   onboarding: onboardingItem,
+  "account-order-action": accountOrderActionItem,
+  "account-order-status-block": accountOrderStatusBlockItem,
+  "account-profile-block": accountProfileBlockItem,
   "pos-smart-grid-tile": posSmartGridTileItem,
   "pos-action-menu-item": posActionMenuItemItem,
   "pos-detail-block": posDetailBlockItem,
