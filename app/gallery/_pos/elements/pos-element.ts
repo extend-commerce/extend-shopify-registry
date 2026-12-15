@@ -77,8 +77,10 @@ export class PosElement extends HTMLElement {
 
   // Preact reads `"onrowclick" in element` to decide that a prop named onRowClick is a listener
   // for `rowclick`. Without this property it would listen for an event called "RowClick".
+  // An event the types spell in camel case, like `viewChange`, fires lowercase on the element and has an all-lowercase `onviewchange` property.
   static #defineEventProperties(elementClass: PosElementClass): void {
-    for (const eventName of elementClass.spec.events) {
+    for (const spelledName of elementClass.spec.events) {
+      const eventName = spelledName.toLowerCase();
       const propertyName = `on${eventName}`;
       if (propertyName in HTMLElement.prototype) continue;
       Object.defineProperty(elementClass.prototype, propertyName, {
