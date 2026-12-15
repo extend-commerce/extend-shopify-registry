@@ -31,7 +31,7 @@ describe("the extension elements", () => {
   it("defines every tag once, each with a shadow root", async () => {
     const tags = EXTENSION_ELEMENT_CLASSES.map((elementClass) => elementClass.spec.tag);
     expect(new Set(tags).size).toBe(tags.length);
-    expect(tags).toHaveLength(27);
+    expect(tags).toHaveLength(47);
     expect(tags.every((tag) => customElements.get(tag) !== undefined)).toBe(true);
     const box = await mount("s-box");
     expect(box.shadowRoot).not.toBeNull();
