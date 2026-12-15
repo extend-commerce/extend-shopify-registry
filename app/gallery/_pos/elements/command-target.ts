@@ -33,6 +33,12 @@ export function runCommand(source: HTMLElement, command: string, targetId: strin
   const target = findTarget(source, targetId);
   if (!target) return;
   if (command === "--copy") {
+    // A clipboard item writes its own text and reports `copy` or `copyerror`, as the real one does.
+    const copyToClipboard = Reflect.get(target, "copyToClipboard");
+    if (typeof copyToClipboard === "function") {
+      copyToClipboard.call(target);
+      return;
+    }
     source.dispatchEvent(new CustomEvent(COPY_TEXT_EVENT, { detail: target.textContent ?? "", bubbles: true, composed: true }));
     return;
   }
