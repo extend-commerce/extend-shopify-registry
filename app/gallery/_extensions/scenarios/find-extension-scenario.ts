@@ -6,6 +6,8 @@ import { CHECKOUT_ORDER_NOTE_SCENARIO } from "./checkout-order-note-scenario";
 import { ACCOUNT_ORDER_ACTION_SCENARIO } from "./account-order-action-scenario";
 import { ACCOUNT_ORDER_STATUS_BLOCK_SCENARIO } from "./account-order-status-block-scenario";
 import { ACCOUNT_PROFILE_BLOCK_SCENARIO } from "./account-profile-block-scenario";
+import { ACCOUNT_LIST_PAGE_SCENARIO } from "./account-list-page-scenario";
+import { ACCOUNT_ORDER_FORM_PAGE_SCENARIO } from "./account-order-form-page-scenario";
 import type { ExtensionScenario } from "./extension-scenario";
 
 /**
@@ -22,6 +24,8 @@ const TEMPLATE_SCENARIOS: readonly ExtensionScenario[] = [
   ACCOUNT_ORDER_STATUS_BLOCK_SCENARIO,
   ACCOUNT_ORDER_ACTION_SCENARIO,
   ACCOUNT_PROFILE_BLOCK_SCENARIO,
+  ACCOUNT_LIST_PAGE_SCENARIO,
+  ACCOUNT_ORDER_FORM_PAGE_SCENARIO,
 ];
 
 /**

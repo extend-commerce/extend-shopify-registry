@@ -3,6 +3,8 @@ import { z } from "zod";
 import accountOrderActionItem from "@/public/r/account-order-action.json";
 import accountOrderStatusBlockItem from "@/public/r/account-order-status-block.json";
 import accountProfileBlockItem from "@/public/r/account-profile-block.json";
+import accountListPageItem from "@/public/r/account-list-page.json";
+import accountOrderFormPageItem from "@/public/r/account-order-form-page.json";
 import bannedWordsItem from "@/public/r/polish-banned-words.json";
 import checkoutProductOfferItem from "@/public/r/checkout-product-offer.json";
 import checkoutThankYouSurveyItem from "@/public/r/checkout-thank-you-survey.json";
@@ -124,6 +126,8 @@ const CODE_ITEMS: Record<string, unknown> = {
   "checkout-banner": checkoutBannerItem,
   "checkout-order-note": checkoutOrderNoteItem,
   "checkout-metafield-field": checkoutMetafieldFieldItem,
+  "account-list-page": accountListPageItem,
+  "account-order-form-page": accountOrderFormPageItem,
 };
 
 function readCodeItem(codeSource: string): z.infer<typeof builtCodeItemSchema> {

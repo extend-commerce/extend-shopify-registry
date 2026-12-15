@@ -140,6 +140,9 @@ describe("the surface parameter, called the way an agent calls it", () => {
     });
   });
 
+  // The templates a surface ships so far. A surface with none says so.
+  const SURFACE_TEMPLATES: Record<"checkout" | "customer-account", readonly string[]> = { checkout: [], "customer-account": ["account-list-page", "account-order-form-page"] };
+
   describe.each([
     ["checkout", "polaris-checkout-extensions", "checkout editor", []],
     ["customer-account", "polaris-customer-account-extensions", "customer account preview link", ["account-order-status-block", "account-order-action", "account-profile-block"]],

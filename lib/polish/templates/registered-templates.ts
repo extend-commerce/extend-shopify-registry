@@ -1,6 +1,8 @@
 import { ACCOUNT_ORDER_ACTION_TEMPLATE } from "./account-order-action-template";
 import { ACCOUNT_ORDER_STATUS_BLOCK_TEMPLATE } from "./account-order-status-block-template";
 import { ACCOUNT_PROFILE_BLOCK_TEMPLATE } from "./account-profile-block-template";
+import { ACCOUNT_LIST_PAGE_TEMPLATE } from "./account-list-page-template";
+import { ACCOUNT_ORDER_FORM_PAGE_TEMPLATE } from "./account-order-form-page-template";
 import { type TemplateEntry } from "./catalogue";
 import { CHECKOUT_PRODUCT_OFFER_TEMPLATE } from "./checkout-product-offer-template";
 import { CHECKOUT_THANK_YOU_SURVEY_TEMPLATE } from "./checkout-thank-you-survey-template";
@@ -38,4 +40,6 @@ export const REGISTERED_TEMPLATES: readonly TemplateEntry[] = [
   ACCOUNT_ORDER_STATUS_BLOCK_TEMPLATE,
   ACCOUNT_ORDER_ACTION_TEMPLATE,
   ACCOUNT_PROFILE_BLOCK_TEMPLATE,
+  ACCOUNT_LIST_PAGE_TEMPLATE,
+  ACCOUNT_ORDER_FORM_PAGE_TEMPLATE,
 ];
