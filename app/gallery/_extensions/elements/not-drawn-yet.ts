@@ -1,25 +1,2 @@
 /** Tags the package has and this phase has not drawn yet. Empty when every tag has an element. */
-export const NOT_DRAWN_YET: readonly string[] = [
-  "s-announcement",
-  "s-avatar",
-  "s-button-group",
-  "s-chat",
-  "s-chip",
-  "s-clickable-chip",
-  "s-clipboard-item",
-  "s-details",
-  "s-icon",
-  "s-image",
-  "s-image-group",
-  "s-map",
-  "s-map-marker",
-  "s-menu",
-  "s-modal",
-  "s-payment-icon",
-  "s-popover",
-  "s-product-thumbnail",
-  "s-qr-code",
-  "s-sheet",
-  "s-summary",
-  "s-tooltip",
-];
+export const NOT_DRAWN_YET: readonly string[] = [];

@@ -212,11 +212,16 @@ function readEventNames(checker, sourceFile) {
   if (!eventsSymbol) return [];
   return checker
     .getPropertiesOfType(checker.getDeclaredTypeOfSymbol(eventsSymbol))
-    .map((symbol) => symbol.name)
+    .map((symbol) => toEventName(symbol.name))
     .sort();
 }
 
-function readSlotNames(checker, sourceFile, elementPropertyNames) {
+/** The customer account avatar names its events as callbacks, `onLoad`, where every other tag names the DOM event, `load`. */
+function toEventName(name) {
+  return /^on[A-Z]/.test(name) ? name.slice(2).toLowerCase() : name;
+}
+
+function readSlotNames(checker, sourceFile, elementPropertyNames, htmlElementNames) {
   const slotsSymbol = readExports(checker, sourceFile).find((symbol) => symbol.name.endsWith("ElementSlots") || symbol.name.endsWith("Slots"));
   if (slotsSymbol) {
     return checker
@@ -230,9 +235,22 @@ function readSlotNames(checker, sourceFile, elementPropertyNames) {
   return checker
     .getPropertiesOfType(checker.getDeclaredTypeOfSymbol(jsxSymbol))
     .map((symbol) => symbol.name)
-    .filter((name) => !FRAMEWORK_PROPS.has(name) && !elementPropertyNames.has(name) && !/^on[A-Z]/.test(name))
+    .filter((name) => !FRAMEWORK_PROPS.has(name) && !elementPropertyNames.has(name) && !htmlElementNames.has(name) && !/^on[A-Z]/.test(name))
     .map(toKebabCase)
     .sort();
+}
+
+/**
+ * Props that a tag's `<Name>ElementProps` interface declares, for an element interface that exposes none of its own (only event callbacks). The
+ * checkout `s-details` is the one such tag: its element extends only `HTMLElement`, so `open` would otherwise read as a slot.
+ * It is not applied to a tag whose element already lists props, because the two lists differ for the form fields.
+ */
+function readDeclaredElementProps(program, checker, sourceFile) {
+  const propsSymbol = readExports(checker, sourceFile).find((symbol) => symbol.name.endsWith("ElementProps") && symbol.name !== "BaseElementProps");
+  if (!propsSymbol) return [];
+  return checker
+    .getPropertiesOfType(checker.getDeclaredTypeOfSymbol(propsSymbol))
+    .filter((symbol) => !FRAMEWORK_PROPS.has(symbol.name) && isDeclaredByPackage(program, symbol));
 }
 
 function hasCallSignature(type) {
@@ -265,6 +283,7 @@ export function readExtensionTagShapes(surface) {
     .map((symbol) => symbol.name)
     .filter((name) => name.startsWith("s-"))
     .sort();
+  const htmlElementNames = new Set(checker.getPropertiesOfType(checker.getTypeOfSymbol(elements.getProperty("div"))).map((symbol) => symbol.name));
   /** @type {Record<string, TagShape>} */
   const shapes = {};
   const unknownTemplates = [];
@@ -272,24 +291,28 @@ export function readExtensionTagShapes(surface) {
     const property = elements.getProperty(tag);
     if (!property) throw new Error(`${surface} is missing ${tag}`);
     const elementType = checker.getTypeOfSymbol(property);
-    const own = checker.getPropertiesOfType(elementType).filter((symbol) => isDeclaredByPackage(program, symbol) && !FRAMEWORK_PROPS.has(symbol.name));
-    const props = {};
-    for (const symbol of own) {
-      const raw = emptyDescription();
-      const members = checker.getNonNullableType(checker.getTypeOfSymbol(symbol));
-      const unionMembers = members.isUnion() ? members.types : [members];
-      for (const member of unionMembers) describeMember(checker, member, raw);
-      for (const template of raw.unknownTemplates) unknownTemplates.push(`${tag}.${symbol.name}: ${template}`);
-      if (symbol.name.startsWith("on") && hasCallSignature(checker.getTypeOfSymbol(symbol))) continue;
-      const description = finishDescription(raw);
-      props[symbol.name] = description;
-    }
     const file = declaringFile(surface, tag);
     const sourceFile = file ? program.getSourceFile(file) : undefined;
+    const own = checker.getPropertiesOfType(elementType).filter((symbol) => isDeclaredByPackage(program, symbol) && !FRAMEWORK_PROPS.has(symbol.name));
+    const describeProps = (symbols) => {
+      const described = {};
+      for (const symbol of symbols) {
+        const raw = emptyDescription();
+        const members = checker.getNonNullableType(checker.getTypeOfSymbol(symbol));
+        const unionMembers = members.isUnion() ? members.types : [members];
+        for (const member of unionMembers) describeMember(checker, member, raw);
+        for (const template of raw.unknownTemplates) unknownTemplates.push(`${tag}.${symbol.name}: ${template}`);
+        if (symbol.name.startsWith("on") && hasCallSignature(checker.getTypeOfSymbol(symbol))) continue;
+        described[symbol.name] = finishDescription(raw);
+      }
+      return described;
+    };
+    const ownProps = describeProps(own);
+    const props = Object.keys(ownProps).length === 0 && sourceFile ? describeProps(readDeclaredElementProps(program, checker, sourceFile)) : ownProps;
     shapes[tag] = {
       props,
       events: sourceFile ? readEventNames(checker, sourceFile) : [],
-      slots: sourceFile ? readSlotNames(checker, sourceFile, new Set(Object.keys(props))) : [],
+      slots: sourceFile ? readSlotNames(checker, sourceFile, new Set(Object.keys(props)), htmlElementNames) : [],
     };
   }
   if (unknownTemplates.length > 0) throw new Error(`Unrecognised template literal type in the package:\n${unknownTemplates.join("\n")}`);
