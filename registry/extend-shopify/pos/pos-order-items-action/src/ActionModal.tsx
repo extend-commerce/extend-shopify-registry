@@ -395,6 +395,8 @@ type SubmitState = {
   sentIds: string[];
   refusals: Record<string, RefusedLine>;
   hasPartialAnswer: boolean;
+  /** True after a send that may have reached the app: the only next send is that same request again. */
+  hasUnknownOutcome: boolean;
   isLocked: boolean;
   submit: () => Promise<void>;
   forgetRefusal: (lineId: string) => void;
@@ -416,19 +418,15 @@ function useRepairSubmit({ orderId, orderName, lines, selection, note }: SubmitO
   const [sentIds, setSentIds] = useState<string[]>([]);
   const [refusals, setRefusals] = useState<Record<string, RefusedLine>>({});
   const [hasPartialAnswer, setHasPartialAnswer] = useState(false);
-  // One key per distinct request. Sending the same request again reuses it, so the app can tell it is a retry.
-  const attempt = useRef<{ fingerprint: string; key: string } | null>(null);
-
-  function pickKey(fingerprint: string): string {
-    if (attempt.current?.fingerprint !== fingerprint) attempt.current = { fingerprint, key: createIdempotencyKey() };
-    return attempt.current.key;
-  }
+  // The request whose outcome is unknown. Send again resends this body with this key, however the order's lines
+  // have reloaded since, so the app can tell it is a retry and not a second request.
+  const attempt = useRef<{ body: RepairRequestBody; key: string } | null>(null);
 
   async function submit(): Promise<void> {
     const items = listRequestedItems(lines, selection, sentIds);
-    if (items.length === 0 || isSubmitting) return;
-    const body = buildRepairBody(orderId, note, items);
-    const key = pickKey(JSON.stringify(body));
+    if ((items.length === 0 && attempt.current === null) || isSubmitting) return;
+    attempt.current ??= { body: buildRepairBody(orderId, note, items), key: createIdempotencyKey() };
+    const { body, key } = attempt.current;
     setIsSubmitting(true);
     setFailure(null);
     // The timer settles this await once. An answer that arrives after it gave up goes nowhere, and Send is off while a send is waiting, so two sends never overlap.
@@ -440,7 +438,7 @@ function useRepairSubmit({ orderId, orderName, lines, selection, note }: SubmitO
       onAccepted(answer.sentIds);
       setRefusals(Object.fromEntries(answer.refused.map((refusal) => [refusal.id, refusal])));
       if (answer.refused.length === 0) {
-        const unitCount = items.reduce((total, item) => total + item.quantity, 0);
+        const unitCount = body.items.reduce((total, item) => total + item.quantity, 0);
         shopify.toast.show(shopify.i18n.translate("toast_sent", { count: unitCount, name: orderName }));
         window.close();
         return;
@@ -462,6 +460,7 @@ function useRepairSubmit({ orderId, orderName, lines, selection, note }: SubmitO
     sentIds,
     refusals,
     hasPartialAnswer,
+    hasUnknownOutcome: failure?.isOutcomeUnknown === true,
     isLocked: isSubmitting || failure?.isOutcomeUnknown === true,
     submit,
     forgetRefusal: (lineId) => setRefusals((previous) => omitKeys(previous, [lineId])),
@@ -534,7 +533,9 @@ function Extension() {
 
   const requestedItems = listRequestedItems(lines, selection, repair.sentIds);
   const selectedCount = Object.keys(selection).length;
-  const canSubmit = isConnected && loadState.status === "ready" && requestedItems.length === selectedCount && selectedCount > 0 && note.trim() !== "" && !repair.isSubmitting;
+  // After a send with an unknown outcome the controls are locked, so the original request is what goes again, not the reloaded lines.
+  const isNewRequestReady = requestedItems.length === selectedCount && selectedCount > 0 && note.trim() !== "";
+  const canSubmit = isConnected && loadState.status === "ready" && (repair.hasUnknownOutcome || isNewRequestReady) && !repair.isSubmitting;
 
   function toggleLine(line: OrderLine, isSelected: boolean) {
     repair.forgetRefusal(line.id);

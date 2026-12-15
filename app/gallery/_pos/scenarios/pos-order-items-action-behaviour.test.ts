@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeAll, describe, expect, inject, it, vi } from "vitest";
 
-import type { BackendRequest, BackendStandIn } from "../apis/fetch-stand-in";
+import type { BackendRequest, BackendStandIn, GraphqlServer } from "../apis/fetch-stand-in";
 import type { StandInHostEvents } from "../apis/stand-in-settings";
 import { definePosElements } from "../elements/define-pos-elements";
 import { createPreviewSession, type PreviewSession } from "../runtime/preview-session";
@@ -24,7 +24,7 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-async function startModal(stateKey: string, backendOverride?: BackendStandIn): Promise<{ mount: HTMLElement; hostEvents: StandInHostEvents; requests: BackendRequest[] }> {
+async function startModal(stateKey: string, backendOverride?: BackendStandIn, wrapServer?: (inner: GraphqlServer) => GraphqlServer): Promise<{ mount: HTMLElement; hostEvents: StandInHostEvents; requests: BackendRequest[] }> {
   const resolved = resolveScenarioRun(POS_ORDER_ITEMS_ACTION_SCENARIO, stateKey, "ipad");
   const backend = backendOverride ?? resolved.fetch.backend;
   if (!backend) throw new Error("The scenario has no backend.");
@@ -36,6 +36,7 @@ async function startModal(stateKey: string, backendOverride?: BackendStandIn): P
       ...resolved,
       fetch: {
         ...resolved.fetch,
+        server: wrapServer && resolved.fetch.server ? wrapServer(resolved.fetch.server) : resolved.fetch.server,
         backend: {
           ...backend,
           answer: (request) => {
@@ -62,8 +63,8 @@ function readSwitches(mount: ParentNode): HTMLElement[] {
   return [...mount.querySelectorAll<HTMLElement>("s-switch")];
 }
 
-async function startReady(stateKey = "ready", backendOverride?: BackendStandIn) {
-  const started = await startModal(stateKey, backendOverride);
+async function startReady(stateKey = "ready", backendOverride?: BackendStandIn, wrapServer?: (inner: GraphqlServer) => GraphqlServer) {
+  const started = await startModal(stateKey, backendOverride, wrapServer);
   await vi.waitFor(() => expect(readSwitches(started.mount).length).toBeGreaterThan(0));
   return started;
 }
@@ -229,6 +230,37 @@ describe("sending items for repair", () => {
     await vi.waitFor(() => expect(readSendButton(mount)).toHaveProperty("disabled", false));
     readSendButton(mount).click();
     await vi.waitFor(() => expect(requests).toHaveLength(2));
+    expect(requests[1]?.headers["idempotency-key"]).toBe(requests[0]?.headers["idempotency-key"]);
+  });
+
+  it("sends the original request again with the same key after a reload changed the order's quantities", async () => {
+    // After the first load the order shrinks: the tote has 1 unit left, so the 2 chosen are no longer a valid quantity.
+    let isOrderChanged = false;
+    const wrapServer = (inner: GraphqlServer): GraphqlServer => (request) => {
+      const answer = inner(request);
+      if (!isOrderChanged || !answer || !("data" in answer)) return answer;
+      return JSON.parse(JSON.stringify(answer).replace(/("name":"Canvas tote, natural","currentQuantity":)3/, "$11"));
+    };
+    const { mount, requests } = await startReady("failed", undefined, wrapServer);
+
+    toggle(mount, TOTE);
+    await vi.waitFor(() => expect(mount.querySelector("s-number-field")).not.toBeNull());
+    typeQuantity(mount, "2");
+    await sendRepair(mount, []);
+    await vi.waitFor(() => expect(Reflect.get(readBanner(mount) ?? document.body, "heading")).toBe("The request didn’t finish"));
+
+    isOrderChanged = true;
+    const connectivity: { value: { internetConnected: string } } = Reflect.get(Reflect.get(window, "shopify"), "connectivity").current;
+    connectivity.value = { internetConnected: "Disconnected" };
+    await vi.waitFor(() => expect(mount.querySelector("s-empty-state")).not.toBeNull());
+    connectivity.value = { internetConnected: "Connected" };
+    // The old lines show for one render before the reload starts, so wait for the reloaded quantity.
+    await vi.waitFor(() => expect(Reflect.get(findSwitch(mount, TOTE), "details")).toBe("Quantity 1"));
+
+    await vi.waitFor(() => expect(readSendButton(mount)).toHaveProperty("disabled", false));
+    readSendButton(mount).click();
+    await vi.waitFor(() => expect(requests).toHaveLength(2));
+    expect(requests[1]?.body).toEqual(requests[0]?.body);
     expect(requests[1]?.headers["idempotency-key"]).toBe(requests[0]?.headers["idempotency-key"]);
   });
 
