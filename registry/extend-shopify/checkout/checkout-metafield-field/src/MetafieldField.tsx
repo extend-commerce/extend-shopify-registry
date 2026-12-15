@@ -32,16 +32,23 @@ function readChecked(target: EventTarget | null): boolean {
   return target !== null && "checked" in target && target.checked === true;
 }
 
-async function writeChoice(choice: boolean): Promise<"saved" | "unfinished"> {
+/** `onLateLanding` runs when a write that timed out lands after all, because that write can now overwrite a newer choice. */
+async function writeChoice(choice: boolean, onLateLanding: () => void): Promise<"saved" | "unfinished"> {
+  const request = shopify.applyMetafieldChange({
+    type: "updateCartMetafield",
+    metafield: { namespace: GIFT_RECEIPT.namespace, key: GIFT_RECEIPT.key, type: GIFT_RECEIPT.type, value: String(choice) },
+  });
   try {
-    const result = await withTimeout(
-      shopify.applyMetafieldChange({
-        type: "updateCartMetafield",
-        metafield: { namespace: GIFT_RECEIPT.namespace, key: GIFT_RECEIPT.key, type: GIFT_RECEIPT.type, value: String(choice) },
-      }),
-    );
+    const result = await withTimeout(request);
     return result.type === "error" ? "unfinished" : "saved";
   } catch {
+    request.then(
+      (result) => {
+        if (result.type !== "error") onLateLanding();
+      },
+      // A write that fails late changed nothing, and the buyer was already told it did not finish.
+      () => undefined,
+    );
     return "unfinished";
   }
 }
@@ -53,8 +60,11 @@ function Extension() {
   const [pendingChoice, setPendingChoice] = useState(savedChoice);
   const [status, setStatus] = useState<SaveStatus>("idle");
   const [failedChoice, setFailedChoice] = useState<boolean | undefined>(undefined);
+  // What the buyer asked for last. It is never cleared, so a write that lands late can be told apart from a newer choice.
+  const buyerChoice = useRef<boolean | undefined>(undefined);
   const latestChoice = useRef<boolean | undefined>(undefined);
   const isWriting = useRef(false);
+  const shouldSendAgain = useRef(false);
 
   // Instructions say whether this checkout takes cart metafields. A buyer who cannot change it gets no switch.
   if (!canSetCartMetafields) return null;
@@ -66,9 +76,10 @@ function Extension() {
     setStatus("saving");
     let sentChoice = lastSentChoice;
     try {
-      while (latestChoice.current !== undefined && latestChoice.current !== sentChoice) {
+      while (latestChoice.current !== undefined && (latestChoice.current !== sentChoice || shouldSendAgain.current)) {
         const choice = latestChoice.current;
-        if ((await writeChoice(choice)) === "unfinished") {
+        shouldSendAgain.current = false;
+        if ((await writeChoice(choice, sendLatestAgain(choice))) === "unfinished") {
           // The control goes back to what checkout holds. The choices made since are dropped with the failed one.
           latestChoice.current = undefined;
           setFailedChoice(choice);
@@ -84,7 +95,19 @@ function Extension() {
     }
   }
 
+  // A write that timed out landed late, so checkout may now hold that older choice. The buyer's last choice goes out
+  // again through the same loop, and the notice stays until checkout holds it.
+  function sendLatestAgain(landedChoice: boolean): () => void {
+    return () => {
+      if (buyerChoice.current === undefined || buyerChoice.current === landedChoice) return;
+      latestChoice.current = buyerChoice.current;
+      shouldSendAgain.current = true;
+      if (!isWriting.current) void sendChoices(landedChoice);
+    };
+  }
+
   function chooseGiftReceipt(choice: boolean) {
+    buyerChoice.current = choice;
     latestChoice.current = choice;
     setPendingChoice(choice);
     if (!isWriting.current) void sendChoices(readSavedChoice());

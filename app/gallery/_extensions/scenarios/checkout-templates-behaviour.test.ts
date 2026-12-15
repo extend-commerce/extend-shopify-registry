@@ -51,6 +51,17 @@ async function flush(): Promise<void> {
   for (let turn = 0; turn < 5; turn += 1) await Promise.resolve();
 }
 
+/** Makes the first call to a write hold back for `delayMs` before it reaches the checkout, so it can land after newer writes. */
+function delayFirstCall<T extends (change: unknown) => Promise<unknown>>(write: T, delayMs: number): (change: unknown) => Promise<unknown> {
+  let isFirst = true;
+  return async (change) => {
+    if (!isFirst) return write(change);
+    isFirst = false;
+    await new Promise<void>((resolve) => setTimeout(resolve, delayMs));
+    return write(change);
+  };
+}
+
 function readProp(element: Element, name: string): unknown {
   return Reflect.get(element, name) ?? element.getAttribute(name) ?? undefined;
 }
@@ -269,6 +280,29 @@ describe("the checkout order note", () => {
     expect(readProp(find(mount, "s-text-area"), "error") ?? "").toBe("");
     expect(mount.textContent).toContain("Instructions saved");
   });
+
+  it("sends the newer note again when a note that timed out lands after it", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const { mount, summaries } = await start(CHECKOUT_ORDER_NOTE_SCENARIO, "empty");
+    const shopify = readShopify();
+    shopify.applyNoteChange = delayFirstCall(shopify.applyNoteChange.bind(shopify), WRITE_TIMEOUT_MS + 1_000);
+    typeInto(find(mount, "s-text-area"), "Leave it at the side door");
+    await vi.advanceTimersByTimeAsync(0);
+    findButton(mount, "Save instructions").click();
+    await vi.advanceTimersByTimeAsync(WRITE_TIMEOUT_MS + 100);
+    expect(readProp(find(mount, "s-text-area"), "error")).toBeTruthy();
+
+    typeInto(find(mount, "s-text-area"), "Ring the bell twice");
+    await vi.advanceTimersByTimeAsync(0);
+    findButton(mount, "Save instructions").click();
+    await vi.advanceTimersByTimeAsync(200);
+    expect(summaries.at(-1)?.note).toBe("Ring the bell twice");
+    await vi.advanceTimersByTimeAsync(2_000);
+
+    expect(summaries.at(-1)?.note).toBe("Ring the bell twice");
+    expect(readNote(mount)).toBe("Ring the bell twice");
+    expect(mount.textContent).toContain("Instructions saved");
+  });
 });
 
 describe("the checkout metafield field", () => {
@@ -396,5 +430,27 @@ describe("the checkout metafield field", () => {
 
     expect(mount.querySelector("s-banner")).toBeNull();
     expect(isChosen(mount)).toBe(true);
+  });
+
+  it("sends the buyer's last choice again when a write that timed out lands after it", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const { mount } = await start(CHECKOUT_METAFIELD_FIELD_SCENARIO, "off");
+    const shopify = readShopify();
+    shopify.applyMetafieldChange = delayFirstCall(shopify.applyMetafieldChange.bind(shopify), WRITE_TIMEOUT_MS + 1_000);
+    flip(mount);
+    await vi.advanceTimersByTimeAsync(WRITE_TIMEOUT_MS + 100);
+    expect(find(mount, "s-banner").textContent).toContain("Check the switch, then try again");
+
+    flip(mount);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(readSavedValue()).toBe("true");
+    flip(mount);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(readSavedValue()).toBe("false");
+    await vi.advanceTimersByTimeAsync(2_000);
+
+    expect(readSavedValue()).toBe("false");
+    expect(isChosen(mount)).toBe(false);
+    expect(mount.querySelector("s-banner")).toBeNull();
   });
 });
