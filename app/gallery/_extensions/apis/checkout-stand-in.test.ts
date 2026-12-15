@@ -5,7 +5,7 @@ import { createExtensionFetchStandIn } from "./extension-fetch-stand-in";
 import { createExtensionStandIn } from "./create-extension-stand-in";
 import type { ExtensionHostEvents, ExtensionStandInSettings } from "./extension-stand-in-settings";
 import { readSummary } from "./summary-source";
-import { ALL_INSTRUCTIONS_ALLOWED, createStandInSettings } from "@/tests/fixtures/extension-data/extension-stand-in-settings";
+import { ALL_INSTRUCTIONS_ALLOWED, createStandInSettings } from "@/app/gallery/_extensions/scenarios/sample-stand-in-settings";
 
 const TOTE = "gid://shopify/ProductVariant/1001";
 const BEESWAX = "gid://shopify/ProductVariant/1004";

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createStandInSettings } from "@/tests/fixtures/extension-data/extension-stand-in-settings";
+import { createStandInSettings } from "@/app/gallery/_extensions/scenarios/sample-stand-in-settings";
 import { findExtensionState, resolveExtensionRun, type ExtensionScenario } from "./extension-scenario";
 
 const SCENARIO: ExtensionScenario = {

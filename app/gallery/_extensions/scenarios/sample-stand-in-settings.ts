@@ -2,7 +2,7 @@ import { createCartLine } from "@/app/gallery/_extensions/apis/cart-model";
 import type { CatalogueVariant, ExtensionStandInSettings } from "@/app/gallery/_extensions/apis/extension-stand-in-settings";
 
 /**
- * Sample data for the stand-in tests and the throwaway fixture extensions. A shop with three products,
+ * Sample data for the stand-in tests, the throwaway fixture extensions and template scenarios. A shop with three products,
  * USD prices, and a buyer in the United States. Varied on purpose, so a test cannot pass on ten copies of one row.
  */
 

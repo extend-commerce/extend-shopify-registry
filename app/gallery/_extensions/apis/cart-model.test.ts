@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { SAMPLE_CATALOGUE, SAMPLE_LINES } from "@/tests/fixtures/extension-data/extension-stand-in-settings";
+import { SAMPLE_CATALOGUE, SAMPLE_LINES } from "@/app/gallery/_extensions/scenarios/sample-stand-in-settings";
 import { allocateDiscounts, changeCartLines, computeCartCost, computeDiscountAmount, createMoney, type CartLineContext } from "./cart-model";
 
 const TOTE = "gid://shopify/ProductVariant/1001";

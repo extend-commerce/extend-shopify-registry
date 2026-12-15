@@ -4,7 +4,7 @@ import { createExtensionStandIn } from "./create-extension-stand-in";
 import { createExtensionFetchStandIn } from "./extension-fetch-stand-in";
 import type { ExtensionHostEvents, ExtensionStandInSettings } from "./extension-stand-in-settings";
 import type { AccountShopify } from "./account-stand-in";
-import { SAMPLE_LINES, createStandInSettings } from "@/tests/fixtures/extension-data/extension-stand-in-settings";
+import { SAMPLE_LINES, createStandInSettings } from "@/app/gallery/_extensions/scenarios/sample-stand-in-settings";
 
 function createSettings(overrides: Partial<ExtensionStandInSettings> = {}): ExtensionStandInSettings {
   return createStandInSettings({

@@ -3,6 +3,10 @@ import { notFound } from "next/navigation";
 import { findTemplate } from "@/lib/polish/templates/catalogue";
 import { REGISTERED_TEMPLATES } from "@/lib/polish/templates/registered-templates";
 
+import { parseHostWidth } from "../../_extensions/frames/frame-width";
+import { ExtensionPreviewHost } from "../../_extensions/runtime/extension-preview-host";
+import { readBundleUrl, resolveHostLayout } from "../../_extensions/runtime/host-layout";
+import { findExtensionScenario } from "../../_extensions/scenarios/find-extension-scenario";
 import { parsePosDevice } from "../../_pos/frames/pos-device";
 import { PosPreviewHost } from "../../_pos/runtime/pos-preview-host";
 import { parseLookMode } from "../../_pos/look/pos-look-tokens";
@@ -33,6 +37,18 @@ export default async function TemplatePreviewPage({
         device={parsePosDevice(firstSearchValue(posQuery.device))}
         mode={parseLookMode(firstSearchValue(posQuery.mode))}
         entryBaseUrl={`/gallery-pos/${template}/`}
+      />
+    );
+  }
+  const extensionScenario = await findExtensionScenario(template);
+  if (extensionScenario) {
+    const extensionQuery = await searchParams;
+    return (
+      <ExtensionPreviewHost
+        scenario={extensionScenario}
+        stateKey={firstSearchValue(extensionQuery.state)}
+        width={parseHostWidth(firstSearchValue(extensionQuery.width))}
+        entryBaseUrl={readBundleUrl(resolveHostLayout(extensionScenario), template)}
       />
     );
   }

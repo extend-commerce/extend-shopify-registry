@@ -2,7 +2,7 @@ import type { ExtensionScenario } from "@/app/gallery/_extensions/scenarios/exte
 
 import { createCartLine } from "@/app/gallery/_extensions/apis/cart-model";
 import type { ExtensionStandInSettings } from "@/app/gallery/_extensions/apis/extension-stand-in-settings";
-import { ALL_INSTRUCTIONS_ALLOWED, SAMPLE_CATALOGUE, createStandInSettings } from "./extension-data/extension-stand-in-settings";
+import { ALL_INSTRUCTIONS_ALLOWED, SAMPLE_CATALOGUE, createStandInSettings } from "@/app/gallery/_extensions/scenarios/sample-stand-in-settings";
 import accountPageTranslations from "./account-page-extension/locales/en.default.json";
 import checkoutTranslations from "./checkout-extension/locales/en.default.json";
 import orderActionTranslations from "./order-action-extension/locales/en.default.json";
