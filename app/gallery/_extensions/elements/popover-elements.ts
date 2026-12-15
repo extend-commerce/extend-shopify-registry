@@ -14,7 +14,7 @@ const ANCHORED_STYLES = `
   :host([data-side="below"]) { margin-block-start: var(--ext-space-small-200); }
   :host([data-side="above"]) { margin-block-end: var(--ext-space-small-200); }
   :host(:focus) { outline: none; }
-  :host(s-menu) { min-inline-size: var(--ext-size-menu-min); padding: var(--ext-space-small-300) 0; --ext-color-action: transparent; --ext-color-on-action: var(--ext-color-text); --ext-color-secondary-fill: transparent; --ext-color-link: var(--ext-color-text); }
+  :host(s-menu) { min-inline-size: var(--ext-size-menu-min); padding: var(--ext-space-small-300) 0; --ext-color-action: transparent; --ext-color-on-action: var(--ext-color-text); --ext-color-secondary-fill: transparent; --ext-color-button-secondary-border: transparent; --ext-color-link: var(--ext-color-text); }
   ::slotted(*) { display: block; }
 `;
 

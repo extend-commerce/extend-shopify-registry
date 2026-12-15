@@ -663,6 +663,63 @@
         }
       ],
       "docs": "Move the files into the extension folder that `shopify app generate extension` created, and keep the shopify.extension.toml the CLI wrote. Add the target from the template's config snippet, declare the read_products access scope, then run the Shopify Dev MCP's validate on ListModal.tsx."
+    },
+    {
+      "name": "checkout-banner",
+      "type": "registry:item",
+      "title": "Checkout banner",
+      "description": "A Shopify checkout block in Preact with s-* components on API version 2026-10. It shows a banner whose title, text, tone and dismissibility the merchant sets in the checkout editor, renders nothing when no text is set, and never lets a critical banner be dismissed. Files go in the extension folder that the Shopify CLI created: the CLI writes shopify.extension.toml.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/checkout/checkout-banner/src/Banner.tsx",
+          "type": "registry:file",
+          "target": "~/extensions/checkout-banner/src/Banner.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/checkout/checkout-banner/locales/en.default.json",
+          "type": "registry:file",
+          "target": "~/extensions/checkout-banner/locales/en.default.json"
+        }
+      ],
+      "docs": "Move the files into the extension folder that `shopify app generate extension` created, and keep the shopify.extension.toml the CLI wrote. Add the target and the four settings from the template's config snippet, then run the Shopify Dev MCP's validate on Banner.tsx."
+    },
+    {
+      "name": "checkout-order-note",
+      "type": "registry:item",
+      "title": "Checkout delivery instructions",
+      "description": "A Shopify checkout block in Preact with s-* components on API version 2026-10. It lets the buyer write delivery instructions and saves them as the order note with a secondary button. It checks the note instruction first, reads the result of every save, and says when saving did not finish. Files go in the extension folder that the Shopify CLI created: the CLI writes shopify.extension.toml.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/checkout/checkout-order-note/src/OrderNote.tsx",
+          "type": "registry:file",
+          "target": "~/extensions/checkout-order-note/src/OrderNote.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/checkout/checkout-order-note/locales/en.default.json",
+          "type": "registry:file",
+          "target": "~/extensions/checkout-order-note/locales/en.default.json"
+        }
+      ],
+      "docs": "Move the files into the extension folder that `shopify app generate extension` created, and keep the shopify.extension.toml the CLI wrote. Add the target from the template's config snippet, then run the Shopify Dev MCP's validate on OrderNote.tsx."
+    },
+    {
+      "name": "checkout-metafield-field",
+      "type": "registry:item",
+      "title": "Checkout choice saved to a cart metafield",
+      "description": "A Shopify checkout block in Preact with s-* components on API version 2026-10. It shows a gift receipt switch and saves the choice to an app-owned cart metafield. It checks the metafield instruction first, writes one change at a time so the last choice wins, reads the result of every write, and says when saving did not finish. Files go in the extension folder that the Shopify CLI created: the CLI writes shopify.extension.toml.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/checkout/checkout-metafield-field/src/MetafieldField.tsx",
+          "type": "registry:file",
+          "target": "~/extensions/checkout-metafield-field/src/MetafieldField.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/checkout/checkout-metafield-field/locales/en.default.json",
+          "type": "registry:file",
+          "target": "~/extensions/checkout-metafield-field/locales/en.default.json"
+        }
+      ],
+      "docs": "Move the files into the extension folder that `shopify app generate extension` created, and keep the shopify.extension.toml the CLI wrote. Add the target and the metafield from the template's config snippet, create an order metafield definition that copies the cart metafield to the order, then run the Shopify Dev MCP's validate on MetafieldField.tsx."
     }
   ]
 }

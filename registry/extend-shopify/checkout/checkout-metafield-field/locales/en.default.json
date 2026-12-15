@@ -1,0 +1,7 @@
+{
+  "name": "Gift receipt",
+  "receipt_label": "Send a gift receipt",
+  "receipt_hint": "Prices stay off the packing slip",
+  "save_unfinished_heading": "Your gift receipt choice didn’t finish saving",
+  "save_unfinished_body": "Check the switch, then try again"
+}

@@ -62,10 +62,16 @@ describe("the checkout and customer account surfaces", () => {
   it("list their fixtures by the names their scenarios use, and only when asked", () => {
     expect(listPreviewSources({ rootDirectory: PROJECT_ROOT, includeFixture: false, surface: "checkout" }).map((source) => source.name)).not.toContain("checkout-runtime-fixture");
     const checkout = listPreviewSources({ rootDirectory: PROJECT_ROOT, includeFixture: true, surface: "checkout" });
-    expect(checkout.map((source) => source.name)).toEqual(["checkout-runtime-fixture", "thank-you-runtime-fixture"]);
+    expect(checkout.map((source) => source.name)).toEqual(expect.arrayContaining(["checkout-runtime-fixture", "thank-you-runtime-fixture"]));
     const account = listPreviewSources({ rootDirectory: PROJECT_ROOT, includeFixture: true, surface: "customer-account" });
     expect(account.map((source) => source.name)).toEqual(["order-status-runtime-fixture", "order-action-runtime-fixture", "profile-runtime-fixture", "account-page-runtime-fixture", "order-page-runtime-fixture"]);
     expect(Object.keys(account.find((source) => source.name === "order-action-runtime-fixture")?.entryPoints ?? {}).sort()).toEqual(["ActionModal", "MenuItem"]);
+  });
+
+  it("bundles the checkout templates without being asked for the fixtures", () => {
+    const names = listPreviewSources({ rootDirectory: PROJECT_ROOT, includeFixture: false, surface: "checkout" }).map((source) => source.name);
+
+    expect(names).toEqual(expect.arrayContaining(["checkout-banner", "checkout-order-note", "checkout-metafield-field"]));
   });
 
   it("writes each surface into its own folder, named for the surface", async () => {
@@ -73,7 +79,7 @@ describe("the checkout and customer account surfaces", () => {
     temporaryDirectories.push(parent);
     const outputDirectory = path.join(parent, "gallery-checkout");
     const results = await buildSurfacePreviews({ outputDirectory, includeFixture: true, surface: "checkout" });
-    expect(results.map((result) => result.name)).toEqual(["checkout-runtime-fixture", "thank-you-runtime-fixture"]);
+    expect(results.map((result) => result.name)).toEqual(expect.arrayContaining(["checkout-runtime-fixture", "thank-you-runtime-fixture"]));
     expect(fs.existsSync(path.join(outputDirectory, "checkout-runtime-fixture", "Block.js"))).toBe(true);
     expect(fs.existsSync(path.join(outputDirectory, "thank-you-runtime-fixture", "Survey.js"))).toBe(true);
   });

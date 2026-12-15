@@ -33,7 +33,16 @@ describe("the extension look tokens", () => {
   it("keeps the measured checkout colours", () => {
     expect(EXTENSION_LOOK_TOKENS["color.action"].value).toBe("#005bd3");
     expect(EXTENSION_LOOK_TOKENS["color.text"].value).toBe("#1c1c1c");
-    expect(EXTENSION_LOOK_TOKENS["color.secondary-fill"].value).toBe("#fafbfb");
+  });
+
+  it("draws a secondary button with no fill of its own and a thin grey border, as Shopify's images show", () => {
+    expect(EXTENSION_LOOK_TOKENS["color.button-secondary-fill"]).toMatchObject({ value: "transparent", basis: "measured" });
+    expect(EXTENSION_LOOK_TOKENS["color.button-secondary-border"]).toMatchObject({ value: "#dedede", basis: "measured" });
+    expect(EXTENSION_LOOK_TOKENS["size.button-border"]).toMatchObject({ value: 1, basis: "derived" });
+  });
+
+  it("does not call the page behind a button the button's fill", () => {
+    expect(EXTENSION_LOOK_TOKENS["color.secondary-fill"].basis).toBe("guessed");
   });
 
   it("writes a number as pixels and leaves a colour as it is", () => {

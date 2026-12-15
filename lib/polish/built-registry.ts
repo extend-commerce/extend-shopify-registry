@@ -4,6 +4,9 @@ import bannedWordsItem from "@/public/r/polish-banned-words.json";
 import checklistsExtensionsItem from "@/public/r/polish-checklists-extensions.json";
 import checklistsItem from "@/public/r/polish-checklists.json";
 import checklistsPosItem from "@/public/r/polish-checklists-pos.json";
+import checkoutBannerItem from "@/public/r/checkout-banner.json";
+import checkoutMetafieldFieldItem from "@/public/r/checkout-metafield-field.json";
+import checkoutOrderNoteItem from "@/public/r/checkout-order-note.json";
 import copyRulesItem from "@/public/r/polish-rules-copy.json";
 import designRulesItem from "@/public/r/polish-rules-design.json";
 import detailPageItem from "@/public/r/detail-page.json";
@@ -108,6 +111,9 @@ const CODE_ITEMS: Record<string, unknown> = {
   "pos-detail-block": posDetailBlockItem,
   "pos-form-modal": posFormModalItem,
   "pos-list-select": posListSelectItem,
+  "checkout-banner": checkoutBannerItem,
+  "checkout-order-note": checkoutOrderNoteItem,
+  "checkout-metafield-field": checkoutMetafieldFieldItem,
 };
 
 function readCodeItem(codeSource: string): z.infer<typeof builtCodeItemSchema> {

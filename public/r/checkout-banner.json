@@ -1,0 +1,22 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "checkout-banner",
+  "type": "registry:item",
+  "title": "Checkout banner",
+  "description": "A Shopify checkout block in Preact with s-* components on API version 2026-10. It shows a banner whose title, text, tone and dismissibility the merchant sets in the checkout editor, renders nothing when no text is set, and never lets a critical banner be dismissed. Files go in the extension folder that the Shopify CLI created: the CLI writes shopify.extension.toml.",
+  "files": [
+    {
+      "path": "registry/extend-shopify/checkout/checkout-banner/src/Banner.tsx",
+      "content": "import \"@shopify/ui-extensions/preact\";\nimport { render } from \"preact\";\nimport { useState } from \"preact/hooks\";\n\nconst BANNER_TONES = [\"info\", \"success\", \"warning\", \"critical\"] as const;\ntype BannerTone = (typeof BANNER_TONES)[number];\ntype SettingValue = string | number | boolean | undefined;\n\nexport default async () => {\n  render(<Extension />, document.body);\n};\n\nfunction readText(setting: SettingValue): string {\n  return typeof setting === \"string\" ? setting.trim() : \"\";\n}\n\nfunction readTone(setting: SettingValue): BannerTone {\n  return BANNER_TONES.find((tone) => tone === setting) ?? \"info\";\n}\n\nfunction splitLines(message: string): string[] {\n  return message.split(/\\n+/).filter((line) => line.trim() !== \"\");\n}\n\nfunction Extension() {\n  // The merchant's own message, so the settings are the only input. They are empty until the merchant fills them in.\n  const settings = shopify.settings.value;\n  const heading = readText(settings.title);\n  const lines = splitLines(readText(settings.message));\n  const tone = readTone(settings.tone);\n  // A dismissal belongs to the message it hid, so a message the merchant edits later shows again.\n  const contentKey = [tone, heading, ...lines].join(\"\\n\");\n  const [dismissedKey, setDismissedKey] = useState<string | null>(null);\n\n  if (heading === \"\" && lines.length === 0) return null;\n  if (dismissedKey === contentKey) return null;\n\n  // A critical banner stays until the problem is gone (EXT-FDB-03).\n  const isDismissible = settings.is_dismissible === true && tone !== \"critical\";\n\n  return (\n    <s-banner heading={heading === \"\" ? undefined : heading} tone={tone} dismissible={isDismissible} onAfterHide={() => setDismissedKey(contentKey)}>\n      {lines.map((line, index) => (\n        <s-paragraph key={`${index}:${line}`}>{line}</s-paragraph>\n      ))}\n    </s-banner>\n  );\n}\n",
+      "type": "registry:file",
+      "target": "~/extensions/checkout-banner/src/Banner.tsx"
+    },
+    {
+      "path": "registry/extend-shopify/checkout/checkout-banner/locales/en.default.json",
+      "content": "{\n  \"name\": \"Checkout banner\"\n}\n",
+      "type": "registry:file",
+      "target": "~/extensions/checkout-banner/locales/en.default.json"
+    }
+  ],
+  "docs": "Move the files into the extension folder that `shopify app generate extension` created, and keep the shopify.extension.toml the CLI wrote. Add the target and the four settings from the template's config snippet, then run the Shopify Dev MCP's validate on Banner.tsx."
+}

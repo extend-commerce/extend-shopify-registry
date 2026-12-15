@@ -1,4 +1,7 @@
 import { type TemplateEntry } from "./catalogue";
+import { CHECKOUT_BANNER_TEMPLATE } from "./checkout-banner-template";
+import { CHECKOUT_METAFIELD_FIELD_TEMPLATE } from "./checkout-metafield-field-template";
+import { CHECKOUT_ORDER_NOTE_TEMPLATE } from "./checkout-order-note-template";
 import { DETAIL_PAGE_TEMPLATE } from "./detail-page-template";
 import { EMPTY_STATE_TEMPLATE } from "./empty-state-template";
 import { LIST_PAGE_TEMPLATE } from "./list-page-template";
@@ -22,4 +25,7 @@ export const REGISTERED_TEMPLATES: readonly TemplateEntry[] = [
   POS_DETAIL_BLOCK_TEMPLATE,
   POS_FORM_MODAL_TEMPLATE,
   POS_LIST_SELECT_TEMPLATE,
+  CHECKOUT_BANNER_TEMPLATE,
+  CHECKOUT_ORDER_NOTE_TEMPLATE,
+  CHECKOUT_METAFIELD_FIELD_TEMPLATE,
 ];

@@ -19,14 +19,25 @@ const BUTTON_STYLES = `
   ${EXTENSION_BASE_STYLES}
   :host { display: inline-block; }
   ${CONTROL_STYLES}
-  .control { min-block-size: var(--ext-size-button-height); padding-inline: var(--ext-space-base); border-radius: var(--ext-radius-button); }
+  .control { min-block-size: var(--ext-size-button-height); padding-inline: var(--ext-space-base); border: var(--ext-size-button-border) solid transparent; border-radius: var(--ext-radius-button); font-weight: var(--ext-font-weight-strong); }
   :host([data-variant="primary"]) .control { background: var(--ext-color-action); color: var(--ext-color-on-action); }
-  :host([data-variant="secondary"]) .control { background: var(--ext-color-secondary-fill); color: var(--ext-color-link); }
+  :host([data-variant="secondary"]) .control { background: var(--ext-color-button-secondary-fill); border-color: var(--ext-color-button-secondary-border); color: var(--ext-color-link); }
   :host([data-tone="critical"][data-variant="primary"]) .control { background: var(--ext-color-critical); }
   :host([data-tone="critical"][data-variant="secondary"]) .control { color: var(--ext-color-critical); }
   :host([data-tone="neutral"][data-variant="primary"]) .control { background: var(--ext-color-text); }
   :host([data-disabled]) { opacity: var(--ext-state-disabled-opacity); }
 `;
+
+/**
+ * Shopify says `auto` is "determined by the button's context" and does not say how. The images show the Cancel in a
+ * modal's secondary-actions slot drawn as a secondary button, so that slot resolves to secondary. Every other
+ * place keeps drawing `auto` as primary, which is a guess.
+ */
+export function resolveVariant(variant: unknown, slot: string | null): "primary" | "secondary" {
+  if (variant === "secondary") return "secondary";
+  if (variant === "primary") return "primary";
+  return slot === "secondary-actions" ? "secondary" : "primary";
+}
 
 function submitClosestForm(source: HTMLElement): void {
   const form = source.closest("form, s-form");
@@ -59,7 +70,7 @@ export class SButtonElement extends ExtensionElement {
     const variant = this.getPropValue("variant");
     const tone = this.getPropValue("tone");
     const disabled = isOn(this.getPropValue("disabled")) || isOn(this.getPropValue("loading"));
-    this.dataset.variant = variant === "secondary" ? "secondary" : "primary";
+    this.dataset.variant = resolveVariant(variant, this.getAttribute("slot"));
     this.dataset.tone = tone === "critical" || tone === "neutral" ? tone : "auto";
     this.toggleAttribute("data-loading", isOn(this.getPropValue("loading")));
     this.toggleAttribute("data-disabled", disabled);

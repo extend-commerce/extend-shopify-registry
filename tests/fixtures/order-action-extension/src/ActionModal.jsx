@@ -33,10 +33,10 @@ function Extension() {
         <s-text>{i18n.translate("body")}</s-text>
         {status === "failed" ? <s-banner tone="critical">{i18n.translate("failed")}</s-banner> : null}
       </s-stack>
-      <s-button slot="primary-action" loading={status === "sending"} onClick={submit}>
+      <s-button variant="primary" slot="primary-action" loading={status === "sending"} onClick={submit}>
         {i18n.translate("submit")}
       </s-button>
-      <s-button slot="secondary-actions" onClick={() => shopify.close()}>
+      <s-button variant="secondary" slot="secondary-actions" onClick={() => shopify.close()}>
         {i18n.translate("cancel")}
       </s-button>
     </s-customer-account-action>

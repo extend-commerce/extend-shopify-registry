@@ -154,10 +154,15 @@ describe("the surface parameter, called the way an agent calls it", () => {
       expect(text).not.toContain("pos-ui");
     });
 
-    it("list_templates says there are none yet", async () => {
+    it("list_templates lists the templates of the surface, or says there are none yet", async () => {
       const { text, isError } = await client.callTool("list_templates", { surface });
 
       expect(isError).toBe(false);
+      if (surface === "checkout") {
+        expect(text.startsWith("Surface: checkout\n\n")).toBe(true);
+        for (const name of ["checkout-banner", "checkout-order-note", "checkout-metafield-field"]) expect(text).toContain(name);
+        return;
+      }
       expect(text).toBe(
         `Surface: ${surface}\n\nNo templates for the ${surface} surface yet. Pass surface "admin" for the admin ones.\n`,
       );
