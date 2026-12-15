@@ -6,6 +6,7 @@ import { HOME_PAGE_TEMPLATE } from "./home-page-template";
 import { IMPORT_PAGE_TEMPLATE } from "./import-page-template";
 import { LIST_PAGE_TEMPLATE } from "./list-page-template";
 import { ONBOARDING_TEMPLATE } from "./onboarding-template";
+import { REPORT_PAGE_TEMPLATE } from "./report-page-template";
 import { POS_ACTION_MENU_ITEM_TEMPLATE } from "./pos-action-menu-item-template";
 import { POS_DETAIL_BLOCK_TEMPLATE } from "./pos-detail-block-template";
 import { POS_FORM_MODAL_TEMPLATE } from "./pos-form-modal-template";
@@ -23,6 +24,7 @@ export const REGISTERED_TEMPLATES: readonly TemplateEntry[] = [
   HOME_PAGE_TEMPLATE,
   CREATE_PAGE_TEMPLATE,
   IMPORT_PAGE_TEMPLATE,
+  REPORT_PAGE_TEMPLATE,
   POS_SMART_GRID_TILE_TEMPLATE,
   POS_ACTION_MENU_ITEM_TEMPLATE,
   POS_DETAIL_BLOCK_TEMPLATE,

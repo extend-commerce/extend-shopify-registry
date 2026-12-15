@@ -20,6 +20,7 @@ import { getListPageScene } from "./list-page-sample-data";
 import { HomePagePreview } from "./home-page-preview";
 import { OnboardingPreview } from "./onboarding-preview";
 import { type PreviewSelection } from "./preview-definitions";
+import { ReportPagePreview } from "./report-page-preview";
 import { SettingsPagePreview } from "./settings-page-preview";
 
 const LEARN_MORE_URL = "https://help.shopify.com";
@@ -109,6 +110,7 @@ const PREVIEW_RENDERERS: Record<string, (selection: PreviewSelection) => ReactNo
   "home-page": (selection) => <HomePagePreview selection={selection} />,
   "create-page": (selection) => <CreatePagePreview selection={selection} />,
   "import-page": (selection) => <ImportPagePreview selection={selection} />,
+  "report-page": (selection) => <ReportPagePreview selection={selection} />,
 };
 
 export function TemplatePreview({
