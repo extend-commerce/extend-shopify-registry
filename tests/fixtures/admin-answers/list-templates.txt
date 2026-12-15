@@ -50,3 +50,10 @@ Call get_template with a name to get the code.
 - Surface: admin app page
 - When to use: A page for creating one resource your app owns, like a price list. Start the new-resource route here. For a Shopify resource such as a product, use the admin's own create flow instead of this page.
 - Gallery: <origin>/gallery/create-page
+
+## import-page
+
+- Title: Import page
+- Surface: admin app page
+- When to use: A page for a job your app runs on its server, such as importing a CSV of price lists. The merchant picks a file, starts the job, and comes back to the same page to see progress and the rows that need a fix. The list page's Import action should open this page.
+- Gallery: <origin>/gallery/import-page

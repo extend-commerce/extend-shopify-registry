@@ -179,3 +179,38 @@ describe("the create page preview", () => {
     expect(createPage.stateHints?.created).toContain("toast");
   });
 });
+
+describe("the import page preview", () => {
+  const importPage = PREVIEW_DEFINITIONS["import-page"];
+
+  it("offers every job state, including a lost connection that is not a failure, and the worst case", () => {
+    expect(importPage.states.map((state) => state.key)).toEqual([
+      "no-file",
+      "wrong-type",
+      "too-large",
+      "ready",
+      "uploading",
+      "running-unknown",
+      "running",
+      "canceling",
+      "canceled",
+      "all-imported",
+      "some-failed",
+      "all-failed",
+      "job-failed",
+      "job-failed-nothing",
+      "job-failed-unknown",
+      "progress-unavailable",
+      "worst-case",
+    ]);
+  });
+
+  it("tells the engineer that a lost connection is not a failed import", () => {
+    expect(importPage.stateHints?.["progress-unavailable"]).toContain("did not fail");
+  });
+
+  it("explains how to reach the cancel result and how a failed job retries", () => {
+    expect(importPage.stateHints?.running).toContain("Cancel import");
+    expect(importPage.stateHints?.["job-failed"]).toContain("same file");
+  });
+});

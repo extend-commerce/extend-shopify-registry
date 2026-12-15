@@ -12,6 +12,7 @@ import emptyStatesRulesItem from "@/public/r/polish-rules-empty-states.json";
 import errorsRulesItem from "@/public/r/polish-rules-errors.json";
 import formsRulesItem from "@/public/r/polish-rules-forms.json";
 import layoutRulesItem from "@/public/r/polish-rules-layout.json";
+import importPageItem from "@/public/r/import-page.json";
 import listPageItem from "@/public/r/list-page.json";
 import listPageSavedViewsItem from "@/public/r/list-page-saved-views.json";
 import homePageItem from "@/public/r/home-page.json";
@@ -100,6 +101,7 @@ const CODE_ITEMS: Record<string, unknown> = {
   "home-page": homePageItem,
   "home-page-theme-extensions": homePageThemeExtensionsItem,
   "create-page": createPageItem,
+  "import-page": importPageItem,
   "pos-smart-grid-tile": posSmartGridTileItem,
   "pos-action-menu-item": posActionMenuItemItem,
   "pos-detail-block": posDetailBlockItem,

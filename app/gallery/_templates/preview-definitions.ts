@@ -163,6 +163,36 @@ export const PREVIEW_DEFINITIONS: Record<string, PreviewDefinition> = {
       "nothing-picked": "Press Add products to open the picker.",
     },
   },
+  "import-page": {
+    navLabel: "Price lists",
+    states: [
+      { key: "no-file", label: "No file" },
+      { key: "wrong-type", label: "Wrong type" },
+      { key: "too-large", label: "Too large" },
+      { key: "ready", label: "Ready" },
+      { key: "uploading", label: "Uploading" },
+      { key: "running-unknown", label: "Running, unknown total" },
+      { key: "running", label: "Running" },
+      { key: "canceling", label: "Canceling" },
+      { key: "canceled", label: "Canceled" },
+      { key: "all-imported", label: "All imported" },
+      { key: "some-failed", label: "Some rows failed" },
+      { key: "all-failed", label: "All rows failed" },
+      { key: "job-failed", label: "Job failed" },
+      { key: "job-failed-nothing", label: "Job failed, nothing imported" },
+      { key: "job-failed-unknown", label: "Job failed, count unknown" },
+      { key: "progress-unavailable", label: "Progress unavailable" },
+      { key: "worst-case", label: "Worst case" },
+    ],
+    options: [],
+    stateHints: {
+      ready: "Press Start import. The preview starts the upload. Leaving the page does not stop a running import.",
+      running: "Press Cancel import. The preview shows the canceling moment, then what was imported before it stopped.",
+      "job-failed": "Press Try again. The preview runs the same file again.",
+      "some-failed": "Press Upload fixed file. The preview returns to choosing a file.",
+      "progress-unavailable": "Press Check progress. The import did not fail. The preview shows the running job.",
+    },
+  },
 };
 
 function pickChoice(choices: PreviewChoice[], value: string | string[] | undefined): string {

@@ -756,6 +756,41 @@
         }
       ],
       "docs": "Load https://cdn.shopify.com/shopifycloud/polaris-2.js on the page (inside the Shopify admin it is already there). Call your backend in onCreate, and make that create idempotent: a save that times out may still have created the price list. Open the new price list from onCreated."
+    },
+    {
+      "name": "import-page",
+      "type": "registry:block",
+      "title": "Import page",
+      "description": "A page for a job the app runs on its server, such as importing a CSV of price lists: a drop zone, upload and running progress, a lost-connection state that is not a failure, and a paginated table of row errors with a CSV download. The job keeps running when the merchant leaves the page. Sample domain is a price list.",
+      "devDependencies": [
+        "@shopify/polaris-types@2.0.0"
+      ],
+      "registryDependencies": [
+        "@extend-shopify/use-wc"
+      ],
+      "files": [
+        {
+          "path": "registry/extend-shopify/blocks/import-page/import-page.tsx",
+          "type": "registry:component",
+          "target": "components/import-page/import-page.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/import-page/import-page-sections.tsx",
+          "type": "registry:component",
+          "target": "components/import-page/import-page-sections.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/import-page/import-page-states.tsx",
+          "type": "registry:component",
+          "target": "components/import-page/import-page-states.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/import-page/import-job.ts",
+          "type": "registry:component",
+          "target": "components/import-page/import-job.ts"
+        }
+      ],
+      "docs": "Load https://cdn.shopify.com/shopifycloud/polaris-2.js on the page (inside the Shopify admin it is already there). Pass the job from your server. Leaving the page does not cancel it."
     }
   ]
 }

@@ -11,6 +11,7 @@ import { type SavedView, type SavedViewParameters } from "@/registry/extend-shop
 
 import { CreatePagePreview } from "./create-page-preview";
 import { DetailPagePreview } from "./detail-page-preview";
+import { ImportPagePreview } from "./import-page-preview";
 import { EmptyStatePreview } from "./empty-state-preview";
 import { type TableDataset } from "../_lib/table-data-messages";
 import { useReceivedTableDataset } from "../_lib/use-received-table-dataset";
@@ -107,6 +108,7 @@ const PREVIEW_RENDERERS: Record<string, (selection: PreviewSelection) => ReactNo
   onboarding: (selection) => <OnboardingPreview selection={selection} />,
   "home-page": (selection) => <HomePagePreview selection={selection} />,
   "create-page": (selection) => <CreatePagePreview selection={selection} />,
+  "import-page": (selection) => <ImportPagePreview selection={selection} />,
 };
 
 export function TemplatePreview({
