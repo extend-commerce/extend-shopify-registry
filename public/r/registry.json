@@ -862,6 +862,54 @@
         }
       ],
       "docs": "Load https://cdn.shopify.com/shopifycloud/polaris-2.js on the page (inside the Shopify admin it is already there). Keep the chosen range in the URL and pass it back in. Use useLatestRangeLoad so a slow answer for an older range cannot replace a newer one. Installing this block also installs the list page, which the breakdown reuses."
+    },
+    {
+      "name": "pos-cart-line-action",
+      "type": "registry:item",
+      "title": "POS cart line discount",
+      "description": "A Shopify POS action menu item and its full-screen modal for the cart line staff have open, in Preact with s-* components on API version 2026-10. Staff discount that line by a percent or an amount per unit, with a reason. It reads the Cart Line Item API and writes with setLineItemDiscount and addLineItemProperties. Files go in the extension folder that the Shopify CLI created: the CLI writes shopify.extension.toml.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/pos/pos-cart-line-action/src/MenuItem.tsx",
+          "type": "registry:file",
+          "target": "~/extensions/pos-cart-line-action/src/MenuItem.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/pos/pos-cart-line-action/src/ActionModal.tsx",
+          "type": "registry:file",
+          "target": "~/extensions/pos-cart-line-action/src/ActionModal.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/pos/pos-cart-line-action/locales/en.default.json",
+          "type": "registry:file",
+          "target": "~/extensions/pos-cart-line-action/locales/en.default.json"
+        }
+      ],
+      "docs": "Move the files into the extension folder that `shopify app generate extension` created, and keep the shopify.extension.toml the CLI wrote. Add the two targets from the template's config snippet, then run the Shopify Dev MCP's validate on each file."
+    },
+    {
+      "name": "pos-order-items-action",
+      "type": "registry:item",
+      "title": "POS order items for repair",
+      "description": "A Shopify POS action menu item and its full-screen modal for the order staff have open, in Preact with s-* components on API version 2026-10. Staff choose items and quantities from the order, add a note and send them to the app's own backend, for example a repair team, with the session token and an idempotency key. It reads every page of the order's lines with the Direct API. It is not a return: POS does returns itself. Files go in the extension folder that the Shopify CLI created: the CLI writes shopify.extension.toml.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/pos/pos-order-items-action/src/MenuItem.tsx",
+          "type": "registry:file",
+          "target": "~/extensions/pos-order-items-action/src/MenuItem.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/pos/pos-order-items-action/src/ActionModal.tsx",
+          "type": "registry:file",
+          "target": "~/extensions/pos-order-items-action/src/ActionModal.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/pos/pos-order-items-action/locales/en.default.json",
+          "type": "registry:file",
+          "target": "~/extensions/pos-order-items-action/locales/en.default.json"
+        }
+      ],
+      "docs": "Move the files into the extension folder that `shopify app generate extension` created, and keep the shopify.extension.toml the CLI wrote. Add the two targets from the template's config snippet, then run the Shopify Dev MCP's validate on each file."
     }
   ]
 }

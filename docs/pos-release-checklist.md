@@ -98,9 +98,9 @@ pnpm dev
 When it says `Ready`, open these pages. They need the new pinned commit from step 3, because the calibration page loads Shopify's screenshots from it.
 
 - `http://localhost:3000/gallery/pos-look`: the calibration page. It is not linked from the site. Read the list of guessed tokens, then go through all 40 tags. Next to each, Shopify's screenshot should look like the stand-in. Where it does not, read the note, then decide whether the look changed or Shopify zoomed the image.
-- The five templates, each on iPad and iPhone and in every state: `/gallery/pos-smart-grid-tile`, `/gallery/pos-action-menu-item`, `/gallery/pos-detail-block`, `/gallery/pos-form-modal`, `/gallery/pos-list-select`.
+- The templates, each on iPad and iPhone and in every state: `/gallery/pos-smart-grid-tile`, `/gallery/pos-action-menu-item`, `/gallery/pos-detail-block`, `/gallery/pos-form-modal`, `/gallery/pos-list-select`, `/gallery/pos-cart-line-action`, `/gallery/pos-order-items-action`.
 
-Done when you have looked at all five templates and the 40 comparisons, and every difference is either fixed or written in the pull request.
+Done when you have looked at every template and the 40 comparisons, and every difference is either fixed or written in the pull request.
 
 ## 5. Update the API version
 
