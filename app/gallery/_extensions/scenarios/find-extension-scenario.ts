@@ -1,3 +1,6 @@
+import { ACCOUNT_ORDER_ACTION_SCENARIO } from "./account-order-action-scenario";
+import { ACCOUNT_ORDER_STATUS_BLOCK_SCENARIO } from "./account-order-status-block-scenario";
+import { ACCOUNT_PROFILE_BLOCK_SCENARIO } from "./account-profile-block-scenario";
 import type { ExtensionScenario } from "./extension-scenario";
 
 /**
@@ -5,7 +8,11 @@ import type { ExtensionScenario } from "./extension-scenario";
  * scenario file here and its folder under `registry/extend-shopify/<surface>/<name>/`. The scenario's name is the
  * template name, and the bundled target files are served from `/gallery-<surface>/<name>/`.
  */
-const TEMPLATE_SCENARIOS: readonly ExtensionScenario[] = [];
+const TEMPLATE_SCENARIOS: readonly ExtensionScenario[] = [
+  ACCOUNT_ORDER_STATUS_BLOCK_SCENARIO,
+  ACCOUNT_ORDER_ACTION_SCENARIO,
+  ACCOUNT_PROFILE_BLOCK_SCENARIO,
+];
 
 /**
  * Finds the scenario of a checkout or customer account preview by template name. The throwaway test extensions

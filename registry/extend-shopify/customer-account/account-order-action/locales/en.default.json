@@ -1,0 +1,12 @@
+{
+  "name": "Email invoice",
+  "menu_item": "Email invoice",
+  "heading": "Email the invoice",
+  "body": "We’ll email the invoice to the address on your account",
+  "summary": "Order {{name}}, placed {{date}}, total {{total}}",
+  "send": "Email invoice",
+  "cancel": "Cancel",
+  "toast_requested": "Invoice requested",
+  "failed_heading": "The invoice request didn’t finish",
+  "failed_body": "Check your email in a few minutes. If the invoice hasn’t arrived, send the request again."
+}

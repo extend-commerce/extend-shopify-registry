@@ -1,0 +1,22 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "account-profile-block",
+  "type": "registry:item",
+  "title": "Customer account profile block",
+  "description": "A Shopify customer account block for the profile page, in Preact with s-* components on API version 2026-10. It is a section with a heading, one sentence and a link that opens your full-page extension. Files go in the extension folder that the Shopify CLI created: the CLI writes shopify.extension.toml.",
+  "files": [
+    {
+      "path": "registry/extend-shopify/customer-account/account-profile-block/src/ProfileBlock.tsx",
+      "content": "import \"@shopify/ui-extensions/preact\";\nimport { render } from \"preact\";\n\n// The handle of your full-page extension, from its shopify.extension.toml. The page cannot be in this extension's toml.\nconst PAGE_HANDLE = \"wishlist\";\n\nexport default async () => {\n  render(<Extension />, document.body);\n};\n\nfunction Extension() {\n  const { i18n } = shopify;\n  return (\n    <s-section heading={i18n.translate(\"heading\")}>\n      <s-stack gap=\"base\">\n        <s-text>{i18n.translate(\"body\")}</s-text>\n        <s-link href={`extension:${PAGE_HANDLE}/`}>{i18n.translate(\"open\")}</s-link>\n      </s-stack>\n    </s-section>\n  );\n}\n",
+      "type": "registry:file",
+      "target": "~/extensions/account-profile-block/src/ProfileBlock.tsx"
+    },
+    {
+      "path": "registry/extend-shopify/customer-account/account-profile-block/locales/en.default.json",
+      "content": "{\n  \"name\": \"Wishlist link\",\n  \"heading\": \"Your wishlist\",\n  \"body\": \"Keep the things you want to come back to\",\n  \"open\": \"Open your wishlist\"\n}\n",
+      "type": "registry:file",
+      "target": "~/extensions/account-profile-block/locales/en.default.json"
+    }
+  ],
+  "docs": "Move the files into the extension folder that `shopify app generate extension` created, and keep the shopify.extension.toml the CLI wrote. Add the target from the template's config snippet, set PAGE_HANDLE to the handle of your full-page extension, then run the Shopify Dev MCP's validate on ProfileBlock.tsx."
+}

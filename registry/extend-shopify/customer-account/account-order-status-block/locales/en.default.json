@@ -1,0 +1,15 @@
+{
+  "name": "Order points",
+  "earned_heading": {
+    "one": "You earned {{points}} point from this order",
+    "other": "You earned {{points}} points from this order"
+  },
+  "balance": {
+    "one": "Your balance is {{points}} point",
+    "other": "Your balance is {{points}} points"
+  },
+  "tier": "Your tier is {{tier}}",
+  "error_heading": "Points for this order didn’t load",
+  "error_body": "Check your connection, then try again",
+  "try_again": "Try again"
+}
