@@ -64,10 +64,11 @@ describe("the tag list", () => {
 });
 
 describe("props, values, events and slots", () => {
-  it.each(EXTENSION_ELEMENT_CLASSES.map((elementClass) => [elementClass.spec.tag, elementClass.spec] as const))("%s matches both surfaces", (tag, spec) => {
-    for (const shapes of [checkoutShapes, accountShapes]) {
-      const shape = shapes[tag];
-      if (!shape) throw new Error(`${tag} is missing from a surface`);
+  it.each(EXTENSION_ELEMENT_CLASSES.map((elementClass) => [elementClass.spec.tag, elementClass.spec] as const))("%s matches the surfaces that have it", (tag, spec) => {
+    const shapesWithTag = [checkoutShapes, accountShapes].flatMap((shapes) => (shapes[tag] ? [shapes[tag]] : []));
+    // A customer account tag, such as `s-menu`, is missing from checkout. It has to be in at least one surface.
+    expect(shapesWithTag.length, `${tag} is missing from both surfaces`).toBeGreaterThan(0);
+    for (const shape of shapesWithTag) {
       const packageProps = Object.keys(shape.props);
       const specProps = Object.keys(spec.props);
       expect({ missingProps: difference(packageProps, specProps), extraProps: difference(specProps, packageProps) }).toEqual({ missingProps: [], extraProps: [] });

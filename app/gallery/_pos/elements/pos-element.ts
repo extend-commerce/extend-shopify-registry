@@ -61,7 +61,8 @@ export class PosElement extends HTMLElement {
   static #defineAccessors(elementClass: PosElementClass): void {
     for (const name of Object.keys(elementClass.spec.props)) {
       // `id` and the like belong to every element already. Replacing them would break getElementById.
-      if (name in HTMLElement.prototype) continue;
+      // The package types list a method such as `hideOverlay` as a property, and a class or its parent defines it as a method.
+      if (name in HTMLElement.prototype || name in elementClass.prototype) continue;
       Object.defineProperty(elementClass.prototype, name, {
         configurable: true,
         enumerable: true,
