@@ -21,7 +21,11 @@ export type CreatePriceListFields = {
   adjustment: PriceAdjustment;
   /** Kept as text, because that is what the number field gives back. Ignored unless adjustment is percent. */
   percentOff: string;
-  productIds: string[];
+  /**
+   * The whole product selection, one entry per product, made with `toProductSelection`. An entry names the
+   * product and the variants picked for it, so changing only the variants changes the form and shows the save bar.
+   */
+  productSelection: string[];
 };
 
 export type CreatePriceListDraft = {
@@ -39,7 +43,7 @@ export const EMPTY_CREATE_PRICE_LIST: CreatePriceListFields = {
   catalogUrl: "",
   adjustment: "none",
   percentOff: "",
-  productIds: [],
+  productSelection: [],
 };
 
 export type IdempotencyKeyHolder = {
@@ -114,18 +118,28 @@ export function validateCreatePriceList(fields: CreatePriceListFields): FieldErr
   return errors;
 }
 
-export function productsForIds(ids: readonly string[], known: readonly ProductPick[]): ProductPick[] {
-  const productsById = new Map(known.map((product) => [product.id, product]));
-  return ids.flatMap((id) => {
-    const product = productsById.get(id);
+/** One product with the variants picked for it. The same product with other variants has another key. */
+export function toProductSelectionKey(product: ProductPick): string {
+  return JSON.stringify([product.id, ...product.variantIds]);
+}
+
+export function toProductSelection(products: readonly ProductPick[]): string[] {
+  return products.map(toProductSelectionKey);
+}
+
+export function productsForSelection(selection: readonly string[], known: readonly ProductPick[]): ProductPick[] {
+  const productsByKey = new Map(known.map((product) => [toProductSelectionKey(product), product]));
+  return selection.flatMap((key) => {
+    const product = productsByKey.get(key);
     return product ? [product] : [];
   });
 }
 
+/** Keeps every version of a product the merchant has picked, so Discard can bring back the saved variants. */
 export function mergeKnownProducts(current: readonly ProductPick[], next: readonly ProductPick[]): ProductPick[] {
-  const productsById = new Map(current.map((product) => [product.id, product]));
-  for (const product of next) productsById.set(product.id, product);
-  return [...productsById.values()];
+  const productsByKey = new Map(current.map((product) => [toProductSelectionKey(product), product]));
+  for (const product of next) productsByKey.set(toProductSelectionKey(product), product);
+  return [...productsByKey.values()];
 }
 
 export function toCreatePriceListDraft(fields: CreatePriceListFields, known: readonly ProductPick[]): CreatePriceListDraft {
@@ -135,6 +149,6 @@ export function toCreatePriceListDraft(fields: CreatePriceListFields, known: rea
     catalogUrl: fields.catalogUrl,
     adjustment: fields.adjustment,
     percentOff: fields.adjustment === "percent" ? fields.percentOff : "",
-    products: productsForIds(fields.productIds, known),
+    products: productsForSelection(fields.productSelection, known),
   };
 }

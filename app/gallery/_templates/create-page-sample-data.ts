@@ -1,4 +1,4 @@
-import { EMPTY_CREATE_PRICE_LIST, type CreatePriceListFields } from "@/registry/extend-shopify/blocks/create-page/create-price-list";
+import { EMPTY_CREATE_PRICE_LIST, toProductSelection, type CreatePriceListFields } from "@/registry/extend-shopify/blocks/create-page/create-price-list";
 import { type ProductPick } from "@/registry/extend-shopify/blocks/products-section/product-picks";
 
 const MANY_PRODUCT_COUNT = 240;
@@ -90,11 +90,11 @@ const WORST_CASE_FIELDS: CreatePriceListFields = {
   catalogUrl: "https://example.com/wholesale/international-distributor-contract-pricing-for-enterprise-accounts",
   adjustment: "percent",
   percentOff: "100",
-  productIds: WORST_CASE_PRODUCTS.map((product) => product.id),
+  productSelection: toProductSelection(WORST_CASE_PRODUCTS),
 };
 
 function withProducts(fields: CreatePriceListFields, products: ProductPick[], save: CreateSaveMode): CreatePageScene {
-  return { fields: { ...fields, productIds: products.map((product) => product.id) }, products, save };
+  return { fields: { ...fields, productSelection: toProductSelection(products) }, products, save };
 }
 
 // A create page has nothing saved, so a typed draft opens with the save bar already showing.

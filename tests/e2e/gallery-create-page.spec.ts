@@ -251,6 +251,31 @@ test.describe("the resource picker", () => {
     await expect(frame.getByText("Blue sweater", { exact: true })).toBeVisible();
   });
 
+  test("a variant-only change shows the save bar, and Discard puts the variants back", async ({ page }) => {
+    await page.goto("/gallery/create-page?state=nothing-picked");
+    const frame = previewFrame(page);
+    const saveBar = frame.getByRole("region", { name: "Save bar" });
+    const first = await openPicker(page);
+    await first.getByRole("checkbox", { name: "Blue sweater", exact: true }).check();
+    await confirmPicker(first);
+    await frame.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(frame.getByRole("status").filter({ hasText: "Price list created" })).toBeVisible();
+    await expect(saveBar).toBeHidden();
+    await expect(frame.getByText("Small, Large")).toBeVisible();
+
+    const second = await openPicker(page);
+    await second.getByRole("checkbox", { name: "Large", exact: true }).uncheck();
+    await confirmPicker(second);
+
+    await expect(frame.getByText("Variants changed on 1 product")).toBeVisible();
+    await expect(saveBar).toBeVisible();
+
+    await discardChanges(page);
+
+    await expect(saveBar).toBeHidden();
+    await expect(frame.getByText("Small, Large")).toBeVisible();
+  });
+
   test("empties the list when every product is unticked", async ({ page }) => {
     await page.goto("/gallery/create-page?state=nothing-picked");
     const frame = previewFrame(page);

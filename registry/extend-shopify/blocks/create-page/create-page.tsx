@@ -13,8 +13,9 @@ import {
   createIdempotencyKeyHolder,
   EMPTY_CREATE_PRICE_LIST,
   mergeKnownProducts,
-  productsForIds,
+  productsForSelection,
   readCreateSaveFailure,
+  toProductSelection,
   toCreatePriceListDraft,
   validateCreatePriceList,
   withCreateTimeout,
@@ -103,7 +104,7 @@ function useCreateForm({
 
   function applyProducts(next: ProductPick[]): void {
     setKnownProducts((current) => mergeKnownProducts(current, next));
-    form.setValue("productIds", next.map((product) => product.id));
+    form.setValue("productSelection", toProductSelection(next));
   }
 
   function discard(): void {
@@ -120,7 +121,7 @@ function useCreateForm({
   return {
     saveBarId,
     form,
-    displayedProducts: productsForIds(form.values.productIds, knownProducts),
+    displayedProducts: productsForSelection(form.values.productSelection, knownProducts),
     productsGeneration,
     saveFailure,
     applyProducts,

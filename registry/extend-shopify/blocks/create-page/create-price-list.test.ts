@@ -6,13 +6,15 @@ import {
   createIdempotencyKeyHolder,
   EMPTY_CREATE_PRICE_LIST,
   mergeKnownProducts,
-  productsForIds,
+  productsForSelection,
   readCreateSaveFailure,
+  toProductSelection,
   toCreatePriceListDraft,
   validateCreatePriceList,
   withCreateTimeout,
   type CreatePriceListFields,
 } from "./create-price-list";
+import { areValuesEqual } from "@/registry/extend-shopify/hooks/use-save-bar-form";
 import { type ProductPick } from "../products-section/product-picks";
 
 const VALID: CreatePriceListFields = {
@@ -25,7 +27,13 @@ const VALID: CreatePriceListFields = {
 const SWEATER: ProductPick = {
   id: "gid://shopify/Product/1",
   title: "Blue sweater",
-  variantIds: [],
+  variantIds: ["gid://shopify/ProductVariant/1", "gid://shopify/ProductVariant/2"],
+  variantTitles: ["Small", "Large"],
+};
+
+const SMALL_ONLY: ProductPick = {
+  ...SWEATER,
+  variantIds: ["gid://shopify/ProductVariant/1"],
   variantTitles: ["Small"],
 };
 
@@ -61,7 +69,7 @@ describe("validateCreatePriceList", () => {
 
 describe("toCreatePriceListDraft", () => {
   it("keeps the products in list order and drops a percent that the form is not showing", () => {
-    const fields: CreatePriceListFields = { ...VALID, percentOff: "15", productIds: [SWEATER.id, "missing"] };
+    const fields: CreatePriceListFields = { ...VALID, percentOff: "15", productSelection: [...toProductSelection([SWEATER]), "missing"] };
 
     expect(toCreatePriceListDraft(fields, [SWEATER])).toEqual({
       name: VALID.name,
@@ -74,23 +82,44 @@ describe("toCreatePriceListDraft", () => {
   });
 
   it("sends the percent when the adjustment is percent off", () => {
-    const fields: CreatePriceListFields = { ...VALID, adjustment: "percent", percentOff: "15", productIds: [] };
+    const fields: CreatePriceListFields = { ...VALID, adjustment: "percent", percentOff: "15", productSelection: [] };
 
     expect(toCreatePriceListDraft(fields, []).percentOff).toBe("15");
   });
 });
 
 describe("mergeKnownProducts", () => {
-  it("keeps a product the form already knows and replaces it when the same id comes back with a new title", () => {
+  it("replaces a product the form already knows when the same product and variants come back with a new title", () => {
     const renamed = { ...SWEATER, title: "Blue sweater, large" };
 
     expect(mergeKnownProducts([SWEATER], [renamed]).map((product) => product.title)).toEqual(["Blue sweater, large"]);
   });
+
+  it("keeps both versions of a product whose variants changed, so Discard can bring the first back", () => {
+    expect(mergeKnownProducts([SWEATER], [SMALL_ONLY])).toEqual([SWEATER, SMALL_ONLY]);
+  });
 });
 
-describe("productsForIds", () => {
-  it("follows the id order and skips an id with no product", () => {
-    expect(productsForIds(["missing", SWEATER.id], [SWEATER])).toEqual([SWEATER]);
+describe("productsForSelection", () => {
+  it("follows the selection order and skips an entry with no product", () => {
+    expect(productsForSelection(["missing", ...toProductSelection([SWEATER])], [SWEATER])).toEqual([SWEATER]);
+  });
+
+  it("gives the version of the product with the variants that were selected", () => {
+    const known = [SWEATER, SMALL_ONLY];
+
+    expect(productsForSelection(toProductSelection([SMALL_ONLY]), known)).toEqual([SMALL_ONLY]);
+    expect(productsForSelection(toProductSelection([SWEATER]), known)).toEqual([SWEATER]);
+  });
+});
+
+describe("the form's product selection", () => {
+  it("differs when only the selected variants of a product differ, so the save bar shows", () => {
+    const saved = { ...VALID, productSelection: toProductSelection([SWEATER]) };
+    const variantsChanged = { ...VALID, productSelection: toProductSelection([SMALL_ONLY]) };
+
+    expect(areValuesEqual(variantsChanged, saved)).toBe(false);
+    expect(areValuesEqual({ ...saved }, saved)).toBe(true);
   });
 });
 
