@@ -9,6 +9,7 @@ import { SavedViews } from "@/registry/extend-shopify/blocks/list-page/saved-vie
 import { readCellValue, type TableRow } from "@/registry/extend-shopify/blocks/list-page/table-columns";
 import { type SavedView, type SavedViewParameters } from "@/registry/extend-shopify/blocks/list-page/saved-views-query";
 
+import { CreatePagePreview } from "./create-page-preview";
 import { DetailPagePreview } from "./detail-page-preview";
 import { EmptyStatePreview } from "./empty-state-preview";
 import { type TableDataset } from "../_lib/table-data-messages";
@@ -105,6 +106,7 @@ const PREVIEW_RENDERERS: Record<string, (selection: PreviewSelection) => ReactNo
   "empty-state": (selection) => <EmptyStatePreview selection={selection} />,
   onboarding: (selection) => <OnboardingPreview selection={selection} />,
   "home-page": (selection) => <HomePagePreview selection={selection} />,
+  "create-page": (selection) => <CreatePagePreview selection={selection} />,
 };
 
 export function TemplatePreview({

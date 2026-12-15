@@ -59,6 +59,16 @@ export function TextAreaField({ value, onValueChange, onFieldBlur, fieldRef, ...
   return <s-text-area ref={ref} {...fieldProps} />;
 }
 
+type UrlFieldProps = Omit<ComponentProps<"s-url-field">, "ref" | "value" | "error"> &
+  FieldBehaviour & { value: string; onValueChange: (value: string) => void };
+
+export function UrlField({ value, onValueChange, onFieldBlur, fieldRef, ...fieldProps }: UrlFieldProps) {
+  const ref = useRef<HTMLElementTagNameMap["s-url-field"]>(null);
+  useTextBinding(ref, "s-url-field", value, onValueChange, onFieldBlur);
+  useFieldRef(ref, fieldRef);
+  return <s-url-field ref={ref} {...fieldProps} />;
+}
+
 type NumberFieldProps = Omit<ComponentProps<"s-number-field">, "ref" | "value" | "error"> &
   FieldBehaviour & { value: string; onValueChange: (value: string) => void };
 

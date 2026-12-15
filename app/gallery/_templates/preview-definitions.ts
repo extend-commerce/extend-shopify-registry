@@ -138,6 +138,31 @@ export const PREVIEW_DEFINITIONS: Record<string, PreviewDefinition> = {
       partial: "Customers on a list failed. Press Retry on that metric. The other metrics stay.",
     },
   },
+  "create-page": {
+    navLabel: "Price lists",
+    states: [
+      { key: "untouched", label: "Untouched" },
+      { key: "dirty", label: "Dirty" },
+      { key: "invalid", label: "Invalid" },
+      { key: "saving", label: "Saving" },
+      { key: "save-failed", label: "Save failed" },
+      { key: "unfinished", label: "Unfinished" },
+      { key: "created", label: "Created" },
+      { key: "nothing-picked", label: "Nothing picked" },
+      { key: "many-products", label: "Many products" },
+      { key: "worst-case", label: "Worst case" },
+    ],
+    options: [],
+    stateHints: {
+      dirty: "The form opens on typed values, so the save bar is already showing. Discard clears them.",
+      invalid: "Press Save. Every error shows and focus moves to the name.",
+      saving: "Press Save. The save takes a moment.",
+      "save-failed": "Press Save. The preview makes every save fail.",
+      unfinished: "Press Save. The preview never answers, so after 10 seconds the page says the save didn’t finish. Retry sends the same key.",
+      created: "Press Save. The preview shows the toast and records the create.",
+      "nothing-picked": "Press Add products to open the picker.",
+    },
+  },
 };
 
 function pickChoice(choices: PreviewChoice[], value: string | string[] | undefined): string {

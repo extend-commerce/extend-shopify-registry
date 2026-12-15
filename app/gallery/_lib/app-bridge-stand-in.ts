@@ -1,7 +1,9 @@
 // The gallery preview runs outside the Shopify admin, where App Bridge does not exist. Templates call
-// the real `shopify.saveBar` and `shopify.toast` and render `<ui-save-bar>`, so the preview supplies
-// the same surface here. It is only the preview's: it draws a bar and a toast the admin would draw.
+// the real `shopify.saveBar`, `shopify.toast` and `shopify.resourcePicker`, so the preview supplies
+// the same surface here. It is only the preview's: a bar, a toast and a labelled picker dialog.
 // It installs nothing when a real `shopify` is already on the page.
+
+import { openResourcePickerStandIn } from "./resource-picker-stand-in";
 
 const SAVE_BAR_TAG = "ui-save-bar";
 const BAR_HEIGHT_REM = 3.5;
@@ -165,6 +167,7 @@ export function installAppBridgeStandIn(): void {
       toggle: async (id: string) => findSaveBar(id).toggle(),
     },
     toast: { show: showToast },
+    resourcePicker: openResourcePickerStandIn,
   };
   Object.defineProperty(window, "shopify", {
     configurable: true,

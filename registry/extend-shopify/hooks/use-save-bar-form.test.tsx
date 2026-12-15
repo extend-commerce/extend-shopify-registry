@@ -216,3 +216,29 @@ describe("useSaveBarForm", () => {
     container.remove();
   });
 });
+
+describe("useSaveBarForm with starting values", () => {
+  function DraftProbe(): ReactElement {
+    form = useSaveBarForm({
+      saveBarId: "test-bar",
+      savedValues: { ...SAVED, name: "" },
+      initialValues: SAVED,
+      validate,
+      onSave,
+    });
+    return <div />;
+  }
+
+  it("opens on the starting values with the save bar showing, and Discard goes back to the saved ones", () => {
+    act(() => root.render(<DraftProbe />));
+
+    expect(form.values).toEqual(SAVED);
+    expect(saveBar.show).toHaveBeenCalledWith("test-bar");
+
+    act(() => form.discard());
+
+    expect(form.values).toEqual({ ...SAVED, name: "" });
+    expect(saveBar.hide).toHaveBeenLastCalledWith("test-bar");
+  });
+});
+

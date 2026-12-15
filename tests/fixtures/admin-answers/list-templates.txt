@@ -43,3 +43,10 @@ Call get_template with a name to get the code.
 - Surface: admin app page
 - When to use: The page your app opens on. It says whether the app is set up and working, shows the metrics that matter, and still has something to do after the merchant dismisses the guide and the callout. Start the app index route here. The setup guide itself is the onboarding template, which this page embeds.
 - Gallery: <origin>/gallery/home-page
+
+## create-page
+
+- Title: Create page
+- Surface: admin app page
+- When to use: A page for creating one resource your app owns, like a price list. Start the new-resource route here. For a Shopify resource such as a product, use the admin's own create flow instead of this page.
+- Gallery: <origin>/gallery/create-page

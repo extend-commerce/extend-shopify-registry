@@ -672,6 +672,90 @@
         }
       ],
       "docs": "Move the files into the extension folder that `shopify app generate extension` created, and keep the shopify.extension.toml the CLI wrote. Add the target from the template's config snippet, declare the read_products access scope, then run the Shopify Dev MCP's validate on ListModal.tsx."
+    },
+    {
+      "name": "products-section",
+      "type": "registry:block",
+      "title": "Products section",
+      "description": "A products section that opens Shopify's resource picker, merges the selection without duplicates, and removes a row. It marks the parent form dirty and does not save by itself. Install it on a detail page, or use it as part of the create page.",
+      "devDependencies": [
+        "@shopify/polaris-types@2.0.0",
+        "@shopify/app-bridge-types@0.7.5"
+      ],
+      "registryDependencies": [
+        "@extend-shopify/use-wc"
+      ],
+      "files": [
+        {
+          "path": "registry/extend-shopify/blocks/products-section/products-section.tsx",
+          "type": "registry:component",
+          "target": "components/products-section/products-section.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/products-section/product-picks.ts",
+          "type": "registry:component",
+          "target": "components/products-section/product-picks.ts"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/products-section/product-list.ts",
+          "type": "registry:component",
+          "target": "components/products-section/product-list.ts"
+        }
+      ],
+      "docs": "Load https://cdn.shopify.com/shopifycloud/polaris-2.js and App Bridge on the page (inside the Shopify admin both are already there). Pass the current products and store the next list on your form. Do not save from this section."
+    },
+    {
+      "name": "create-page",
+      "type": "registry:block",
+      "title": "Create page",
+      "description": "Shopify's Details template as a page for creating the app's own resource: a breadcrumb back to the index, a text area, a URL field, a field that appears only when its parent choice needs it, and a products section that uses the resource picker. Saves through the App Bridge save bar. Sample domain is a price list.",
+      "devDependencies": [
+        "@shopify/polaris-types@2.0.0",
+        "@shopify/app-bridge-types@0.7.5"
+      ],
+      "registryDependencies": [
+        "@extend-shopify/use-wc",
+        "@extend-shopify/form-fields",
+        "@extend-shopify/save-bar-form"
+      ],
+      "files": [
+        {
+          "path": "registry/extend-shopify/blocks/create-page/create-page.tsx",
+          "type": "registry:component",
+          "target": "components/create-page/create-page.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/create-page/create-page-sections.tsx",
+          "type": "registry:component",
+          "target": "components/create-page/create-page-sections.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/create-page/create-page-states.tsx",
+          "type": "registry:component",
+          "target": "components/create-page/create-page-states.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/create-page/create-price-list.ts",
+          "type": "registry:component",
+          "target": "components/create-page/create-price-list.ts"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/products-section/products-section.tsx",
+          "type": "registry:component",
+          "target": "components/products-section/products-section.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/products-section/product-picks.ts",
+          "type": "registry:component",
+          "target": "components/products-section/product-picks.ts"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/products-section/product-list.ts",
+          "type": "registry:component",
+          "target": "components/products-section/product-list.ts"
+        }
+      ],
+      "docs": "Load https://cdn.shopify.com/shopifycloud/polaris-2.js on the page (inside the Shopify admin it is already there). Call your backend in onCreate, and make that create idempotent: a save that times out may still have created the price list. Open the new price list from onCreated."
     }
   ]
 }
