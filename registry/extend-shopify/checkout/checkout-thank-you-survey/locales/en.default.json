@@ -1,0 +1,15 @@
+{
+  "name": "Checkout survey",
+  "heading": "Tell us about your checkout",
+  "question": "How easy was it to place your order?",
+  "choice_easy": "Easy",
+  "choice_neutral": "Neither easy nor hard",
+  "choice_hard": "Hard",
+  "comment_label": "Anything we could do better? (optional)",
+  "send": "Send feedback",
+  "rating_missing": "Choose an answer, then send your feedback",
+  "send_failed": "We couldn’t save your feedback. Try again in a moment.",
+  "send_unfinished": "Sending didn’t finish, so we can’t say whether your feedback arrived. Sending it again is safe.",
+  "sent_heading": "Thanks for the feedback",
+  "sent_body": "We’ve got your answer"
+}

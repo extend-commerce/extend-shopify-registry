@@ -663,6 +663,44 @@
         }
       ],
       "docs": "Move the files into the extension folder that `shopify app generate extension` created, and keep the shopify.extension.toml the CLI wrote. Add the target from the template's config snippet, declare the read_products access scope, then run the Shopify Dev MCP's validate on ListModal.tsx."
+    },
+    {
+      "name": "checkout-product-offer",
+      "type": "registry:item",
+      "title": "Checkout product offer",
+      "description": "A Shopify checkout UI extension block in Preact with s-* components on API version 2026-10. It offers up to two products the merchant picks in the checkout editor, loads them from the Storefront API with shopify.query, shows the price next to a secondary Add button and reads the result of every cart change. Files go in the extension folder that the Shopify CLI created: the CLI writes shopify.extension.toml.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/checkout/checkout-product-offer/src/ProductOffer.tsx",
+          "type": "registry:file",
+          "target": "~/extensions/checkout-product-offer/src/ProductOffer.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/checkout/checkout-product-offer/locales/en.default.json",
+          "type": "registry:file",
+          "target": "~/extensions/checkout-product-offer/locales/en.default.json"
+        }
+      ],
+      "docs": "Move the files into the extension folder that `shopify app generate extension` created, and keep the shopify.extension.toml the CLI wrote. Add the api_access capability, the target and the settings from the template's config snippet, then run the Shopify Dev MCP's validate on ProductOffer.tsx."
+    },
+    {
+      "name": "checkout-thank-you-survey",
+      "type": "registry:item",
+      "title": "Thank-you page survey",
+      "description": "A Shopify checkout UI extension block for the thank-you page in Preact with s-* components on API version 2026-10. It asks one question and an optional comment, sends the answer to the app's server with the session token, and says plainly when a send failed or did not finish. Files go in the extension folder that the Shopify CLI created: the CLI writes shopify.extension.toml.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/checkout/checkout-thank-you-survey/src/Survey.tsx",
+          "type": "registry:file",
+          "target": "~/extensions/checkout-thank-you-survey/src/Survey.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/checkout/checkout-thank-you-survey/locales/en.default.json",
+          "type": "registry:file",
+          "target": "~/extensions/checkout-thank-you-survey/locales/en.default.json"
+        }
+      ],
+      "docs": "Move the files into the extension folder that `shopify app generate extension` created, and keep the shopify.extension.toml the CLI wrote. Add the network_access capability and the target from the template's config snippet, replace SURVEY_URL with your app's endpoint, then run the Shopify Dev MCP's validate on Survey.tsx."
     }
   ]
 }

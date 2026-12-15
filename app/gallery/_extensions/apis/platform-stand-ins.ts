@@ -4,9 +4,12 @@ import type { SignalFactory } from "../../_pos/apis/signal";
 import { EXTENSION_API_VERSION, PREVIEW_SESSION_TOKEN, type LocalizationSettings } from "./extension-stand-in-settings";
 import { createSubscribableSignal, type WritableSubscribableSignal } from "./subscribable-signal";
 
-/** `shopify.storage` of both surfaces. Values go through JSON, so one that Shopify could not store fails here as well. */
-export function createExtensionStorage(): Storage {
-  const records = new Map<string, string>();
+/**
+ * `shopify.storage` of both surfaces. Values go through JSON, so one that Shopify could not store fails here as well.
+ * `storedValues` is what the buyer's browser already holds when the extension starts, such as a flag from an earlier visit.
+ */
+export function createExtensionStorage(storedValues: Readonly<Record<string, unknown>> = {}): Storage {
+  const records = new Map<string, string>(Object.entries(storedValues).map(([key, value]) => [key, JSON.stringify(value)]));
   return {
     async read<T = unknown>(key: string): Promise<T | null> {
       const text = records.get(key);

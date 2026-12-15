@@ -6,7 +6,7 @@ import type { CatalogueVariant, ExtensionStandInSettings } from "@/app/gallery/_
  * USD prices, and a buyer in the United States. Varied on purpose, so a test cannot pass on ten copies of one row.
  */
 
-function createVariant(id: number, title: string, subtitle: string, price: number, vendor: string, productType: string): CatalogueVariant {
+export function createVariant(id: number, title: string, subtitle: string, price: number, vendor: string, productType: string): CatalogueVariant {
   return {
     price,
     merchandise: {

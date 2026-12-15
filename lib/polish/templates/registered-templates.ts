@@ -1,4 +1,6 @@
 import { type TemplateEntry } from "./catalogue";
+import { CHECKOUT_PRODUCT_OFFER_TEMPLATE } from "./checkout-product-offer-template";
+import { CHECKOUT_THANK_YOU_SURVEY_TEMPLATE } from "./checkout-thank-you-survey-template";
 import { DETAIL_PAGE_TEMPLATE } from "./detail-page-template";
 import { EMPTY_STATE_TEMPLATE } from "./empty-state-template";
 import { LIST_PAGE_TEMPLATE } from "./list-page-template";
@@ -22,4 +24,6 @@ export const REGISTERED_TEMPLATES: readonly TemplateEntry[] = [
   POS_DETAIL_BLOCK_TEMPLATE,
   POS_FORM_MODAL_TEMPLATE,
   POS_LIST_SELECT_TEMPLATE,
+  CHECKOUT_PRODUCT_OFFER_TEMPLATE,
+  CHECKOUT_THANK_YOU_SURVEY_TEMPLATE,
 ];

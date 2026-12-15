@@ -104,7 +104,7 @@ function createCheckoutModel(signals: SignalFactory, settings: ExtensionStandInS
     discountAllocations,
     settings: sig(settings.settings),
     localization: createCheckoutLocalization(signals, settings.localization),
-    storage: createExtensionStorage(),
+    storage: createExtensionStorage(settings.storedValues),
     sessionToken: createSessionToken(),
     shop: settings.shop,
     extension: createExtensionMember(signals, settings.capabilities, readTarget),

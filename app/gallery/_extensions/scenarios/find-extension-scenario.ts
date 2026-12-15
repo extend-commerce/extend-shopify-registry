@@ -1,3 +1,5 @@
+import { CHECKOUT_PRODUCT_OFFER_SCENARIO } from "./checkout-product-offer-scenario";
+import { CHECKOUT_THANK_YOU_SURVEY_SCENARIO } from "./checkout-thank-you-survey-scenario";
 import type { ExtensionScenario } from "./extension-scenario";
 
 /**
@@ -5,7 +7,7 @@ import type { ExtensionScenario } from "./extension-scenario";
  * scenario file here and its folder under `registry/extend-shopify/<surface>/<name>/`. The scenario's name is the
  * template name, and the bundled target files are served from `/gallery-<surface>/<name>/`.
  */
-const TEMPLATE_SCENARIOS: readonly ExtensionScenario[] = [];
+const TEMPLATE_SCENARIOS: readonly ExtensionScenario[] = [CHECKOUT_PRODUCT_OFFER_SCENARIO, CHECKOUT_THANK_YOU_SURVEY_SCENARIO];
 
 /**
  * Finds the scenario of a checkout or customer account preview by template name. The throwaway test extensions

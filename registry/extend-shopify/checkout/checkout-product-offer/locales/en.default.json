@@ -1,0 +1,10 @@
+{
+  "name": "Product offer",
+  "heading": "You might also like",
+  "add_offer": "Add",
+  "add_offer_label": "Add {{product}} to your order",
+  "variant_and_price": "{{variant}}, {{price}}",
+  "price_only": "{{price}}",
+  "add_failed": "We couldn’t add {{product}}. Try again, or continue without it.",
+  "add_unfinished": "Adding {{product}} is taking too long, so we can’t say whether it was added. Check your order summary before you pay."
+}
