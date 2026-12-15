@@ -158,6 +158,8 @@ function ScreenActions({ menuItemMountRef, labels }: { menuItemMountRef: MountRe
   );
 }
 
+const ORDER_SCREEN_TITLE = "Order details";
+
 const ACTION_LABELS: Record<DetailKind, readonly string[]> = {
   generic: ["Native action", "Native action"],
   "cart-line": ["Edit quantity", "Remove item"],
@@ -286,7 +288,7 @@ export function DetailScreenChrome({
       <div className="detail-scrim" aria-hidden="true" />
       <div className="detail-layer">
         <div className="detail-card">
-          <ScreenHeader title={kind === "order" ? orderName : undefined} />
+          <ScreenHeader title={kind === "order" ? ORDER_SCREEN_TITLE : undefined} />
           <ScreenBody blockMountRef={blockMountRef} menuItemMountRef={menuItemMountRef} kind={kind} cartLine={cartLine} orderName={orderName} orderLines={orderLines} />
         </div>
       </div>

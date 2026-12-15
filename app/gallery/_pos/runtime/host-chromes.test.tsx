@@ -103,6 +103,7 @@ describe("the detail screen chrome", () => {
     );
     expect(markup).toContain('data-kind="order"');
     expect(markup).toContain('data-testid="pos-order-screen"');
+    expect(markup).toContain("Order details");
     expect(markup).toContain("Order #1001");
     expect(markup).toContain("Blue sweater, large");
     expect(markup).toContain("Refund");

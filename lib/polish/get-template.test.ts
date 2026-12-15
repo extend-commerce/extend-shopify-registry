@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import cartLineLocale from "@/registry/extend-shopify/pos/pos-cart-line-action/locales/en.default.json";
+import orderItemsLocale from "@/registry/extend-shopify/pos/pos-order-items-action/locales/en.default.json";
 
 import { getListTemplatesText, getTemplateText } from "./get-template";
 import { POS_CART_LINE_ACTION_TEMPLATE } from "./templates/pos-cart-line-action-template";
+import { POS_ORDER_ITEMS_ACTION_TEMPLATE } from "./templates/pos-order-items-action-template";
 
 const ORIGIN = "http://polish.test";
 
@@ -267,5 +269,28 @@ describe("getTemplateText for the POS cart line discount", () => {
     const localeTexts = Object.values(cartLineLocale).flatMap((value) => (typeof value === "string" ? [value] : Object.values(value)));
 
     expect(localeTexts.filter((text) => !sampleTexts.has(text))).toEqual([]);
+  });
+});
+
+describe("getTemplateText for the POS order items action", () => {
+  const text = getTemplateText("pos-order-items-action", ORIGIN);
+
+  it("lists it for POS with both order details targets, and not for admin", () => {
+    expect(getListTemplatesText(ORIGIN, "pos")).toContain("pos.order-details.action.menu-item.render, pos.order-details.action.render");
+    expect(getListTemplatesText(ORIGIN)).not.toContain("pos-order-items-action");
+  });
+
+  it("gives both files and tells the backend what to check", () => {
+    expect(text).toContain("| `pos.order-details.action.render` | `~/extensions/pos-order-items-action/src/ActionModal.tsx` |");
+    expect(text).toContain("Idempotency-Key");
+    expect(text).toContain("HS256");
+    expect(text).toContain("This is not a return");
+  });
+
+  it("keeps the sample copy and the locale file saying the same things", () => {
+    const sampleTexts = new Set(POS_ORDER_ITEMS_ACTION_TEMPLATE.sampleCopy.map((entry) => entry.text));
+    const localeTexts = Object.values(orderItemsLocale).flatMap((value) => (typeof value === "string" ? [value] : Object.values(value)));
+
+    expect(localeTexts.filter((entry) => !sampleTexts.has(entry))).toEqual([]);
   });
 });

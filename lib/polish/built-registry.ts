@@ -20,6 +20,7 @@ import posDeviceRulesItem from "@/public/r/polish-rules-pos-device.json";
 import posTargetsRulesItem from "@/public/r/polish-rules-pos-targets.json";
 import posActionMenuItemItem from "@/public/r/pos-action-menu-item.json";
 import posCartLineActionItem from "@/public/r/pos-cart-line-action.json";
+import posOrderItemsActionItem from "@/public/r/pos-order-items-action.json";
 import posDetailBlockItem from "@/public/r/pos-detail-block.json";
 import posFormModalItem from "@/public/r/pos-form-modal.json";
 import posListSelectItem from "@/public/r/pos-list-select.json";
@@ -98,6 +99,7 @@ const CODE_ITEMS: Record<string, unknown> = {
   "pos-smart-grid-tile": posSmartGridTileItem,
   "pos-action-menu-item": posActionMenuItemItem,
   "pos-cart-line-action": posCartLineActionItem,
+  "pos-order-items-action": posOrderItemsActionItem,
   "pos-detail-block": posDetailBlockItem,
   "pos-form-modal": posFormModalItem,
   "pos-list-select": posListSelectItem,

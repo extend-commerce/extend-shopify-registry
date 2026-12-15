@@ -3,6 +3,7 @@ import { POS_CART_LINE_ACTION_SCENARIO } from "./pos-cart-line-action-scenario";
 import { POS_DETAIL_BLOCK_SCENARIO } from "./pos-detail-block-scenario";
 import { POS_FORM_MODAL_SCENARIO } from "./pos-form-modal-scenario";
 import { POS_LIST_SELECT_SCENARIO } from "./pos-list-select-scenario";
+import { POS_ORDER_ITEMS_ACTION_SCENARIO } from "./pos-order-items-action-scenario";
 import type { PosScenario } from "./pos-scenario";
 import { POS_SMART_GRID_TILE_SCENARIO } from "./pos-smart-grid-tile-scenario";
 
@@ -13,6 +14,7 @@ const TEMPLATE_SCENARIOS: readonly PosScenario[] = [
   POS_FORM_MODAL_SCENARIO,
   POS_LIST_SELECT_SCENARIO,
   POS_CART_LINE_ACTION_SCENARIO,
+  POS_ORDER_ITEMS_ACTION_SCENARIO,
 ];
 
 /**
