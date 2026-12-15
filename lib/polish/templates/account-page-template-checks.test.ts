@@ -142,6 +142,7 @@ describe.each(ACCOUNT_TEMPLATES.map((entry) => [entry.name, entry] as const))("c
   it("turns on in the config snippet every capability it lists, and no other", () => {
     const snippetCapabilities = [...details.configSnippet.matchAll(/^(\w+_access|collect_buyer_consent) = true$/gm)].map((match) => match[1]);
 
+    if (!("capabilities" in details)) throw new Error("A customer account template lists its capabilities.");
     expect(snippetCapabilities.sort()).toEqual(details.capabilities.map((item) => item.capability).sort());
   });
 

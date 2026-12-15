@@ -103,7 +103,7 @@ function Extension() {
   return (
     <s-page
       heading={i18n.translate("page_heading")}
-      subheading={items === undefined ? undefined : i18n.translate("saved_count", { count: items.length })}
+      subheading={items === undefined || items.length === 0 ? undefined : i18n.translate("saved_count", { count: items.length })}
     >
       {failure ? (
         <s-banner tone="critical" heading={i18n.translate("remove_failed_heading", { title: failure.title })}>
@@ -188,7 +188,7 @@ function SavedRow({ item, isRemoving, onRemove }: { item: SavedItem; isRemoving:
   const { product } = item;
   return (
     <s-grid gridTemplateColumns="1fr auto" gap="base" alignItems="center">
-      <s-stack direction="inline" gap="base" alignItems="center">
+      <s-grid gridTemplateColumns={product?.imageUrl === undefined ? "1fr" : "auto 1fr"} gap="base" alignItems="center">
         {product?.imageUrl === undefined ? null : <s-product-thumbnail src={product.imageUrl} alt={product.imageAlt} size="small" />}
         <s-stack gap="small-300">
           <s-text type="strong">{describeTitle(item)}</s-text>
@@ -199,7 +199,7 @@ function SavedRow({ item, isRemoving, onRemove }: { item: SavedItem; isRemoving:
           )}
           {product !== undefined && !product.isAvailable ? <s-badge tone="neutral">{i18n.translate("sold_out")}</s-badge> : null}
         </s-stack>
-      </s-stack>
+      </s-grid>
       <s-button
         variant="secondary"
         loading={isRemoving}

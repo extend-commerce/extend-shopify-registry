@@ -3,6 +3,7 @@
   "page_heading": "Return items from {{name}}",
   "loading": "Loading your order",
   "back_label": "Back to orders",
+  "breadcrumb_orders": "Orders",
   "back_button": "Back to orders",
   "nothing_heading": "Nothing to return from {{name}}",
   "cancelled_body": "This order was canceled",

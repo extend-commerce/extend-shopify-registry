@@ -138,6 +138,9 @@ describe("the surface parameter, called the way an agent calls it", () => {
     });
   });
 
+  // The templates a surface ships so far. A surface with none says so.
+  const SURFACE_TEMPLATES: Record<"checkout" | "customer-account", readonly string[]> = { checkout: [], "customer-account": ["account-list-page", "account-order-form-page"] };
+
   describe.each([
     ["checkout", "polaris-checkout-extensions", "checkout editor"],
     ["customer-account", "polaris-customer-account-extensions", "customer account preview link"],
@@ -154,13 +157,18 @@ describe("the surface parameter, called the way an agent calls it", () => {
       expect(text).not.toContain("pos-ui");
     });
 
-    it("list_templates says there are none yet", async () => {
+    it("list_templates names the templates the surface ships, or says there are none yet", async () => {
       const { text, isError } = await client.callTool("list_templates", { surface });
 
       expect(isError).toBe(false);
-      expect(text).toBe(
-        `Surface: ${surface}\n\nNo templates for the ${surface} surface yet. Pass surface "admin" for the admin ones.\n`,
-      );
+      expect(text.startsWith(`Surface: ${surface}\n\n`)).toBe(true);
+      const names = SURFACE_TEMPLATES[surface];
+      if (names.length === 0) {
+        expect(text).toContain(`No templates for the ${surface} surface yet. Pass surface "admin" for the admin ones.`);
+        return;
+      }
+      for (const name of names) expect(text).toContain(name);
+      expect(text).not.toContain("No templates for the");
     });
 
     it("get_rules for copy returns buyer rules, and a topic with none names the ones that have some", async () => {

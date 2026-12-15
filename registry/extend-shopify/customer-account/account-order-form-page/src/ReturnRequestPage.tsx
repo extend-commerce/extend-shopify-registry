@@ -58,7 +58,9 @@ function LoadingPage() {
 function PageShell({ heading, children }: { heading: string; children: preact.ComponentChildren }) {
   return (
     <s-page heading={heading}>
-      <s-button slot="breadcrumb-actions" href={ORDERS_URL} accessibilityLabel={shopify.i18n.translate("back_label")} />
+      <s-button slot="breadcrumb-actions" href={ORDERS_URL} accessibilityLabel={shopify.i18n.translate("back_label")}>
+        {shopify.i18n.translate("breadcrumb_orders")}
+      </s-button>
       {children}
     </s-page>
   );

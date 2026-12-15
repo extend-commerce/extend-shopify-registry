@@ -29,6 +29,7 @@ export const ACCOUNT_ORDER_FORM_PAGE_TEMPLATE = {
     { role: "heading", text: "Return items from {{name}}" },
     { role: "body", text: "Loading your order" },
     { role: "label", text: "Back to orders" },
+    { role: "label", text: "Orders" },
     { role: "button", text: "Back to orders" },
     { role: "empty state", text: "Nothing to return from {{name}}" },
     { role: "empty state", text: "This order was canceled" },
