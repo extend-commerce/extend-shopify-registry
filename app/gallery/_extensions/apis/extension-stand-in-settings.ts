@@ -98,6 +98,8 @@ export interface ExtensionStandInSettings {
   orderConfirmation?: OrderConfirmationRecord;
   /** Customer account only. */
   account: AccountSettings;
+  /** What `shopify.storage` already holds when the extension starts, by key. Checkout only. */
+  storedValues?: Readonly<Record<string, unknown>>;
 }
 
 /** What a stand-in asks the host to do. */

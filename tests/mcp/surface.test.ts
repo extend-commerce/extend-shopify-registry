@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 
+import { REGISTERED_TEMPLATES } from "@/lib/polish/templates/registered-templates";
+
 import { connectPolishClient, type PolishClient } from "./polish-client";
 
 const FOOTER =
@@ -154,13 +156,17 @@ describe("the surface parameter, called the way an agent calls it", () => {
       expect(text).not.toContain("pos-ui");
     });
 
-    it("list_templates says there are none yet", async () => {
+    it("list_templates names the templates this surface has, or says there are none yet", async () => {
       const { text, isError } = await client.callTool("list_templates", { surface });
+      const names = REGISTERED_TEMPLATES.filter((template) => template.surface === surface).map((template) => template.name);
 
       expect(isError).toBe(false);
-      expect(text).toBe(
-        `Surface: ${surface}\n\nNo templates for the ${surface} surface yet. Pass surface "admin" for the admin ones.\n`,
-      );
+      expect(text.startsWith(`Surface: ${surface}\n\n`)).toBe(true);
+      if (names.length === 0) {
+        expect(text).toBe(`Surface: ${surface}\n\nNo templates for the ${surface} surface yet. Pass surface "admin" for the admin ones.\n`);
+        return;
+      }
+      for (const name of names) expect(text).toContain(name);
     });
 
     it("get_rules for copy returns buyer rules, and a topic with none names the ones that have some", async () => {
