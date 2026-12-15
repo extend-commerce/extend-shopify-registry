@@ -1,0 +1,607 @@
+# Home page
+
+The page your app opens on. It says whether the app is set up and working, shows the metrics that matter, and still has something to do after the merchant dismisses the guide and the callout. Start the app index route here. The setup guide itself is the onboarding template, which this page embeds.
+
+Gallery: <origin>/gallery/home-page
+Prompt for your agent: Build this page from Polish's home-page template: call get_template with name "home-page" on the Polish MCP, then follow start_here.
+
+## Registry components it needs
+
+- @extend-shopify/onboarding
+
+Install: `npx shadcn@latest add @extend-shopify/home-page`
+
+## Notes
+
+- Built from Shopify's Homepage template: one primary page action and one secondary, at most one banner, the setup guide, a metrics row with no visible heading, a callout, recent records and footer help.
+- The setup guide is the onboarding registry item, rendered as SetupGuide. This page does not rebuild it. Dismissing the guide, bringing it back and removing it when every step is done behave as that template describes, including the five-step limit.
+- The template grid, the news list and the featured apps from Shopify's homepage example are left out. Those blocks advertise Shopify's own demo. An app home has to say whether the app is working and still show live content after every dismissible is gone. Recent records are that content. A news list or a row of other apps is not.
+- Dismissing the guide, the callout or the attention banner calls your callback. Store each of those on your backend, not in the browser, so a dismissal stays put on another device.
+- The callout shows a toast when it is dismissed, through shopify.toast.show. Keep the toast to three words or fewer. A failed metrics request stays on the page as one critical banner with Retry. It is not a toast, because an error toast disappears.
+- At most one banner, and only for what needs attention. A failed metrics request never replaces it: the failure and its Retry sit in the metrics section, where a single failed metric already shows its own Retry. A statistics failure must not hide a banner that matters more.
+- One primary button per view where the page allows it. The page action and the setup guide's current step are primary. The callout button is secondary. While the guide is open, the empty recent list is text only, because the guide's step already says how to start. Once the guide is dismissed, the empty list offers a secondary Create price list.
+- The metrics section has no visible heading, so it sets accessibilityLabel. It names the period once for the whole row, for example Last 7 days, compared with the 7 days before, and the label says the same. Each metric sets goodDirection, so a fall in a count of problems reads as good: the badge tone is success when the number moved the good way and critical when it moved the other way. Each metric links to a page in the admin. If the full report lives outside the admin, the numbers stay here.
+- The metrics row uses an auto-fit grid, so the metrics sit side by side on a desktop and stack on a phone. It uses no query container, which Polaris does not wire up from React.
+- Theme app extension status is optional. Add home-page-theme-extensions when the app has a theme app block or embed. Call loadThemeExtensions, which uses shopify.app.extensions(), and pass the rows to ThemeExtensionStatus. The rows are ExtensionInfo theme activations from @shopify/app-bridge-types 0.7.5: active is on, available is off, unavailable cannot be added. Skip the part when the app has no theme app extension.
+- Load polaris-2.js and App Bridge on the page. Inside the Shopify admin both are already loaded. Outside it there is no toast, and the gallery preview plays the admin with a stand-in.
+- Swap the price list metrics, the attention banner and the recent records for your app's. Keep the states: loading, fresh install, working, everything dismissed, metrics failed, one metric failed, and worst case.
+
+## Sample copy
+
+- heading: Home
+- button: Create price list
+- button: Browse price lists
+- heading: Setup guide
+- body: Finish these steps to start using price lists
+- label: 2 of 4 steps completed
+- label: Add a price list
+- body: Start with one list. You can change its prices at any time
+- label: Dismiss guide
+- button: Show setup guide
+- label: Price list metrics. Last 7 days, compared with the 7 days before
+- body: Last 7 days, compared with the 7 days before
+- heading: Price lists
+- body: 12
+- label: 9%
+- heading: Customers on a list
+- body: 48
+- label: 4%
+- heading: Lists without customers
+- body: 3
+- label: 25%
+- heading: 3 price lists have no customers
+- body: Add customers so those lists apply
+- button: Review price lists
+- heading: Import your prices
+- body: A CSV can fill a price list you already created
+- button: Import prices
+- label: Dismiss import prices
+- toast: Import prices dismissed
+- heading: Recent price lists
+- heading: Standard wholesale
+- heading: No price lists yet
+- empty state: Create a price list to see it here
+- label: Loading home
+- body: Metrics couldn’t be loaded
+- button: Retry
+- body: Couldn’t load
+- body: Learn more about
+- label: price lists
+- heading: Theme app extensions
+- body: Blocks and embeds in the online store
+- label: On
+- label: Off
+- label: Unavailable
+- button: Add to theme
+
+## Rules it follows
+
+LAY-01, LAY-04, LAY-07, LAY-20, ACT-01, ACT-03, ACT-09, HOM-01, HOM-02, HOM-03, HOM-04, HOM-05, HOM-06, HOM-07, HOM-09, ONB-01, ONB-02, ONB-03, ONB-04, ONB-05, ONB-06, ONB-07, ONB-08, ONB-09, ONB-10, ONB-11, EMP-01, EMP-02, EMP-03, EMP-04, ERR-12, ERR-13, BFS-08, BFS-10, WRD-01, WRD-02, VOI-10, GRM-02, GRM-07, GRM-13, DES-10, DES-11, DES-22, DES-35, DES-36
+
+Call get_rules to read each rule. Fix or justify every flag in the pull request.
+
+## Kept exceptions
+
+- LAY-19: Once the setup guide is dismissed, an empty recent list repeats the page action as a secondary button. The page action has to show in every state, and an empty list that points nowhere is a dead end. While the guide is open, the list is text only.
+- CON-08: One help link in the footer. Shopify's Homepage template recommends the Footer help composition, and it is shown only when the app passes a link.
+
+## Code
+
+#### `components/home-page/home-page.tsx`
+
+```tsx
+"use client";
+
+import { type ReactNode } from "react";
+
+import { SetupGuide, type SetupGuideProps } from "../onboarding/setup-guide";
+import { canResumeGuide, summarizeProgress, type GuideStatus } from "../onboarding/setup-guide-model";
+
+import { type HomePageContent } from "./home-page-model";
+import { AttentionBanner, CalloutCard, FooterHelp, MetricsSection, RecentRecordsSection } from "./home-page-sections";
+import { LoadingSection } from "./home-page-states";
+
+export type HomePageProps = SetupGuideProps & {
+  /** Keep this on your backend, with the callout and the attention banner, so a dismissal stays put on another device. */
+  status: GuideStatus;
+  isLoading?: boolean;
+  /** The metrics request failed as a whole. It shows in the metrics section and leaves the attention banner alone. One metric failing on its own is `hasFailed` on that metric. */
+  hasMetricsFailed?: boolean;
+  content: HomePageContent;
+  createHref: string;
+  browseHref: string;
+  learnMoreHref?: string;
+  /** The theme extension section, from home-page-theme-extensions. Omit it when the app has no theme app extension. */
+  themeExtensions?: ReactNode;
+  onResume: () => void;
+  onRetryMetrics: () => void;
+  onRetryMetric: (metricId: string) => void;
+  onDismissAttention: () => void;
+  onDismissCallout: () => void;
+};
+
+function PageActions({
+  createHref,
+  browseHref,
+  isLoading,
+  status,
+  steps,
+  completedStepIds,
+  onResume,
+}: HomePageProps) {
+  const progress = summarizeProgress(steps, completedStepIds);
+  return (
+    <>
+      <s-button slot="primary-action" variant="primary" href={createHref}>
+        Create price list
+      </s-button>
+      <s-button slot="secondary-actions" href={browseHref}>
+        Browse price lists
+      </s-button>
+      {!isLoading && canResumeGuide(status, progress) && (
+        <s-button slot="secondary-actions" onClick={onResume}>
+          Show setup guide
+        </s-button>
+      )}
+    </>
+  );
+}
+
+// The guide is the onboarding registry item. A second copy of it here would drift from the step rules.
+function Guide({ status, steps, completedStepIds, subheading, onToggleStep, onDismiss, onRemove }: HomePageProps) {
+  if (status !== "active") return null;
+  return (
+    <SetupGuide
+      steps={steps}
+      completedStepIds={completedStepIds}
+      subheading={subheading}
+      onToggleStep={onToggleStep}
+      onDismiss={onDismiss}
+      onRemove={onRemove}
+    />
+  );
+}
+
+function HomeBody(props: HomePageProps) {
+  const { hasMetricsFailed = false, content } = props;
+  return (
+    <>
+      {content.attention && <AttentionBanner attention={content.attention} onDismiss={props.onDismissAttention} />}
+      <Guide {...props} />
+      {props.themeExtensions}
+      {(hasMetricsFailed || content.metrics.length > 0) && (
+        <MetricsSection
+          metrics={content.metrics}
+          metricsPeriod={content.metricsPeriod}
+          hasMetricsFailed={hasMetricsFailed}
+          onRetryMetrics={props.onRetryMetrics}
+          onRetryMetric={props.onRetryMetric}
+        />
+      )}
+      {content.callout && <CalloutCard callout={content.callout} onDismiss={props.onDismissCallout} />}
+      <RecentRecordsSection
+        records={content.recentRecords}
+        createHref={props.createHref}
+        isGuideOpen={props.status === "active"}
+      />
+      {props.learnMoreHref && <FooterHelp learnMoreHref={props.learnMoreHref} />}
+    </>
+  );
+}
+
+export function HomePage(props: HomePageProps) {
+  return (
+    <s-page heading="Home" inlineSize="large">
+      <PageActions {...props} />
+      {props.isLoading ? <LoadingSection /> : <HomeBody {...props} />}
+    </s-page>
+  );
+}
+```
+
+#### `components/home-page/home-page-sections.tsx`
+
+```tsx
+"use client";
+
+import {
+  describeMetricsLabel,
+  describeMetricsPeriod,
+  describeTrendTone,
+  type Attention,
+  type HomeCallout,
+  type HomeMetric,
+  type RecentRecord,
+} from "./home-page-model";
+
+// As many metrics per row as fit at this width, so they stack on a phone and sit side by side on a desktop.
+const METRICS_COLUMNS = "repeat(auto-fit, minmax(12rem, 1fr))";
+
+function TrendBadge({ metric }: { metric: HomeMetric }) {
+  if (!metric.trend) return null;
+  return (
+    <s-badge
+      tone={describeTrendTone(metric.trend.direction, metric.goodDirection)}
+      icon={metric.trend.direction === "up" ? "arrow-up" : "arrow-down"}
+    >
+      {metric.trend.label}
+    </s-badge>
+  );
+}
+
+function FailedMetric({ metric, onRetry }: { metric: HomeMetric; onRetry: () => void }) {
+  return (
+    <s-grid gap="small-300" paddingBlock="small-400" paddingInline="small-100">
+      <s-heading>{metric.label}</s-heading>
+      <s-stack direction="inline" gap="small-200" alignItems="center">
+        <s-text tone="critical">Couldn’t load</s-text>
+        <s-button onClick={onRetry}>Retry</s-button>
+      </s-stack>
+    </s-grid>
+  );
+}
+
+function MetricCard({ metric, onRetry }: { metric: HomeMetric; onRetry: () => void }) {
+  if (metric.hasFailed) return <FailedMetric metric={metric} onRetry={onRetry} />;
+  return (
+    <s-clickable href={metric.href} paddingBlock="small-400" paddingInline="small-100" borderRadius="base">
+      <s-grid gap="small-300">
+        <s-heading>{metric.label}</s-heading>
+        <s-stack direction="inline" gap="small-200" alignItems="center">
+          <s-number fontWeight="bold">{metric.value}</s-number>
+          <TrendBadge metric={metric} />
+        </s-stack>
+      </s-grid>
+    </s-clickable>
+  );
+}
+
+function MetricsFailed({ onRetry }: { onRetry: () => void }) {
+  return (
+    <s-stack direction="inline" gap="small-200" alignItems="center">
+      <s-text tone="critical">Metrics couldn’t be loaded</s-text>
+      <s-button onClick={onRetry}>Retry</s-button>
+    </s-stack>
+  );
+}
+
+// No visible heading: the homepage template requires an accessibilityLabel on this section.
+export function MetricsSection({
+  metrics,
+  metricsPeriod,
+  hasMetricsFailed,
+  onRetryMetrics,
+  onRetryMetric,
+}: {
+  metrics: readonly HomeMetric[];
+  metricsPeriod: string;
+  hasMetricsFailed: boolean;
+  onRetryMetrics: () => void;
+  onRetryMetric: (metricId: string) => void;
+}) {
+  const period = hasMetricsFailed ? null : describeMetricsPeriod(metrics, metricsPeriod);
+  return (
+    <s-section accessibilityLabel={describeMetricsLabel(period)}>
+      {hasMetricsFailed ? (
+        <MetricsFailed onRetry={onRetryMetrics} />
+      ) : (
+        <s-stack gap="small-200">
+          {period && <s-text color="subdued">{period}</s-text>}
+          <s-grid gridTemplateColumns={METRICS_COLUMNS} gap="small">
+            {metrics.map((metric) => (
+              <MetricCard key={metric.id} metric={metric} onRetry={() => onRetryMetric(metric.id)} />
+            ))}
+          </s-grid>
+        </s-stack>
+      )}
+    </s-section>
+  );
+}
+
+export function AttentionBanner({ attention, onDismiss }: { attention: Attention; onDismiss: () => void }) {
+  return (
+    <s-banner tone="warning" heading={attention.heading} dismissible onDismiss={onDismiss}>
+      {attention.body}
+      <s-button slot="secondary-actions" variant="secondary" href={attention.actionHref}>
+        {attention.actionLabel}
+      </s-button>
+    </s-banner>
+  );
+}
+
+// Polaris draws only a primary button in the primary-action slot, so the secondary callout button sits in secondary-actions.
+export function CalloutCard({ callout, onDismiss }: { callout: HomeCallout; onDismiss: () => void }) {
+  return (
+    <s-section heading={callout.heading}>
+      <s-button slot="secondary-actions" variant="secondary" href={callout.actionHref}>
+        {callout.actionLabel}
+      </s-button>
+      <s-button
+        slot="secondary-actions"
+        variant="tertiary"
+        tone="neutral"
+        icon="x"
+        accessibilityLabel={callout.dismissLabel}
+        onClick={() => {
+          onDismiss();
+          shopify.toast.show(callout.dismissToast);
+        }}
+      />
+      <s-text>{callout.body}</s-text>
+    </s-section>
+  );
+}
+
+function RecordRow({ record, isFirst }: { record: RecentRecord; isFirst: boolean }) {
+  return (
+    <>
+      {!isFirst && <s-divider />}
+      <s-clickable href={record.href} padding="base">
+        <s-stack gap="small-200">
+          <s-heading>{record.title}</s-heading>
+          <s-text color="subdued">{record.detail}</s-text>
+        </s-stack>
+      </s-clickable>
+    </>
+  );
+}
+
+// While the setup guide is open its current step already says how to start, so the empty list is text only. Polaris draws anything in the primary-action slot as primary, so the secondary button uses secondary-actions.
+function RecentRecordsEmpty({ createHref, isGuideOpen }: { createHref: string; isGuideOpen: boolean }) {
+  return (
+    <s-empty-state heading="No price lists yet">
+      <s-text slot="subheading">Create a price list to see it here</s-text>
+      {!isGuideOpen && (
+        <s-button slot="secondary-actions" variant="secondary" href={createHref}>
+          Create price list
+        </s-button>
+      )}
+    </s-empty-state>
+  );
+}
+
+export function RecentRecordsSection({
+  records,
+  createHref,
+  isGuideOpen,
+}: {
+  records: readonly RecentRecord[];
+  createHref: string;
+  isGuideOpen: boolean;
+}) {
+  if (records.length === 0) {
+    return (
+      <s-section heading="Recent price lists">
+        <RecentRecordsEmpty createHref={createHref} isGuideOpen={isGuideOpen} />
+      </s-section>
+    );
+  }
+  return (
+    <s-section heading="Recent price lists" padding="none">
+      {records.map((record, index) => (
+        <RecordRow key={record.id} record={record} isFirst={index === 0} />
+      ))}
+    </s-section>
+  );
+}
+
+export function FooterHelp({ learnMoreHref }: { learnMoreHref: string }) {
+  return (
+    <s-stack alignItems="center" paddingBlock="large">
+      <s-text color="subdued">
+        Learn more about{" "}
+        <s-link href={learnMoreHref} target="_blank">
+          price lists
+        </s-link>
+      </s-text>
+    </s-stack>
+  );
+}
+```
+
+#### `components/home-page/home-page-states.tsx`
+
+```tsx
+export function LoadingSection() {
+  return (
+    <s-section accessibilityLabel="Home">
+      <s-stack direction="inline" gap="small" alignItems="center" justifyContent="center" padding="large">
+        <s-spinner size="base" accessibilityLabel="Loading home" />
+        <s-text>Loading home</s-text>
+      </s-stack>
+    </s-section>
+  );
+}
+```
+
+#### `components/home-page/home-page-model.ts`
+
+```tsx
+// At most one banner, and only for what needs attention. A failed metrics request is shown in the metrics section instead, so it never hides the attention banner (BFS-10).
+export type Attention = {
+  heading: string;
+  body: string;
+  actionLabel: string;
+  actionHref: string;
+};
+
+export type MetricTrend = {
+  direction: "up" | "down";
+  /** A short change, such as "4%". The arrow says which way. */
+  label: string;
+};
+
+/** Which way the number should move. A fall is not always bad. */
+export type MetricGoodDirection = "up" | "down";
+
+export type TrendTone = "success" | "critical";
+
+export function describeTrendTone(direction: MetricTrend["direction"], goodDirection: MetricGoodDirection): TrendTone {
+  return direction === goodDirection ? "success" : "critical";
+}
+
+export type HomeMetric = {
+  id: string;
+  label: string;
+  /** A formatted count, such as "12". The page shows it as given, and never truncates it. */
+  value: string;
+  /** A page in the admin. Metrics stay here even when a fuller report lives somewhere else. */
+  href: string;
+  /** Which way is good for this number, so a fall in a count of problems reads as good. */
+  goodDirection: MetricGoodDirection;
+  trend: MetricTrend | null;
+  /** This metric failed on its own. The others can still show. */
+  hasFailed: boolean;
+};
+
+export type RecentRecord = {
+  id: string;
+  title: string;
+  detail: string;
+  href: string;
+};
+
+export type HomeCallout = {
+  heading: string;
+  body: string;
+  actionLabel: string;
+  actionHref: string;
+  dismissLabel: string;
+  /** Three words or fewer. Shown with the Toast API when the merchant dismisses the callout. */
+  dismissToast: string;
+};
+
+export type HomePageContent = {
+  metrics: readonly HomeMetric[];
+  /** The period every trend covers, said once for the row. For example "Last 7 days, compared with the 7 days before". */
+  metricsPeriod: string;
+  recentRecords: readonly RecentRecord[];
+  attention: Attention | null;
+  callout: HomeCallout | null;
+};
+
+/** Metrics or recent records, so the page is never only a guide, a callout or a welcome line (HOM-05). */
+export function hasLiveHomeContent(content: HomePageContent): boolean {
+  const hasReadyMetric = content.metrics.some((metric) => !metric.hasFailed);
+  return hasReadyMetric || content.recentRecords.length > 0;
+}
+
+/** The period to show above the metrics, or null when no loaded metric has a trend for it to explain. */
+export function describeMetricsPeriod(metrics: readonly HomeMetric[], metricsPeriod: string): string | null {
+  const hasTrend = metrics.some((metric) => !metric.hasFailed && metric.trend !== null);
+  return hasTrend ? metricsPeriod : null;
+}
+
+/** The metrics section has no visible heading, so its label carries the period the page shows. */
+export function describeMetricsLabel(period: string | null): string {
+  return period ? `Price list metrics. ${period}` : "Price list metrics";
+}
+```
+
+## Optional part: Theme extension status
+
+Add when the app has a theme app block or embed. It reads shopify.app.extensions() and shows whether each one is on. Skip it when the app has no theme app extension.
+
+Install: `npx shadcn@latest add @extend-shopify/home-page-theme-extensions`
+
+#### `components/home-page/theme-extension-status.tsx`
+
+```tsx
+import { type ThemeBlockStatus } from "./theme-extensions";
+
+function readStatusLabel(block: ThemeBlockStatus): string {
+  if (block.isOn) return "On";
+  if (block.isUnavailable) return "Unavailable";
+  return "Off";
+}
+
+function readStatusTone(block: ThemeBlockStatus): "success" | "warning" | "neutral" {
+  if (block.isOn) return "success";
+  if (block.isUnavailable) return "warning";
+  return "neutral";
+}
+
+export function ThemeExtensionStatus({
+  blocks,
+  themeEditorHref,
+}: {
+  blocks: readonly ThemeBlockStatus[];
+  /** Where "Add to theme" goes. Point it at the theme editor in the admin. */
+  themeEditorHref: string;
+}) {
+  if (blocks.length === 0) return null;
+  return (
+    <s-section heading="Theme app extensions" subheading="Blocks and embeds in the online store">
+      <s-stack gap="base">
+        {blocks.map((block) => (
+          <s-stack key={block.id} direction="inline" gap="base" alignItems="center" justifyContent="space-between">
+            <s-text>{block.name}</s-text>
+            <s-badge tone={readStatusTone(block)}>{readStatusLabel(block)}</s-badge>
+            {!block.isOn && !block.isUnavailable && (
+              <s-button variant="secondary" href={themeEditorHref}>
+                Add to theme
+              </s-button>
+            )}
+          </s-stack>
+        ))}
+      </s-stack>
+    </s-section>
+  );
+}
+```
+
+#### `components/home-page/theme-extensions.ts`
+
+```tsx
+import { type ShopifyGlobal } from "@shopify/app-bridge-types";
+
+// The return of shopify.app.extensions() in @shopify/app-bridge-types 0.7.5.
+// A theme app extension lists each block and embed. A UI extension does not, and is not activation status.
+type AppExtension = Awaited<ReturnType<ShopifyGlobal["app"]["extensions"]>>[number];
+
+export type ThemeBlockStatus = {
+  id: string;
+  name: string;
+  /** True when Shopify reports the block or embed as active. */
+  isOn: boolean;
+  /** True when Shopify reports it unavailable, so the merchant cannot add it. */
+  isUnavailable: boolean;
+};
+
+type ExtensionActivation = AppExtension["activations"][number];
+
+// The fields shopify.app.extensions() puts on a theme block or embed. UI activations only have a target.
+type ThemeActivation = {
+  target: "section" | "head" | "body" | "compliance_head";
+  handle: string;
+  name: string;
+  status: "active" | "available" | "unavailable";
+  activations: { target: string; themeId: string }[];
+};
+
+function isThemeAppExtension(extension: AppExtension): boolean {
+  return extension.type === "theme_app_extension";
+}
+
+function isThemeActivation(activation: ExtensionActivation): activation is ThemeActivation {
+  return "status" in activation;
+}
+
+export function summarizeThemeExtensions(extensions: readonly AppExtension[]): ThemeBlockStatus[] {
+  return extensions.filter(isThemeAppExtension).flatMap((extension) =>
+    // A union of two arrays: copying it makes one array, which filter can narrow.
+    [...extension.activations].filter(isThemeActivation).map((activation) => ({
+      id: `${extension.handle}/${activation.handle}`,
+      name: activation.name,
+      isOn: activation.status === "active",
+      isUnavailable: activation.status === "unavailable",
+    })),
+  );
+}
+
+/** Read theme app blocks and embeds. Call this from the app and pass the rows to ThemeExtensionStatus. */
+export async function loadThemeExtensions(): Promise<ThemeBlockStatus[]> {
+  const extensions = await shopify.app.extensions();
+  return summarizeThemeExtensions(extensions);
+}
+```

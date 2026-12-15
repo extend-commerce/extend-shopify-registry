@@ -508,6 +508,67 @@
       "docs": "Load https://cdn.shopify.com/shopifycloud/polaris-2.js on the page (inside the Shopify admin it is already there). Work completedStepIds out from your app's data, and keep the guide's status on your backend."
     },
     {
+      "name": "home-page",
+      "type": "registry:block",
+      "title": "Home page",
+      "description": "Shopify's Homepage template as the app index: one primary and one secondary action, at most one banner, the onboarding setup guide, a metrics row, a callout, recent records and footer help. Dismissals are callbacks you store on your backend. Sample domain is a price list app.",
+      "devDependencies": [
+        "@shopify/polaris-types@2.0.0"
+      ],
+      "registryDependencies": [
+        "@extend-shopify/onboarding"
+      ],
+      "files": [
+        {
+          "path": "registry/extend-shopify/blocks/home-page/home-page.tsx",
+          "type": "registry:component",
+          "target": "components/home-page/home-page.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/home-page/home-page-sections.tsx",
+          "type": "registry:component",
+          "target": "components/home-page/home-page-sections.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/home-page/home-page-states.tsx",
+          "type": "registry:component",
+          "target": "components/home-page/home-page-states.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/home-page/home-page-model.ts",
+          "type": "registry:component",
+          "target": "components/home-page/home-page-model.ts"
+        }
+      ],
+      "docs": "Load https://cdn.shopify.com/shopifycloud/polaris-2.js and App Bridge on the page (inside the Shopify admin both are already there). This block renders the onboarding setup guide, so add @extend-shopify/onboarding with it. Keep dismissals on your backend. For a theme app extension, also add home-page-theme-extensions."
+    },
+    {
+      "name": "home-page-theme-extensions",
+      "type": "registry:block",
+      "title": "Home page theme extension status",
+      "description": "Optional theme app extension status for the home page. Reads shopify.app.extensions() and shows whether each theme block or embed is on, off or unavailable. The shape is ExtensionInfo from @shopify/app-bridge-types 0.7.5.",
+      "devDependencies": [
+        "@shopify/polaris-types@2.0.0",
+        "@shopify/app-bridge-types@0.7.5"
+      ],
+      "registryDependencies": [
+        "@extend-shopify/home-page"
+      ],
+      "files": [
+        {
+          "path": "registry/extend-shopify/blocks/home-page/theme-extension-status.tsx",
+          "type": "registry:component",
+          "target": "components/home-page/theme-extension-status.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/home-page/theme-extensions.ts",
+          "type": "registry:component",
+          "target": "components/home-page/theme-extensions.ts"
+        }
+      ],
+      "docs": "Call loadThemeExtensions() and pass the rows to ThemeExtensionStatus, then pass that element to HomePage as themeExtensions. Skip this block when the app has no theme app extension. The types come from @shopify/app-bridge-types 0.7.5."
+    },
+    {
       "name": "pos-smart-grid-tile",
       "type": "registry:item",
       "title": "POS smart grid tile and modal",

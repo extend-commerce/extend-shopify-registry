@@ -109,6 +109,35 @@ export const PREVIEW_DEFINITIONS: Record<string, PreviewDefinition> = {
       dismissed: "Press Show setup guide to bring the guide back.",
     },
   },
+  "home-page": {
+    navLabel: "Price lists",
+    states: [
+      { key: "working", label: "Working" },
+      { key: "loading", label: "Loading" },
+      { key: "fresh", label: "Fresh install" },
+      { key: "dismissed", label: "Everything dismissed" },
+      { key: "metrics-failed", label: "Metrics failed" },
+      { key: "partial", label: "One metric failed" },
+      { key: "worst-case", label: "Worst case" },
+    ],
+    currentNavItem: "Home",
+    options: [
+      {
+        key: "extensions",
+        label: "Theme extensions",
+        choices: [
+          { key: "off", label: "Off" },
+          { key: "on", label: "On" },
+        ],
+      },
+    ],
+    stateHints: {
+      fresh: "A new install. The setup guide is open and there are no price lists yet.",
+      dismissed: "The setup guide, the callout and the attention banner are dismissed. The metrics and recent price lists stay.",
+      "metrics-failed": "The attention banner stays. Press Retry in the metrics section. The preview loads the metrics after a short wait.",
+      partial: "Customers on a list failed. Press Retry on that metric. The other metrics stay.",
+    },
+  },
 };
 
 function pickChoice(choices: PreviewChoice[], value: string | string[] | undefined): string {

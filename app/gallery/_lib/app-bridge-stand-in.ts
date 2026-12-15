@@ -147,8 +147,12 @@ function showToast(message: string, options: ToastOptions = {}): string {
 // Polaris reads `window.shopify` to learn it runs inside the admin. It then leaves the page header
 // (title, breadcrumb, actions) to the admin, so the preview would show no header at all. The stand-in
 // therefore stays out of sight when Polaris is the one asking, and shows itself to everyone else.
+// Only the direct caller counts: Polaris also passes a click on to the app's own handler, and that
+// handler reading `shopify` has Polaris further up its stack.
 export function isReadByPolaris(stack: string | undefined): boolean {
-  return /polaris[\w.-]*\.js/.test(stack ?? "");
+  const frames = (stack ?? "").split("\n").filter((line) => /^\s*at\s|@/.test(line));
+  const directCaller = frames[1] ?? "";
+  return /polaris[\w.-]*\.js/.test(directCaller);
 }
 
 export function installAppBridgeStandIn(): void {

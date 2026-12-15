@@ -221,6 +221,26 @@ describe("the empty state and onboarding templates", () => {
   });
 });
 
+describe("the home page template", () => {
+  it("lists it after onboarding, with its gallery link", () => {
+    const text = getListTemplatesText(ORIGIN);
+
+    expect(text.indexOf("## onboarding")).toBeLessThan(text.indexOf("## home-page"));
+    expect(text).toContain("- Gallery: http://polish.test/gallery/home-page");
+  });
+
+  it("embeds the onboarding guide and offers theme extension status as an optional part", () => {
+    const text = getTemplateText("home-page", ORIGIN);
+
+    expect(text).toContain("export function HomePage(");
+    expect(text).toContain('from "../onboarding/setup-guide"');
+    expect(text).toContain("- @extend-shopify/onboarding");
+    expect(text).toContain("export function ThemeExtensionStatus(");
+    expect(text).toContain("shopify.app.extensions()");
+    expect(text).toMatch(/## Rules it follows\n\n.*HOM-05/);
+  });
+});
+
 describe("getTemplateText for the POS list with search", () => {
   const text = getTemplateText("pos-list-select", ORIGIN);
 

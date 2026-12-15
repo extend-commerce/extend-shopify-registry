@@ -13,6 +13,8 @@ import formsRulesItem from "@/public/r/polish-rules-forms.json";
 import layoutRulesItem from "@/public/r/polish-rules-layout.json";
 import listPageItem from "@/public/r/list-page.json";
 import listPageSavedViewsItem from "@/public/r/list-page-saved-views.json";
+import homePageItem from "@/public/r/home-page.json";
+import homePageThemeExtensionsItem from "@/public/r/home-page-theme-extensions.json";
 import onboardingItem from "@/public/r/onboarding.json";
 import onboardingRulesItem from "@/public/r/polish-rules-onboarding.json";
 import posComponentsRulesItem from "@/public/r/polish-rules-pos-components.json";
@@ -94,6 +96,8 @@ const CODE_ITEMS: Record<string, unknown> = {
   "settings-page": settingsPageItem,
   "empty-state": emptyStateItem,
   onboarding: onboardingItem,
+  "home-page": homePageItem,
+  "home-page-theme-extensions": homePageThemeExtensionsItem,
   "pos-smart-grid-tile": posSmartGridTileItem,
   "pos-action-menu-item": posActionMenuItemItem,
   "pos-detail-block": posDetailBlockItem,
