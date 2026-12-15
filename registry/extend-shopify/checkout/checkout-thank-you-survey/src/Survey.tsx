@@ -61,7 +61,7 @@ function Extension() {
   const [comment, setComment] = useState("");
   const [isRatingMissing, setIsRatingMissing] = useState(false);
   const [status, setStatus] = useState<SendStatus>("idle");
-  const requestCount = useRef(0);
+  const isSending = useRef(false);
 
   // Storage is not a record of the survey, only a courtesy so the same browser is not asked twice.
   useEffect(() => {
@@ -89,24 +89,24 @@ function Extension() {
   }
 
   async function send() {
-    if (status === "sending" || orderId === undefined) return;
+    // A second press while a send runs would send twice. The timeout ends the wait without cancelling the request, and a
+    // late answer never reaches this code again, so it cannot replace a newer status.
+    if (isSending.current || orderId === undefined) return;
     if (rating === null) {
       setIsRatingMissing(true);
       return;
     }
     setIsRatingMissing(false);
-    const requestNumber = ++requestCount.current;
-    // A late answer to an earlier send never replaces what the newest send shows.
-    const finish = (next: SendStatus) => {
-      if (requestCount.current === requestNumber) setStatus(next);
-    };
+    isSending.current = true;
     setStatus("sending");
     try {
       const isSaved = await withTimeout(postFeedback({ orderId, rating, comment: comment.trim() }));
       if (isSaved) await rememberAnswer(orderId);
-      finish(isSaved ? "sent" : "failed");
+      setStatus(isSaved ? "sent" : "failed");
     } catch {
-      finish("unfinished");
+      setStatus("unfinished");
+    } finally {
+      isSending.current = false;
     }
   }
 

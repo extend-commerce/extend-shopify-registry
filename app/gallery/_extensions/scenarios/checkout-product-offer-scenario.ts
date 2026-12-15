@@ -63,7 +63,7 @@ const WORST_CASE_POUR_OVER: OfferNode = {
   image: { url: createSwatch("#8a6f5a"), altText: "Folded bath towels" },
 };
 
-const OFFER_CATALOGUE = {
+const OFFER_CATALOGUE: Readonly<Record<string, CatalogueVariant>> = {
   ...SAMPLE_CATALOGUE,
   [POUR_OVER_ID]: createVariant(1005, "Stoneware pour-over set", "Slate", 64, "Field Linen", "Kitchen"),
 };

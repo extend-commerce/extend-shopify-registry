@@ -70,6 +70,14 @@ describe("the checkout reads", () => {
     expect(await shopify.storage.read("dismissed")).toBeNull();
   });
 
+  it("starts with the stored values a scenario asks for, so a state can open as if the buyer had been here before", async () => {
+    const { shopify } = readCheckout(createStandInSettings({ storedValues: { "survey-answered-5001": true, "last-seen": { at: 5 } } }));
+
+    expect(await shopify.storage.read("survey-answered-5001")).toBe(true);
+    expect(await shopify.storage.read("last-seen")).toEqual({ at: 5 });
+    expect(await shopify.storage.read("other")).toBeNull();
+  });
+
   it("gives a fixed session token", async () => {
     expect(await readCheckout().shopify.sessionToken.get()).toBe("preview-session-token");
   });

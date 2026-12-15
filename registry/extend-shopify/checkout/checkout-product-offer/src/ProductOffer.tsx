@@ -112,9 +112,9 @@ function Extension() {
   const { i18n } = shopify;
   const variantIds = readVariantIds(shopify.settings.value);
   const variantKey = variantIds.join(",");
-  const [load, setLoad] = useState<LoadState>({ status: "loading" });
+  const [load, setLoad] = useState<LoadState>(variantIds.length === 0 ? { status: "ready", offers: [] } : { status: "loading" });
   const [addStatuses, setAddStatuses] = useState<Record<string, AddStatus>>({});
-  const requestCounts = useRef<Record<string, number>>({});
+  const addingIds = useRef(new Set<string>());
 
   // Loads again only when the merchant picks other variants. A late answer for earlier variants is dropped.
   useEffect(() => {
@@ -137,19 +137,23 @@ function Extension() {
     };
   }, [variantKey]);
 
+  function setAddStatus(offerId: string, status: AddStatus) {
+    setAddStatuses((previous) => ({ ...previous, [offerId]: status }));
+  }
+
+  // A second press while the first add runs would add the product twice, so it is ignored. The timeout ends the wait
+  // without cancelling the write, and a late answer never reaches this code again, so it cannot replace a newer status.
   async function addOffer(offer: Offer) {
-    const requestNumber = (requestCounts.current[offer.id] ?? 0) + 1;
-    requestCounts.current[offer.id] = requestNumber;
-    // A late answer to an earlier press never replaces what a newer press shows.
-    const finish = (status: AddStatus) => {
-      if (requestCounts.current[offer.id] === requestNumber) setAddStatuses((previous) => ({ ...previous, [offer.id]: status }));
-    };
-    setAddStatuses((previous) => ({ ...previous, [offer.id]: "adding" }));
+    if (addingIds.current.has(offer.id)) return;
+    addingIds.current.add(offer.id);
+    setAddStatus(offer.id, "adding");
     try {
       const result = await withTimeout(shopify.applyCartLinesChange({ type: "addCartLine", merchandiseId: offer.id, quantity: 1 }));
-      finish(result.type === "error" ? "failed" : "added");
+      setAddStatus(offer.id, result.type === "error" ? "failed" : "added");
     } catch {
-      finish("unfinished");
+      setAddStatus(offer.id, "unfinished");
+    } finally {
+      addingIds.current.delete(offer.id);
     }
   }
 
@@ -186,7 +190,7 @@ function OfferRow({ offer, status, onAdd }: { offer: Offer; status: AddStatus | 
       : i18n.translate("variant_and_price", { variant: offer.variantTitle, price });
   return (
     <s-stack gap="small-200">
-      <s-grid gridTemplateColumns="auto 1fr auto" gap="base" alignItems="center">
+      <s-grid gridTemplateColumns="auto minmax(0, 1fr) auto" gap="base" alignItems="center">
         <s-product-thumbnail src={offer.imageUrl ?? undefined} alt={offer.imageAlt} size="base" />
         <s-stack gap="none">
           <s-text>{offer.productTitle}</s-text>
@@ -215,7 +219,7 @@ function OfferSkeleton({ count }: { count: number }) {
       <s-stack gap="base">
         <s-skeleton-paragraph />
         {Array.from({ length: count }, (_unused, index) => (
-          <s-grid key={index} gridTemplateColumns="auto 1fr" gap="base" alignItems="center">
+          <s-grid key={index} gridTemplateColumns="auto minmax(0, 1fr)" gap="base" alignItems="center">
             <s-product-thumbnail alt="" size="base" />
             <s-skeleton-paragraph />
           </s-grid>
