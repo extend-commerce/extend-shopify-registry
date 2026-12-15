@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import accountListPageItem from "@/public/r/account-list-page.json";
+import accountOrderFormPageItem from "@/public/r/account-order-form-page.json";
 import bannedWordsItem from "@/public/r/polish-banned-words.json";
 import checklistsExtensionsItem from "@/public/r/polish-checklists-extensions.json";
 import checklistsItem from "@/public/r/polish-checklists.json";
@@ -108,6 +110,8 @@ const CODE_ITEMS: Record<string, unknown> = {
   "pos-detail-block": posDetailBlockItem,
   "pos-form-modal": posFormModalItem,
   "pos-list-select": posListSelectItem,
+  "account-list-page": accountListPageItem,
+  "account-order-form-page": accountOrderFormPageItem,
 };
 
 function readCodeItem(codeSource: string): z.infer<typeof builtCodeItemSchema> {

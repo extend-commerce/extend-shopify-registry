@@ -560,6 +560,44 @@
       "docs": "Load https://cdn.shopify.com/shopifycloud/polaris-2.js on the page (inside the Shopify admin it is already there). Work completedStepIds out from your app's data, and keep the guide's status on your backend."
     },
     {
+      "name": "account-list-page",
+      "type": "registry:item",
+      "title": "Customer account full page with a list",
+      "description": "A Shopify customer account full page in Preact with s-* components on API version 2026-10. It shows the products a customer saved, loaded from the app's server with the session token and priced from the Storefront API, with loading rows, an empty view, a load error that can be tried again, and a Remove button on every row that reads the answer, says when removing did not finish and loads the list again. Files go in the extension folder that the Shopify CLI created: the CLI writes shopify.extension.toml.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/customer-account/account-list-page/src/SavedProductsPage.tsx",
+          "type": "registry:file",
+          "target": "~/extensions/account-list-page/src/SavedProductsPage.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/customer-account/account-list-page/locales/en.default.json",
+          "type": "registry:file",
+          "target": "~/extensions/account-list-page/locales/en.default.json"
+        }
+      ],
+      "docs": "Move the files into the extension folder that `shopify app generate extension` created, and keep the shopify.extension.toml the CLI wrote. A full page cannot share an extension with another target. Add the target from the template's config snippet, turn on the api_access and network_access capabilities, point APP_SERVER_URL at your app, then run the Shopify Dev MCP's validate on SavedProductsPage.tsx."
+    },
+    {
+      "name": "account-order-form-page",
+      "type": "registry:item",
+      "title": "Customer account order page with a form",
+      "description": "A Shopify customer account order page in Preact with s-* components on API version 2026-10. It is a return request for one order: a choice list of the order's items with a quantity select for lines of two or more, a reason select and a details field. It checks the form before sending, sends it to the app's server with the session token and an idempotency key, and ends on a sent page with a way back. Files go in the extension folder that the Shopify CLI created: the CLI writes shopify.extension.toml.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/customer-account/account-order-form-page/src/ReturnRequestPage.tsx",
+          "type": "registry:file",
+          "target": "~/extensions/account-order-form-page/src/ReturnRequestPage.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/customer-account/account-order-form-page/locales/en.default.json",
+          "type": "registry:file",
+          "target": "~/extensions/account-order-form-page/locales/en.default.json"
+        }
+      ],
+      "docs": "Move the files into the extension folder that `shopify app generate extension` created, and keep the shopify.extension.toml the CLI wrote. A full page cannot share an extension with another target, and an order page has no direct link: open it from an order action or an order status block. Add the target from the template's config snippet, turn on the network_access capability, point APP_SERVER_URL at your app, then run the Shopify Dev MCP's validate on ReturnRequestPage.tsx."
+    },
+    {
       "name": "pos-smart-grid-tile",
       "type": "registry:item",
       "title": "POS smart grid tile and modal",

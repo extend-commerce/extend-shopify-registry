@@ -1,0 +1,24 @@
+{
+  "name": "Saved products",
+  "page_heading": "Saved products",
+  "saved_count": {
+    "one": "{{count}} product",
+    "other": "{{count}} products"
+  },
+  "loading": "Loading your saved products",
+  "load_error_heading": "Your saved products didn’t load",
+  "load_error_body": "Check the connection, then try again",
+  "try_again": "Try again",
+  "stale_heading": "Your list may be out of date",
+  "stale_body": "We couldn’t check what is saved just now",
+  "empty_heading": "Nothing saved yet",
+  "empty_body": "Products you save in the shop show up here",
+  "browse_link": "Browse products",
+  "sold_out": "Sold out",
+  "no_longer_sold": "This product is no longer sold",
+  "remove_button": "Remove",
+  "remove_label": "Remove {{title}} from saved products",
+  "toast_removed": "{{title}} removed",
+  "remove_failed_heading": "Removing “{{title}}” didn’t finish",
+  "remove_failed_body": "Check your list, then try again if it’s still there"
+}

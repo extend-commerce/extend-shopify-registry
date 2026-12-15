@@ -1,3 +1,5 @@
+import { ACCOUNT_LIST_PAGE_TEMPLATE } from "./account-list-page-template";
+import { ACCOUNT_ORDER_FORM_PAGE_TEMPLATE } from "./account-order-form-page-template";
 import { type TemplateEntry } from "./catalogue";
 import { DETAIL_PAGE_TEMPLATE } from "./detail-page-template";
 import { EMPTY_STATE_TEMPLATE } from "./empty-state-template";
@@ -22,4 +24,6 @@ export const REGISTERED_TEMPLATES: readonly TemplateEntry[] = [
   POS_DETAIL_BLOCK_TEMPLATE,
   POS_FORM_MODAL_TEMPLATE,
   POS_LIST_SELECT_TEMPLATE,
+  ACCOUNT_LIST_PAGE_TEMPLATE,
+  ACCOUNT_ORDER_FORM_PAGE_TEMPLATE,
 ];
