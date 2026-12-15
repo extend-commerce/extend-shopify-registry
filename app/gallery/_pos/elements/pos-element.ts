@@ -61,7 +61,8 @@ export class PosElement extends HTMLElement {
   static #defineAccessors(elementClass: PosElementClass): void {
     for (const name of Object.keys(elementClass.spec.props)) {
       // `id` and the like belong to every element already. Replacing them would break getElementById.
-      if (name in HTMLElement.prototype) continue;
+      // The package types list a method such as `hideOverlay` as a property, and a class or its parent defines it as a method.
+      if (name in HTMLElement.prototype || name in elementClass.prototype) continue;
       Object.defineProperty(elementClass.prototype, name, {
         configurable: true,
         enumerable: true,
@@ -77,8 +78,10 @@ export class PosElement extends HTMLElement {
 
   // Preact reads `"onrowclick" in element` to decide that a prop named onRowClick is a listener
   // for `rowclick`. Without this property it would listen for an event called "RowClick".
+  // An event the types spell in camel case, like `viewChange`, fires lowercase on the element and has an all-lowercase `onviewchange` property.
   static #defineEventProperties(elementClass: PosElementClass): void {
-    for (const eventName of elementClass.spec.events) {
+    for (const spelledName of elementClass.spec.events) {
+      const eventName = spelledName.toLowerCase();
       const propertyName = `on${eventName}`;
       if (propertyName in HTMLElement.prototype) continue;
       Object.defineProperty(elementClass.prototype, propertyName, {
