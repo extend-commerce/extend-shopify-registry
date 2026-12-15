@@ -17,7 +17,7 @@ export function MetricCards({ metrics }: { metrics: ReportMetric[] }) {
       {metrics.map((metric) => (
         <s-section key={metric.id} heading={metric.label}>
           <s-stack direction="inline" gap="small" alignItems="center">
-            <s-text>{formatMetricValue(metric)}</s-text>
+            <s-number fontWeight="bold">{formatMetricValue(metric)}</s-number>
             <ChangeBadge metric={metric} />
           </s-stack>
         </s-section>

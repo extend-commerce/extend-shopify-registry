@@ -30,9 +30,29 @@ export function formatRangeLabel(range: ReportRange): string {
   return `Last ${range.preset} days`;
 }
 
+/** An empty range means nothing happened in it. It does not mean the shop has no price lists. */
 export function emptyRangeHeading(range: ReportRange): string {
-  if (range.preset === "custom") return `No price lists from ${formatDate(range.start)} to ${formatDate(range.end)}`;
-  return `No price lists in the last ${range.preset} days`;
+  if (range.preset === "custom") return `No price list activity from ${formatDate(range.start)} to ${formatDate(range.end)}`;
+  return `No price list activity in the last ${range.preset} days`;
+}
+
+const MILLISECONDS_PER_DAY = 86_400_000;
+export const LONGEST_PRESET_DAYS = 90;
+
+function toUtcDay(value: string): number {
+  const [year, month, day] = value.slice(0, 10).split("-").map(Number);
+  return Date.UTC(year, month - 1, day);
+}
+
+/** The days a range covers, counting both ends. Custom days are calendar days, so a clock change does not move the count. */
+export function getRangeLengthInDays(range: ReportRange): number {
+  if (range.preset !== "custom") return Number(range.preset);
+  return Math.round((toUtcDay(range.end) - toUtcDay(range.start)) / MILLISECONDS_PER_DAY) + 1;
+}
+
+/** The last 90 days is a longer range only for a range shorter than that. */
+export function canOfferLongerRange(range: ReportRange): boolean {
+  return getRangeLengthInDays(range) < LONGEST_PRESET_DAYS;
 }
 
 /**

@@ -27,9 +27,45 @@ const range: ReportRange = { preset: "30" };
 function renderPage(props: Partial<Parameters<typeof ReportPage>[0]> = {}): void {
   act(() => {
     root.render(
-      <ReportPage range={range} onRangeChange={() => undefined} report={getSampleReport()} backHref="/home" {...props} />,
+      <ReportPage
+        range={range}
+        onRangeChange={() => undefined}
+        report={getSampleReport()}
+        onRetry={() => undefined}
+        onExport={() => undefined}
+        backHref="/home"
+        {...props}
+      />,
     );
   });
+}
+
+function readTotalsRow(): string[] {
+  const rows = container.querySelectorAll("s-table-body s-table-row");
+  const lastRow = rows[rows.length - 1];
+  return [...(lastRow?.querySelectorAll("s-table-cell") ?? [])].map((cell) => cell.textContent?.trim() ?? "");
+}
+
+function chooseRange(value: string): void {
+  const select = container.querySelector("s-select");
+  if (!select) throw new Error("No range select");
+  act(() => {
+    Reflect.set(select, "value", value);
+    select.dispatchEvent(new Event("change"));
+  });
+}
+
+function setDate(label: string, value: string): void {
+  const field = container.querySelector(`s-date-field[label="${label}"]`);
+  if (!field) throw new Error(`No date field ${label}`);
+  act(() => {
+    Reflect.set(field, "value", value);
+    field.dispatchEvent(new Event("change"));
+  });
+}
+
+function readFieldError(label: string): string | null {
+  return container.querySelector(`s-date-field[label="${label}"]`)?.getAttribute("error") ?? null;
 }
 
 function badgeTones(): string[] {
@@ -53,8 +89,29 @@ describe("ReportPage", () => {
     expect(container.textContent).toContain("48");
     expect(badgeTones()).toEqual(["success", "critical"]);
     expect([...container.querySelectorAll("s-badge")].map((badge) => badge.textContent)).toEqual(["4%", "4%"]);
-    expect(container.textContent).toContain("Customers 48");
-    expect(container.textContent).toContain("Orders 66");
+    expect(readTotalsRow()).toEqual(["Total", "48", "66"]);
+  });
+
+  it("puts the totals in the table as a row that stays on every page, under their columns", () => {
+    renderPage();
+    const table = container.querySelector("s-table");
+
+    expect(readTotalsRow()).toEqual(["Total", "48", "66"]);
+    expect(container.textContent).not.toContain("Customers 48");
+
+    act(() => {
+      table?.dispatchEvent(new Event("nextpage"));
+    });
+
+    expect(container.textContent).toContain("Marketplace pricing");
+    expect(readTotalsRow()).toEqual(["Total", "48", "66"]);
+  });
+
+  it("makes each metric number the strongest thing in its card", () => {
+    renderPage();
+
+    const numbers = [...container.querySelectorAll('s-section s-number[fontweight="bold"]')].map((number) => number.textContent);
+    expect(numbers).toEqual(["12", "48"]);
   });
 
   it("draws no badge when a metric has no previous value", () => {
@@ -88,18 +145,34 @@ describe("ReportPage", () => {
     const report = { ...getSampleReport(), rows: [] };
     renderPage({ report, onRangeChange });
 
-    expect(container.querySelector("s-empty-state")?.getAttribute("heading")).toBe("No price lists in the last 30 days");
+    expect(container.querySelector("s-empty-state")?.getAttribute("heading")).toBe("No price list activity in the last 30 days");
     expect(container.textContent).toContain("Try a longer range");
     clickButton("Show the last 90 days");
     expect(onRangeChange).toHaveBeenCalledWith({ preset: "90" });
 
     renderPage({ report, range: { preset: "90" } });
     expect(container.textContent).not.toContain("Show the last 90 days");
+    expect(container.textContent).not.toContain("Try a longer range");
+  });
+
+  it("offers the last 90 days for a short custom range and not for one longer than 90 days", () => {
+    const report = { ...getSampleReport(), rows: [] };
+    renderPage({ report, range: { preset: "custom", start: "2026-03-01", end: "2026-03-31" } });
+
+    expect(container.textContent).toContain("Show the last 90 days");
+
+    renderPage({ report, range: { preset: "custom", start: "2026-01-01", end: "2026-06-30" } });
+
+    expect(container.querySelector("s-empty-state")?.getAttribute("heading")).toBe(
+      "No price list activity from Jan 1, 2026 to Jun 30, 2026",
+    );
+    expect(container.textContent).not.toContain("Show the last 90 days");
+    expect(container.textContent).not.toContain("Try a longer range");
   });
 
   it("offers Retry when the whole report failed", () => {
     const onRetry = vi.fn();
-    renderPage({ report: null, onRetry });
+    renderPage({ report: null, hasFailed: true, onRetry });
 
     expect(container.querySelector("s-banner")?.getAttribute("heading")).toBe("Report couldn’t be loaded");
     clickButton("Retry");
@@ -112,6 +185,14 @@ describe("ReportPage", () => {
     expect(container.textContent).toContain("12");
     expect(container.querySelector("s-banner")?.getAttribute("heading")).toBe("Breakdown couldn’t be loaded");
     expect(container.querySelector("s-table")).toBeNull();
+  });
+
+  it("spaces the breakdown banner from the metric cards by stacking them, not by touching them", () => {
+    renderPage({ report: { ...getSampleReport(), rows: null } });
+
+    const banner = container.querySelector("s-banner");
+    expect(banner?.parentElement?.localName).toBe("s-stack");
+    expect(banner?.parentElement?.querySelector("s-grid")).not.toBeNull();
   });
 
   it("exports every row and the totals through the callback", () => {
@@ -138,13 +219,63 @@ describe("ReportPage", () => {
     expect(container.textContent).toContain("Standard wholesale");
   });
 
+  it("does not move the range or the numbers when Custom is chosen, until both dates are valid", () => {
+    const onRangeChange = vi.fn();
+    renderPage({ onRangeChange });
+
+    chooseRange("custom");
+
+    expect(onRangeChange).not.toHaveBeenCalled();
+    expect(container.querySelector("s-date-field[label='Start date']")).not.toBeNull();
+    expect(container.textContent).toContain("12");
+
+    setDate("Start date", "2026-03-01");
+
+    expect(onRangeChange).not.toHaveBeenCalled();
+    expect(readFieldError("End date")).toBeNull();
+    expect(readFieldError("Start date")).toBeNull();
+
+    setDate("End date", "2026-03-31");
+
+    expect(onRangeChange).toHaveBeenCalledExactlyOnceWith({ preset: "custom", start: "2026-03-01", end: "2026-03-31" });
+  });
+
+  it("says why when the end date is before the start date, and moves nothing", () => {
+    const onRangeChange = vi.fn();
+    renderPage({ onRangeChange });
+    chooseRange("custom");
+    setDate("Start date", "2026-03-31");
+
+    setDate("End date", "2026-03-01");
+
+    expect(onRangeChange).not.toHaveBeenCalled();
+    expect(readFieldError("End date")).toBe("End date can’t be before the start date");
+
+    setDate("End date", "2026-04-02");
+
+    expect(readFieldError("End date")).toBeNull();
+    expect(onRangeChange).toHaveBeenCalledExactlyOnceWith({ preset: "custom", start: "2026-03-31", end: "2026-04-02" });
+  });
+
+  it("says why when a start date after the end date is picked too", () => {
+    const onRangeChange = vi.fn();
+    renderPage({ onRangeChange });
+    chooseRange("custom");
+    setDate("End date", "2026-03-01");
+
+    setDate("Start date", "2026-03-31");
+
+    expect(onRangeChange).not.toHaveBeenCalled();
+    expect(readFieldError("End date")).toBe("End date can’t be before the start date");
+  });
+
   it("gives two reports on one page different sort menu ids", () => {
     const report = getSampleReport();
     act(() => {
       root.render(
         <>
-          <ReportPage range={range} onRangeChange={() => undefined} report={report} backHref="/a" />
-          <ReportPage range={range} onRangeChange={() => undefined} report={report} backHref="/b" />
+          <ReportPage range={range} onRangeChange={() => undefined} report={report} onRetry={() => undefined} onExport={() => undefined} backHref="/a" />
+          <ReportPage range={range} onRangeChange={() => undefined} report={report} onRetry={() => undefined} onExport={() => undefined} backHref="/b" />
         </>,
       );
     });

@@ -55,7 +55,7 @@ function LiveReport() {
     <ReportPage
       range={range}
       onRangeChange={setRange}
-      report={result.value ?? null}
+      report={result.value}
       isLoading={result.isLoading}
       hasFailed={result.error !== null}
       onRetry={result.retry}

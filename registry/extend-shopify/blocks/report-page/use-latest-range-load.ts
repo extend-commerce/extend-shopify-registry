@@ -5,8 +5,12 @@ import { useEffect, useRef, useState } from "react";
 import { toRangeKey, type ReportRange } from "./report-range";
 
 export type LatestRangeLoad<T> = {
-  /** The newest range that has landed. An older range that arrives later does not replace it. */
-  value: T | undefined;
+  /**
+   * The newest range that has landed, or null before the first answer. An older range that arrives later does not replace it.
+   * Null is what the report page takes, so pass it on as it is.
+   */
+  value: T | null;
+  /** True from the first render until the first answer, so the page never shows a failure before the request starts. */
   isLoading: boolean;
   error: Error | null;
   retry: () => void;
@@ -33,8 +37,8 @@ export function useLatestRangeLoad<T>(
   rangeRef.current = range;
 
   const rangeKey = toRangeKey(range);
-  const [value, setValue] = useState<T | undefined>(options?.initialValue);
-  const [isLoading, setIsLoading] = useState(false);
+  const [value, setValue] = useState<T | null>(options?.initialValue ?? null);
+  const [isLoading, setIsLoading] = useState(options?.initialValue === undefined);
   const [error, setError] = useState<Error | null>(null);
   const [attempt, setAttempt] = useState(0);
   const skipInitialLoad = useRef(options?.initialValue !== undefined);

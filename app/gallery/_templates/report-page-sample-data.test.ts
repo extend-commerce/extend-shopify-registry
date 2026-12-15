@@ -34,18 +34,44 @@ describe("getReportPageScene", () => {
     expect(getReportPageScene("breakdown-failed").report?.metrics).toHaveLength(2);
   });
 
-  it("stresses the layout in the worst case: a long name, a long header, a rate of 0 and a very large count", () => {
+  it("stresses the layout in the worst case: a long name, a long header and a very large count", () => {
     const report = getReportPageScene("worst-case").report;
     const rows = report?.rows ?? [];
-    const customers = report?.columns.find((column) => column.key === "customers");
-    const share = report?.metrics.find((metric) => metric.id === "share");
 
     expect(report?.columns[0]?.label.length).toBeGreaterThan(40);
     expect(rows.some((row) => String(row.name).length > 80)).toBe(true);
     expect(rows.length).toBeGreaterThan(20);
-    expect(share?.value).toBe(0);
-    expect(describeMetricChange(share ?? { id: "share", label: "Share of orders", value: 0, format: "rate", goodDirection: "down" })).toBeNull();
-    expect(customers && sumNumericColumn(rows, customers)).toBe(report?.metrics.find((metric) => metric.id === "customers")?.value);
+    expect(rows.some((row) => row.customers === 1_000_000)).toBe(true);
+  });
+
+  it("uses varied, realistic names in the worst case, not numbered copies", () => {
+    const names = (getReportPageScene("worst-case").report?.rows ?? []).map((row) => String(row.name));
+
+    expect(new Set(names).size).toBe(names.length);
+    expect(names.filter((name) => /^Price list \d+$/.test(name))).toEqual([]);
+  });
+
+  it("has a metric with no previous value, a fall that is good and a rise that is bad in the worst case", () => {
+    const metrics = getReportPageScene("worst-case").report?.metrics ?? [];
+    const changes = metrics.map((metric) => ({ metric, change: describeMetricChange(metric) }));
+
+    expect(changes.some(({ metric, change }) => metric.previousValue === undefined && change === null)).toBe(true);
+    expect(changes.some(({ change }) => change?.icon === "arrow-down" && change.tone === "success")).toBe(true);
+    expect(changes.some(({ change }) => change?.icon === "arrow-up" && change.tone === "critical")).toBe(true);
+    expect(metrics.some((metric) => metric.value === 0 && metric.format === "rate")).toBe(false);
+  });
+
+  it("keeps the worst case totals equal to its metric cards", () => {
+    const report = getReportPageScene("worst-case").report;
+    const rows = report?.rows ?? [];
+    const sum = (key: string) => {
+      const column = report?.columns.find((candidate) => candidate.key === key);
+      return column && sumNumericColumn(rows, column);
+    };
+
+    expect(report?.metrics.find((metric) => metric.id === "customers")?.value).toBe(sum("customers"));
+    expect(report?.metrics.find((metric) => metric.id === "orders")?.value).toBe(sum("orders"));
+    expect(report?.metrics.find((metric) => metric.id === "price-lists")?.value).toBe(rows.length);
   });
 });
 

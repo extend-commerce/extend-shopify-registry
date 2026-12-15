@@ -22,9 +22,10 @@ export type ReportPageProps = {
   isLoading?: boolean;
   /** The latest request failed. When a report is still on screen, those numbers stay and a banner says why. */
   hasFailed?: boolean;
-  onRetry?: () => void;
+  /** Ask for the same report again. Every Retry button on the page calls this. */
+  onRetry: () => void;
   /** Called with the breakdown as CSV, every row in the current sort, plus the totals line. */
-  onExport?: (csv: string) => void;
+  onExport: (csv: string) => void;
   /** Where the Home breadcrumb goes. */
   backHref: string;
   learnMoreHref?: string;
@@ -56,13 +57,9 @@ export function ReportPage({
     return sortBreakdownRows(report.rows, report.columns, report.sorts, activeSortId);
   }, [report, activeSortId]);
 
-  function retry(): void {
-    onRetry?.();
-  }
-
   function exportCsv(): void {
     if (!report?.rows) return;
-    onExport?.(buildBreakdownCsv(report.columns, sortedRows));
+    onExport(buildBreakdownCsv(report.columns, sortedRows));
   }
 
   return (
@@ -80,15 +77,15 @@ export function ReportPage({
         <RangeField range={range} isUpdating={view.isUpdating} onRangeChange={onRangeChange} />
       </s-section>
 
-      {view.showStaleBanner && <StaleRangeBanner onRetry={retry} />}
+      {view.showStaleBanner && <StaleRangeBanner onRetry={onRetry} />}
       {view.kind === "loading" && <LoadingReport />}
-      {view.kind === "failed" && <ReportFailed onRetry={retry} />}
+      {view.kind === "failed" && <ReportFailed onRetry={onRetry} />}
       {view.kind === "empty" && <EmptyRange range={range} onShowWiderRange={() => onRangeChange({ preset: "90" })} />}
-      {(view.kind === "ready" || view.kind === "breakdown-failed") && report && <MetricCards metrics={report.metrics} />}
-      {view.kind === "breakdown-failed" && !view.showStaleBanner && (
-        <s-section accessibilityLabel="Breakdown">
-          <BreakdownFailed onRetry={retry} />
-        </s-section>
+      {(view.kind === "ready" || view.kind === "breakdown-failed") && report && (
+        <s-stack gap="base">
+          <MetricCards metrics={report.metrics} />
+          {view.kind === "breakdown-failed" && !view.showStaleBanner && <BreakdownFailed onRetry={onRetry} />}
+        </s-stack>
       )}
       {view.kind === "ready" && report?.rows && (
         <s-section heading="By price list" padding="none">

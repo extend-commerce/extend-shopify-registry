@@ -1,6 +1,5 @@
 import { type TableColumn, type TableRow } from "@/registry/extend-shopify/blocks/list-page/table-columns";
 
-import { type ReportMetric } from "@/registry/extend-shopify/blocks/report-page/metric-change";
 import {
   DEFAULT_SORT_ID,
   getSampleReport,
@@ -26,7 +25,7 @@ function sumCustomers(rows: readonly TableRow[]): number {
   return rows.reduce((total, row) => total + (typeof row.customers === "number" ? row.customers : 0), 0);
 }
 
-function reportFromRows(rows: TableRow[], columns: TableColumn[] = REPORT_COLUMNS, extraMetrics: ReportMetric[] = []): PriceListReport {
+function reportFromRows(rows: TableRow[], columns: TableColumn[] = REPORT_COLUMNS): PriceListReport {
   const customers = sumCustomers(rows);
   return {
     metrics: [
@@ -46,7 +45,6 @@ function reportFromRows(rows: TableRow[], columns: TableColumn[] = REPORT_COLUMN
         previousValue: 50,
         goodDirection: "up",
       },
-      ...extraMetrics,
     ],
     columns,
     rows,
@@ -75,22 +73,58 @@ export function getReportForRange(range: ReportRange): PriceListReport {
   return getSampleReport();
 }
 
+const WORST_CASE_NAMES: readonly string[] = [
+  "Standard wholesale",
+  LONG_NAME,
+  "Euro wholesale",
+  "Distributor tier one",
+  "Distributor tier two",
+  "Summer retail",
+  "Holiday retail",
+  "Contract pricing, Acme Marine",
+  "Staff pricing",
+  "Loyalty members",
+  "Regional partners, Gulf",
+  "Regional partners, Nordics",
+  "Outlet pricing",
+  "Clearance pricing",
+  "Marketplace pricing",
+  "Education discount",
+  "Hospitality group rates",
+  "Non-profit pricing",
+  "Pre-order pricing",
+  "Trade show offer",
+  "Wholesale, Canada",
+  "Wholesale, Australia",
+  "Press and creators",
+  "Franchise pricing",
+  "Back to school",
+];
+
+const WORST_CASE_ORDERS: readonly number[] = [
+  412, 87, 240, 66, 31, 158, 203, 12, 9, 134, 48, 52, 77, 0, 29, 18, 24, 6, 3, 14, 41, 36, 2, 61, 17,
+];
+
 function worstCaseReport(): PriceListReport {
-  const rows: TableRow[] = Array.from({ length: 25 }, (_, index) => ({
+  const rows: TableRow[] = WORST_CASE_NAMES.map((name, index) => ({
     id: `worst-${index}`,
-    name: index === 1 ? LONG_NAME : `Price list ${index + 1}`,
-    customers: index === 1 ? 1_000_000 : index,
-    orders: index === 2 ? 0 : index + 1,
+    name,
+    customers: index === 1 ? 1_000_000 : 3 + ((index * 7) % 23),
+    orders: WORST_CASE_ORDERS[index] ?? 0,
   }));
   const columns = REPORT_COLUMNS.map((column) => (column.key === "name" ? { ...column, label: LONG_COLUMN } : column));
-  const report = reportFromRows(rows, columns, [
-    { id: "share", label: "Share of orders", value: 0, format: "rate", goodDirection: "down" },
-  ]);
+  const report = reportFromRows(rows, columns);
+  const orders = rows.reduce((total, row) => total + (typeof row.orders === "number" ? row.orders : 0), 0);
   return {
     ...report,
-    metrics: report.metrics.map((metric) =>
-      metric.format === "count" ? { ...metric, previousValue: metric.value / 1.04 } : metric,
-    ),
+    metrics: [
+      ...report.metrics.map((metric) => ({ ...metric, previousValue: metric.value / 1.04 })),
+      { id: "orders", label: "Orders", value: orders, format: "count", previousValue: orders * 0.82, goodDirection: "up" },
+      // The first period of tracking: nothing to compare with, so no badge.
+      { id: "share", label: "Share of orders on a price list", value: 31, format: "rate", goodDirection: "up" },
+      { id: "cancelled", label: "Cancelled orders", value: 18, format: "count", previousValue: 27, goodDirection: "down" },
+      { id: "refunded", label: "Refunded orders", value: 9, format: "count", previousValue: 4, goodDirection: "down" },
+    ],
   };
 }
 

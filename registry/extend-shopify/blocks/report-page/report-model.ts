@@ -28,7 +28,8 @@ export function getReportView(options: {
   hasFailed?: boolean;
 }): ReportView {
   const { report, isLoading = false, hasFailed = false } = options;
-  if (report === null) return { kind: isLoading ? "loading" : "failed", isUpdating: false, showStaleBanner: false };
+  // No report and no failure is a request that has not started or has not answered. Never call that a failure.
+  if (report === null) return { kind: hasFailed && !isLoading ? "failed" : "loading", isUpdating: false, showStaleBanner: false };
 
   const kind = report.rows === null ? "breakdown-failed" : report.rows.length === 0 ? "empty" : "ready";
   if (isLoading) return { kind, isUpdating: true, showStaleBanner: false };

@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { emptyRangeHeading, formatRangeLabel, parseCustomRangeValue, toCustomRangeValue, toRangeKey } from "./report-range";
+import {
+  canOfferLongerRange,
+  emptyRangeHeading,
+  formatRangeLabel,
+  getRangeLengthInDays,
+  parseCustomRangeValue,
+  toCustomRangeValue,
+  toRangeKey,
+} from "./report-range";
 
 describe("parseCustomRangeValue", () => {
   it("reads a complete inclusive range", () => {
@@ -24,10 +32,10 @@ describe("range labels", () => {
     expect(formatRangeLabel({ preset: "custom", start: "2026-03-01", end: "2026-03-31" })).toBe("Mar 1, 2026 to Mar 31, 2026");
   });
 
-  it("names the empty preset by the period, and the empty custom range by its days", () => {
-    expect(emptyRangeHeading({ preset: "30" })).toBe("No price lists in the last 30 days");
+  it("says there was no activity in an empty period, not that the shop has no price lists", () => {
+    expect(emptyRangeHeading({ preset: "30" })).toBe("No price list activity in the last 30 days");
     expect(emptyRangeHeading({ preset: "custom", start: "2026-03-01", end: "2026-03-31" })).toBe(
-      "No price lists from Mar 1, 2026 to Mar 31, 2026",
+      "No price list activity from Mar 1, 2026 to Mar 31, 2026",
     );
   });
 
@@ -38,5 +46,32 @@ describe("range labels", () => {
     expect(toCustomRangeValue({ preset: "7" })).toBe("");
     expect(toRangeKey({ preset: "90" })).toBe("90");
     expect(toRangeKey(range)).toBe("custom:2026-03-01:2026-03-31");
+  });
+});
+
+describe("getRangeLengthInDays", () => {
+  it("is the preset's days, and the inclusive days of a custom range", () => {
+    expect(getRangeLengthInDays({ preset: "7" })).toBe(7);
+    expect(getRangeLengthInDays({ preset: "custom", start: "2026-03-01", end: "2026-03-01" })).toBe(1);
+    expect(getRangeLengthInDays({ preset: "custom", start: "2026-03-01", end: "2026-03-31" })).toBe(31);
+  });
+
+  it("counts across a daylight saving change as whole days", () => {
+    expect(getRangeLengthInDays({ preset: "custom", start: "2026-03-01", end: "2026-04-01" })).toBe(32);
+  });
+});
+
+describe("canOfferLongerRange", () => {
+  it("offers the last 90 days only for a range shorter than 90 days", () => {
+    expect(canOfferLongerRange({ preset: "7" })).toBe(true);
+    expect(canOfferLongerRange({ preset: "30" })).toBe(true);
+    expect(canOfferLongerRange({ preset: "custom", start: "2026-03-01", end: "2026-05-28" })).toBe(true);
+  });
+
+  it("does not offer it for the last 90 days, a range of exactly 90 days, or a longer custom range", () => {
+    expect(canOfferLongerRange({ preset: "90" })).toBe(false);
+    expect(canOfferLongerRange({ preset: "custom", start: "2026-03-01", end: "2026-05-29" })).toBe(false);
+    expect(canOfferLongerRange({ preset: "custom", start: "2026-03-01", end: "2026-05-30" })).toBe(false);
+    expect(canOfferLongerRange({ preset: "custom", start: "2026-01-01", end: "2026-12-31" })).toBe(false);
   });
 });

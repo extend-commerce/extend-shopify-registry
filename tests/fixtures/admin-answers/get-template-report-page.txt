@@ -15,15 +15,19 @@ Install: `npx shadcn@latest add @extend-shopify/report-page`
 ## Notes
 
 - Built from the metrics card and the index table. There is no chart. App Home has no chart component, and a chart library or a hand-drawn chart would not be a Shopify component. The numbers and the breakdown are the report.
-- The range is a prop. Keep it in the URL so a refresh stays on the same range. The presets are the last 7, 30 and 90 days. Custom is two s-date-fields, a start and an end, applied only when both days are real and the end is on or after the start. s-date-picker is in @shopify/polaris-types 2.0.0 with type range, but polaris-2.js uses that host as the calendar inside a date field’s popover. The host is display contents and is not a control you put on the page. A date field is one day, so a range is two fields.
+- The range is a prop. Keep it in the URL so a refresh stays on the same range. The presets are the last 7, 30 and 90 days. Custom is two s-date-fields, a start and an end, applied only when both days are real and the end is on or after the start. With one day missing the page waits. With the end before the start it shows “End date can’t be before the start date” on the end field and moves nothing. s-date-picker is in @shopify/polaris-types 2.0.0 with type range, but polaris-2.js uses that host as the calendar inside a date field’s popover. The host is display contents and is not a control you put on the page. A date field is one day, so a range is two fields.
 - Each metric says which direction is good. The badge is the only severity signal: its tone says whether the change is the good one, and its arrow says which way the number moved. The number itself stays neutral.
 - A change needs a previous value. No previous value means no badge. A previous value of zero, when this period is not zero, has no finite percent, so that is no badge too. The page never shows an infinite change.
 - The breakdown reuses the list page’s cells, number formatting, pagination and sort menu. Installing this template also installs the list page. The list page’s own files are unchanged.
 - The table has no built-in sort. The sort menu sits in the filters slot, and a new sort returns to the first page.
-- The totals under the table sum every row, not the current page. In the sample they match the metric cards: 12 price lists and 48 customers.
-- Export calls onExport with a CSV of every row in the current sort, plus the totals line. The button is hidden when there is nothing to export.
+- The totals are the last row of the table, named Total, under their columns. They sum every row, not the current page, and the row stays on every page, on the phone layout too. In the sample they match the metric cards: 12 price lists and 48 customers.
+- Each metric value is an s-number with fontWeight bold, so the number is the strongest thing in its card. The name in the first column wraps, so a long name can be read in full.
+- Export calls onExport with a CSV of every row in the current sort, plus the totals line. The button is hidden when there is nothing to export. Text cells and labels that start with =, +, -, @, a tab or a carriage return get a leading apostrophe, so a spreadsheet cannot run them as a formula. Numbers and money go out raw (1000000, not 1,000,000, and a negative number stays a number), dates as YYYY-MM-DD, and a field with a comma, a quote or a line break is quoted. A date-time becomes the day it falls on in the viewer’s time zone.
+- onRetry and onExport are required, because the page shows a Retry button and an Export button that must do something.
 - Pass the previous report while isLoading is true. The page keeps those numbers and says it is updating, so the layout does not jump. The page does not fetch. useLatestRangeLoad drops a slow answer for an older range, so it cannot replace a newer one. That is the same split as the detail page, which also leaves the request to the app, with the race handled beside the page because a late response is easy to apply by mistake.
-- An empty range names the period and offers the last 90 days. It does not ask the merchant to create a price list.
+- An empty range says there was no price list activity in the period, not that the shop has no price lists. It offers the last 90 days only when that is a longer range than the one shown. For a range of 90 days or more it asks for a different range instead. It does not ask the merchant to create a price list.
+- The first render is the loading state. useLatestRangeLoad starts loading and returns null until the first answer, which is what the page takes, so the app passes value, isLoading and error through without converting. A report that has not loaded and has not failed is never shown as a failure.
+- The breakdown failure banner sits in a stack with the metric cards, so it has the page’s normal spacing and does not touch them.
 - Set the select value through the use-wc hook. The date fields mount only after Custom is chosen, so their value is set in an effect once they exist, for the same reason: React’s value prop lands before the element upgrades. Load polaris-2.js on the page. Inside the Shopify admin it is already loaded.
 - There is no save bar. Home in the breadcrumb is the way back.
 
@@ -51,12 +55,14 @@ Install: `npx shadcn@latest add @extend-shopify/report-page`
 - label: Customers
 - label: Orders
 - body: Total
+- label: End date can’t be before the start date
 - label: Loading report
-- heading: No price lists in the last 30 days
+- heading: No price list activity in the last 30 days
 - empty state: Try a longer range
+- empty state: Try a different range
 - button: Show the last 90 days
 - heading: Report couldn’t be loaded
-- body: Check your connection and try again
+- body: Load it again to see the numbers
 - button: Retry
 - heading: That range couldn’t be loaded
 - body: The numbers on the page are from the previous range
@@ -104,9 +110,10 @@ export type ReportPageProps = {
   isLoading?: boolean;
   /** The latest request failed. When a report is still on screen, those numbers stay and a banner says why. */
   hasFailed?: boolean;
-  onRetry?: () => void;
+  /** Ask for the same report again. Every Retry button on the page calls this. */
+  onRetry: () => void;
   /** Called with the breakdown as CSV, every row in the current sort, plus the totals line. */
-  onExport?: (csv: string) => void;
+  onExport: (csv: string) => void;
   /** Where the Home breadcrumb goes. */
   backHref: string;
   learnMoreHref?: string;
@@ -138,13 +145,9 @@ export function ReportPage({
     return sortBreakdownRows(report.rows, report.columns, report.sorts, activeSortId);
   }, [report, activeSortId]);
 
-  function retry(): void {
-    onRetry?.();
-  }
-
   function exportCsv(): void {
     if (!report?.rows) return;
-    onExport?.(buildBreakdownCsv(report.columns, sortedRows));
+    onExport(buildBreakdownCsv(report.columns, sortedRows));
   }
 
   return (
@@ -162,15 +165,15 @@ export function ReportPage({
         <RangeField range={range} isUpdating={view.isUpdating} onRangeChange={onRangeChange} />
       </s-section>
 
-      {view.showStaleBanner && <StaleRangeBanner onRetry={retry} />}
+      {view.showStaleBanner && <StaleRangeBanner onRetry={onRetry} />}
       {view.kind === "loading" && <LoadingReport />}
-      {view.kind === "failed" && <ReportFailed onRetry={retry} />}
+      {view.kind === "failed" && <ReportFailed onRetry={onRetry} />}
       {view.kind === "empty" && <EmptyRange range={range} onShowWiderRange={() => onRangeChange({ preset: "90" })} />}
-      {(view.kind === "ready" || view.kind === "breakdown-failed") && report && <MetricCards metrics={report.metrics} />}
-      {view.kind === "breakdown-failed" && !view.showStaleBanner && (
-        <s-section accessibilityLabel="Breakdown">
-          <BreakdownFailed onRetry={retry} />
-        </s-section>
+      {(view.kind === "ready" || view.kind === "breakdown-failed") && report && (
+        <s-stack gap="base">
+          <MetricCards metrics={report.metrics} />
+          {view.kind === "breakdown-failed" && !view.showStaleBanner && <BreakdownFailed onRetry={onRetry} />}
+        </s-stack>
       )}
       {view.kind === "ready" && report?.rows && (
         <s-section heading="By price list" padding="none">
@@ -198,7 +201,7 @@ export function ReportPage({
 #### `components/report-page/report-page-states.tsx`
 
 ```tsx
-import { emptyRangeHeading, type ReportRange } from "./report-range";
+import { canOfferLongerRange, emptyRangeHeading, type ReportRange } from "./report-range";
 
 export function LoadingReport() {
   return (
@@ -214,7 +217,7 @@ export function LoadingReport() {
 export function ReportFailed({ onRetry }: { onRetry: () => void }) {
   return (
     <s-banner tone="critical" heading="Report couldn’t be loaded">
-      Check your connection and try again
+      Load it again to see the numbers
       <s-button slot="secondary-actions" onClick={onRetry}>
         Retry
       </s-button>
@@ -245,12 +248,13 @@ export function BreakdownFailed({ onRetry }: { onRetry: () => void }) {
 }
 
 export function EmptyRange({ range, onShowWiderRange }: { range: ReportRange; onShowWiderRange: () => void }) {
+  const canOfferLonger = canOfferLongerRange(range);
   return (
     <s-section accessibilityLabel="Empty range">
       <s-empty-state heading={emptyRangeHeading(range)}>
         <s-icon slot="graphic" type="calendar" />
-        <s-text slot="subheading">Try a longer range</s-text>
-        {range.preset !== "90" && (
+        <s-text slot="subheading">{canOfferLonger ? "Try a longer range" : "Try a different range"}</s-text>
+        {canOfferLonger && (
           <s-button slot="primary-action" variant="primary" onClick={onShowWiderRange}>
             Show the last 90 days
           </s-button>
@@ -294,7 +298,7 @@ export function MetricCards({ metrics }: { metrics: ReportMetric[] }) {
       {metrics.map((metric) => (
         <s-section key={metric.id} heading={metric.label}>
           <s-stack direction="inline" gap="small" alignItems="center">
-            <s-text>{formatMetricValue(metric)}</s-text>
+            <s-number fontWeight="bold">{formatMetricValue(metric)}</s-number>
             <ChangeBadge metric={metric} />
           </s-stack>
         </s-section>
@@ -313,12 +317,25 @@ import { useRef } from "react";
 
 import { useWcEvent } from "@/hooks/use-wc";
 import { DataCell } from "../list-page/list-page-cells";
+import { formatCellText } from "../list-page/format-cell-value";
 import { SortMenu } from "../list-page/list-page-controls";
 import { getPageCount, getPageRows } from "../list-page/list-page-query";
 import { type SortOption } from "../list-page/list-page-types";
 import { getHeaderFormat, getListSlot, type TableColumn, type TableRow } from "../list-page/table-columns";
 
 import { listColumnTotals } from "./breakdown";
+
+// A long name wraps so it can be read in full. The list page truncates it, because a list row is one line.
+function BreakdownCell({ column, row }: { column: TableColumn; row: TableRow }) {
+  if (column.format === "status") return <DataCell column={column} row={row} isPrimary={false} />;
+  return <>{formatCellText(column, row)}</>;
+}
+
+// The total row is part of the table, so it lines up with its columns and stays on every page.
+function TotalCell({ value }: { value: string | undefined }) {
+  if (value === undefined) return null;
+  return <s-text type="strong">{value}</s-text>;
+}
 
 export function BreakdownTable({
   columns,
@@ -344,53 +361,51 @@ export function BreakdownTable({
   const safePage = Math.min(Math.max(page, 1), pageCount);
   const pageRows = getPageRows(rows, safePage);
   const totals = listColumnTotals(columns, rows);
+  const totalsByKey = new Map(totals.map((total) => [total.key, total.value]));
 
   useWcEvent(tableRef, "nextpage", () => onPageChange(safePage + 1));
   useWcEvent(tableRef, "previouspage", () => onPageChange(safePage - 1));
 
   return (
-    <s-stack gap="base">
-      <s-table
-        ref={tableRef}
-        loading={isUpdating}
-        paginate={pageCount > 1}
-        hasPreviousPage={safePage > 1}
-        hasNextPage={safePage < pageCount}
-      >
-        <s-stack slot="filters" direction="inline" justifyContent="end">
-          <SortMenu sorts={sorts} sortId={sortId} onChange={onSortChange} />
-        </s-stack>
-        <s-table-header-row>
+    <s-table
+      ref={tableRef}
+      loading={isUpdating}
+      paginate={pageCount > 1}
+      hasPreviousPage={safePage > 1}
+      hasNextPage={safePage < pageCount}
+    >
+      <s-stack slot="filters" direction="inline" justifyContent="end">
+        <SortMenu sorts={sorts} sortId={sortId} onChange={onSortChange} />
+      </s-stack>
+      <s-table-header-row>
+        {columns.map((column, index) => (
+          <s-table-header key={column.key} listSlot={getListSlot(columns, index)} format={getHeaderFormat(column.format)}>
+            {column.label}
+          </s-table-header>
+        ))}
+      </s-table-header-row>
+      <s-table-body>
+        {pageRows.map((row, rowIndex) => {
+          const id = typeof row.id === "string" || typeof row.id === "number" ? String(row.id) : String(rowIndex);
+          return (
+            <s-table-row key={id}>
+              {columns.map((column) => (
+                <s-table-cell key={column.key}>
+                  <BreakdownCell column={column} row={row} />
+                </s-table-cell>
+              ))}
+            </s-table-row>
+          );
+        })}
+        <s-table-row>
           {columns.map((column, index) => (
-            <s-table-header key={column.key} listSlot={getListSlot(columns, index)} format={getHeaderFormat(column.format)}>
-              {column.label}
-            </s-table-header>
+            <s-table-cell key={column.key}>
+              <TotalCell value={index === 0 ? "Total" : totalsByKey.get(column.key)} />
+            </s-table-cell>
           ))}
-        </s-table-header-row>
-        <s-table-body>
-          {pageRows.map((row, rowIndex) => {
-            const id = typeof row.id === "string" || typeof row.id === "number" ? String(row.id) : String(rowIndex);
-            return (
-              <s-table-row key={id}>
-                {columns.map((column, index) => (
-                  <s-table-cell key={column.key}>
-                    <DataCell column={column} row={row} isPrimary={index === 0} />
-                  </s-table-cell>
-                ))}
-              </s-table-row>
-            );
-          })}
-        </s-table-body>
-      </s-table>
-      <s-box padding="base">
-        <s-stack direction="inline" gap="large">
-          <s-text>Total</s-text>
-          {totals.map((total) => (
-            <s-text key={total.key}>{`${total.label} ${total.value}`}</s-text>
-          ))}
-        </s-stack>
-      </s-box>
-    </s-stack>
+        </s-table-row>
+      </s-table-body>
+    </s-table>
   );
 }
 ```
@@ -408,6 +423,16 @@ import { isIsoDate } from "../list-page/format-cell-value";
 
 import { isPresetDays, RANGE_OPTIONS, type ReportRange } from "./report-range";
 
+export const END_BEFORE_START_ERROR = "End date can’t be before the start date";
+
+type CustomDates = { start: string; end: string };
+
+/** A missing or half-typed date is not an error yet. The merchant is still choosing. */
+export function checkCustomDates(start: string, end: string): "waiting" | "end-before-start" | "valid" {
+  if (!isIsoDate(start) || !isIsoDate(end)) return "waiting";
+  return start > end ? "end-before-start" : "valid";
+}
+
 export function RangeField({
   range,
   isUpdating,
@@ -420,9 +445,18 @@ export function RangeField({
   const selectRef = useRef<HTMLElementTagNameMap["s-select"]>(null);
   const startRef = useRef<HTMLElementTagNameMap["s-date-field"]>(null);
   const endRef = useRef<HTMLElementTagNameMap["s-date-field"]>(null);
+  const onRangeChangeRef = useRef(onRangeChange);
   const [isCustomOpen, setIsCustomOpen] = useState(range.preset === "custom");
+  const [customError, setCustomError] = useState<string | null>(null);
   const showCustom = isCustomOpen || range.preset === "custom";
   const selectValue = showCustom ? "custom" : range.preset;
+  const appliedDates: CustomDates | null = range.preset === "custom" ? { start: range.start, end: range.end } : null;
+  const appliedStart = appliedDates?.start ?? "";
+  const appliedEnd = appliedDates?.end ?? "";
+
+  useEffect(() => {
+    onRangeChangeRef.current = onRangeChange;
+  });
 
   useEffect(() => {
     if (range.preset !== "custom") setIsCustomOpen(false);
@@ -432,6 +466,7 @@ export function RangeField({
     const chosen = selectRef.current?.value ?? "";
     if (isPresetDays(chosen)) {
       setIsCustomOpen(false);
+      setCustomError(null);
       onRangeChange({ preset: chosen });
       return;
     }
@@ -439,34 +474,42 @@ export function RangeField({
   });
   useWcProperty(selectRef, "s-select", "value", selectValue);
 
-  // The fields mount only after Custom is chosen, so the listener has to run again then.
+  // The fields mount only after Custom is chosen, so the values and the listeners are set up then.
   // useWcEvent would miss them: it binds once, while the ref is still empty.
+  // The values follow the applied range only. A parent that renders again must not wipe a date the merchant is still choosing.
+  useEffect(() => {
+    if (!showCustom) return;
+    let isCancelled = false;
+    void customElements.whenDefined("s-date-field").then(() => {
+      if (isCancelled || !startRef.current || !endRef.current) return;
+      startRef.current.value = appliedStart;
+      endRef.current.value = appliedEnd;
+    });
+    return () => {
+      isCancelled = true;
+    };
+  }, [showCustom, appliedStart, appliedEnd]);
+
   useEffect(() => {
     if (!showCustom) return;
     const start = startRef.current;
     const end = endRef.current;
     if (!start || !end) return;
-    let isCancelled = false;
-    const applyValue = () => {
-      if (isCancelled || !startRef.current || !endRef.current) return;
-      startRef.current.value = range.preset === "custom" ? range.start : "";
-      endRef.current.value = range.preset === "custom" ? range.end : "";
-    };
-    void customElements.whenDefined("s-date-field").then(applyValue);
     const onChange = () => {
       const startValue = startRef.current?.value ?? "";
       const endValue = endRef.current?.value ?? "";
-      if (!isIsoDate(startValue) || !isIsoDate(endValue) || startValue > endValue) return;
-      onRangeChange({ preset: "custom", start: startValue, end: endValue });
+      const check = checkCustomDates(startValue, endValue);
+      setCustomError(check === "end-before-start" ? END_BEFORE_START_ERROR : null);
+      if (check !== "valid") return;
+      onRangeChangeRef.current({ preset: "custom", start: startValue, end: endValue });
     };
     start.addEventListener("change", onChange);
     end.addEventListener("change", onChange);
     return () => {
-      isCancelled = true;
       start.removeEventListener("change", onChange);
       end.removeEventListener("change", onChange);
     };
-  }, [showCustom, range, onRangeChange]);
+  }, [showCustom]);
 
   return (
     <s-stack gap="base">
@@ -481,7 +524,7 @@ export function RangeField({
       {showCustom && (
         <s-grid gap="base" gridTemplateColumns="repeat(auto-fit, minmax(12rem, 1fr))">
           <s-date-field ref={startRef} label="Start date" />
-          <s-date-field ref={endRef} label="End date" />
+          <s-date-field ref={endRef} label="End date" error={customError ?? undefined} />
         </s-grid>
       )}
     </s-stack>
@@ -524,9 +567,29 @@ export function formatRangeLabel(range: ReportRange): string {
   return `Last ${range.preset} days`;
 }
 
+/** An empty range means nothing happened in it. It does not mean the shop has no price lists. */
 export function emptyRangeHeading(range: ReportRange): string {
-  if (range.preset === "custom") return `No price lists from ${formatDate(range.start)} to ${formatDate(range.end)}`;
-  return `No price lists in the last ${range.preset} days`;
+  if (range.preset === "custom") return `No price list activity from ${formatDate(range.start)} to ${formatDate(range.end)}`;
+  return `No price list activity in the last ${range.preset} days`;
+}
+
+const MILLISECONDS_PER_DAY = 86_400_000;
+export const LONGEST_PRESET_DAYS = 90;
+
+function toUtcDay(value: string): number {
+  const [year, month, day] = value.slice(0, 10).split("-").map(Number);
+  return Date.UTC(year, month - 1, day);
+}
+
+/** The days a range covers, counting both ends. Custom days are calendar days, so a clock change does not move the count. */
+export function getRangeLengthInDays(range: ReportRange): number {
+  if (range.preset !== "custom") return Number(range.preset);
+  return Math.round((toUtcDay(range.end) - toUtcDay(range.start)) / MILLISECONDS_PER_DAY) + 1;
+}
+
+/** The last 90 days is a longer range only for a range shorter than that. */
+export function canOfferLongerRange(range: ReportRange): boolean {
+  return getRangeLengthInDays(range) < LONGEST_PRESET_DAYS;
 }
 
 /**
@@ -608,10 +671,10 @@ export function describeMetricChange(metric: ReportMetric): MetricChange | null 
 #### `components/report-page/breakdown.ts`
 
 ```tsx
-import { formatCellText, formatNumber } from "../list-page/format-cell-value";
+import { formatCellText, formatNumber, isCellEmpty, isIsoDate } from "../list-page/format-cell-value";
 import { applyQuery } from "../list-page/list-page-query";
 import { type ListPageConfig, type SortOption } from "../list-page/list-page-types";
-import { readCellValue, type TableColumn, type TableRow } from "../list-page/table-columns";
+import { isDecimalString, isMoneyValue, readCellValue, type TableColumn, type TableRow } from "../list-page/table-columns";
 
 export type ColumnTotal = { key: string; label: string; value: string };
 
@@ -659,22 +722,79 @@ export function listColumnTotals(columns: readonly TableColumn[], rows: readonly
   });
 }
 
-function escapeCsvField(value: string): string {
-  if (/[",\n]/.test(value)) return `"${value.replaceAll('"', '""')}"`;
+// A spreadsheet runs a text cell that starts with one of these as a formula.
+const FORMULA_START = /^[=+\-@\t\r]/;
+
+function quoteCsvField(value: string): string {
+  if (/[",\n\r]/.test(value)) return `"${value.replaceAll('"', '""')}"`;
   return value;
 }
 
-function totalCell(column: TableColumn, rows: readonly TableRow[], index: number): string {
-  if (index === 0) return "Total";
-  const sum = sumNumericColumn(rows, column);
-  return sum === null ? "" : formatNumber(sum);
+/** Text from the app, or a label. A leading apostrophe keeps a spreadsheet from running it as a formula. */
+function escapeCsvText(value: string): string {
+  return quoteCsvField(FORMULA_START.test(value) ? `'${value}` : value);
 }
 
-/** Every row, in the current sort, plus a totals line. The totals use the same numbers as the footer. */
+function pad(value: number, length: number): string {
+  return String(value).padStart(length, "0");
+}
+
+/** A day stays as it is. A date-time becomes the day it falls on in the viewer's time zone, as the table shows it. */
+function toCsvDate(value: string): string {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  const date = new Date(value);
+  return `${pad(date.getFullYear(), 4)}-${pad(date.getMonth() + 1, 2)}-${pad(date.getDate(), 2)}`;
+}
+
+function readRawNumber(column: TableColumn, row: TableRow): string | null {
+  const value = readCellValue(row, column.key);
+  if (column.format === "count" && Array.isArray(value)) return String(value.length);
+  if (typeof value === "number" && Number.isFinite(value)) return String(value);
+  return null;
+}
+
+function readRawMoney(column: TableColumn, row: TableRow): string | null {
+  const value = readCellValue(row, column.key);
+  const amount = isMoneyValue(value) ? value.amount : value;
+  if (typeof amount === "number" && Number.isFinite(amount)) return String(amount);
+  return isDecimalString(amount) ? amount : null;
+}
+
+function readRawDate(column: TableColumn, row: TableRow): string | null {
+  const value = readCellValue(row, column.key);
+  return isIsoDate(value) ? toCsvDate(value) : null;
+}
+
+/** Numbers, money and dates go out as a spreadsheet reads them. Everything else is text. */
+function readCsvCell(column: TableColumn, row: TableRow): string {
+  if (!isCellEmpty(column, row)) {
+    if (column.format === "number" || column.format === "count") {
+      const raw = readRawNumber(column, row);
+      if (raw !== null) return quoteCsvField(raw);
+    }
+    if (column.format === "money") {
+      const raw = readRawMoney(column, row);
+      if (raw !== null) return quoteCsvField(raw);
+    }
+    if (column.format === "date") {
+      const raw = readRawDate(column, row);
+      if (raw !== null) return quoteCsvField(raw);
+    }
+  }
+  return escapeCsvText(formatCellText(column, row));
+}
+
+function readCsvTotal(column: TableColumn, rows: readonly TableRow[], index: number): string {
+  if (index === 0) return "Total";
+  const sum = sumNumericColumn(rows, column);
+  return sum === null ? "" : String(sum);
+}
+
+/** Every row, in the current sort, plus a totals line. The totals add up the same numbers as the table's total row. */
 export function buildBreakdownCsv(columns: readonly TableColumn[], rows: readonly TableRow[]): string {
-  const header = columns.map((column) => escapeCsvField(column.label)).join(",");
-  const body = rows.map((row) => columns.map((column) => escapeCsvField(formatCellText(column, row))).join(","));
-  const totals = columns.map((column, index) => escapeCsvField(totalCell(column, rows, index))).join(",");
+  const header = columns.map((column) => escapeCsvText(column.label)).join(",");
+  const body = rows.map((row) => columns.map((column) => readCsvCell(column, row)).join(","));
+  const totals = columns.map((column, index) => readCsvTotal(column, rows, index)).join(",");
   return [header, ...body, totals].join("\n");
 }
 ```
@@ -712,7 +832,8 @@ export function getReportView(options: {
   hasFailed?: boolean;
 }): ReportView {
   const { report, isLoading = false, hasFailed = false } = options;
-  if (report === null) return { kind: isLoading ? "loading" : "failed", isUpdating: false, showStaleBanner: false };
+  // No report and no failure is a request that has not started or has not answered. Never call that a failure.
+  if (report === null) return { kind: hasFailed && !isLoading ? "failed" : "loading", isUpdating: false, showStaleBanner: false };
 
   const kind = report.rows === null ? "breakdown-failed" : report.rows.length === 0 ? "empty" : "ready";
   if (isLoading) return { kind, isUpdating: true, showStaleBanner: false };
@@ -731,8 +852,12 @@ import { useEffect, useRef, useState } from "react";
 import { toRangeKey, type ReportRange } from "./report-range";
 
 export type LatestRangeLoad<T> = {
-  /** The newest range that has landed. An older range that arrives later does not replace it. */
-  value: T | undefined;
+  /**
+   * The newest range that has landed, or null before the first answer. An older range that arrives later does not replace it.
+   * Null is what the report page takes, so pass it on as it is.
+   */
+  value: T | null;
+  /** True from the first render until the first answer, so the page never shows a failure before the request starts. */
   isLoading: boolean;
   error: Error | null;
   retry: () => void;
@@ -759,8 +884,8 @@ export function useLatestRangeLoad<T>(
   rangeRef.current = range;
 
   const rangeKey = toRangeKey(range);
-  const [value, setValue] = useState<T | undefined>(options?.initialValue);
-  const [isLoading, setIsLoading] = useState(false);
+  const [value, setValue] = useState<T | null>(options?.initialValue ?? null);
+  const [isLoading, setIsLoading] = useState(options?.initialValue === undefined);
   const [error, setError] = useState<Error | null>(null);
   const [attempt, setAttempt] = useState(0);
   const skipInitialLoad = useRef(options?.initialValue !== undefined);

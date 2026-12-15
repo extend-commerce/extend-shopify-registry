@@ -1,4 +1,4 @@
-import { emptyRangeHeading, type ReportRange } from "./report-range";
+import { canOfferLongerRange, emptyRangeHeading, type ReportRange } from "./report-range";
 
 export function LoadingReport() {
   return (
@@ -14,7 +14,7 @@ export function LoadingReport() {
 export function ReportFailed({ onRetry }: { onRetry: () => void }) {
   return (
     <s-banner tone="critical" heading="Report couldn’t be loaded">
-      Check your connection and try again
+      Load it again to see the numbers
       <s-button slot="secondary-actions" onClick={onRetry}>
         Retry
       </s-button>
@@ -45,12 +45,13 @@ export function BreakdownFailed({ onRetry }: { onRetry: () => void }) {
 }
 
 export function EmptyRange({ range, onShowWiderRange }: { range: ReportRange; onShowWiderRange: () => void }) {
+  const canOfferLonger = canOfferLongerRange(range);
   return (
     <s-section accessibilityLabel="Empty range">
       <s-empty-state heading={emptyRangeHeading(range)}>
         <s-icon slot="graphic" type="calendar" />
-        <s-text slot="subheading">Try a longer range</s-text>
-        {range.preset !== "90" && (
+        <s-text slot="subheading">{canOfferLonger ? "Try a longer range" : "Try a different range"}</s-text>
+        {canOfferLonger && (
           <s-button slot="primary-action" variant="primary" onClick={onShowWiderRange}>
             Show the last 90 days
           </s-button>

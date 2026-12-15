@@ -1,7 +1,7 @@
-import { formatCellText, formatNumber } from "../list-page/format-cell-value";
+import { formatCellText, formatNumber, isCellEmpty, isIsoDate } from "../list-page/format-cell-value";
 import { applyQuery } from "../list-page/list-page-query";
 import { type ListPageConfig, type SortOption } from "../list-page/list-page-types";
-import { readCellValue, type TableColumn, type TableRow } from "../list-page/table-columns";
+import { isDecimalString, isMoneyValue, readCellValue, type TableColumn, type TableRow } from "../list-page/table-columns";
 
 export type ColumnTotal = { key: string; label: string; value: string };
 
@@ -49,21 +49,78 @@ export function listColumnTotals(columns: readonly TableColumn[], rows: readonly
   });
 }
 
-function escapeCsvField(value: string): string {
-  if (/[",\n]/.test(value)) return `"${value.replaceAll('"', '""')}"`;
+// A spreadsheet runs a text cell that starts with one of these as a formula.
+const FORMULA_START = /^[=+\-@\t\r]/;
+
+function quoteCsvField(value: string): string {
+  if (/[",\n\r]/.test(value)) return `"${value.replaceAll('"', '""')}"`;
   return value;
 }
 
-function totalCell(column: TableColumn, rows: readonly TableRow[], index: number): string {
-  if (index === 0) return "Total";
-  const sum = sumNumericColumn(rows, column);
-  return sum === null ? "" : formatNumber(sum);
+/** Text from the app, or a label. A leading apostrophe keeps a spreadsheet from running it as a formula. */
+function escapeCsvText(value: string): string {
+  return quoteCsvField(FORMULA_START.test(value) ? `'${value}` : value);
 }
 
-/** Every row, in the current sort, plus a totals line. The totals use the same numbers as the footer. */
+function pad(value: number, length: number): string {
+  return String(value).padStart(length, "0");
+}
+
+/** A day stays as it is. A date-time becomes the day it falls on in the viewer's time zone, as the table shows it. */
+function toCsvDate(value: string): string {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  const date = new Date(value);
+  return `${pad(date.getFullYear(), 4)}-${pad(date.getMonth() + 1, 2)}-${pad(date.getDate(), 2)}`;
+}
+
+function readRawNumber(column: TableColumn, row: TableRow): string | null {
+  const value = readCellValue(row, column.key);
+  if (column.format === "count" && Array.isArray(value)) return String(value.length);
+  if (typeof value === "number" && Number.isFinite(value)) return String(value);
+  return null;
+}
+
+function readRawMoney(column: TableColumn, row: TableRow): string | null {
+  const value = readCellValue(row, column.key);
+  const amount = isMoneyValue(value) ? value.amount : value;
+  if (typeof amount === "number" && Number.isFinite(amount)) return String(amount);
+  return isDecimalString(amount) ? amount : null;
+}
+
+function readRawDate(column: TableColumn, row: TableRow): string | null {
+  const value = readCellValue(row, column.key);
+  return isIsoDate(value) ? toCsvDate(value) : null;
+}
+
+/** Numbers, money and dates go out as a spreadsheet reads them. Everything else is text. */
+function readCsvCell(column: TableColumn, row: TableRow): string {
+  if (!isCellEmpty(column, row)) {
+    if (column.format === "number" || column.format === "count") {
+      const raw = readRawNumber(column, row);
+      if (raw !== null) return quoteCsvField(raw);
+    }
+    if (column.format === "money") {
+      const raw = readRawMoney(column, row);
+      if (raw !== null) return quoteCsvField(raw);
+    }
+    if (column.format === "date") {
+      const raw = readRawDate(column, row);
+      if (raw !== null) return quoteCsvField(raw);
+    }
+  }
+  return escapeCsvText(formatCellText(column, row));
+}
+
+function readCsvTotal(column: TableColumn, rows: readonly TableRow[], index: number): string {
+  if (index === 0) return "Total";
+  const sum = sumNumericColumn(rows, column);
+  return sum === null ? "" : String(sum);
+}
+
+/** Every row, in the current sort, plus a totals line. The totals add up the same numbers as the table's total row. */
 export function buildBreakdownCsv(columns: readonly TableColumn[], rows: readonly TableRow[]): string {
-  const header = columns.map((column) => escapeCsvField(column.label)).join(",");
-  const body = rows.map((row) => columns.map((column) => escapeCsvField(formatCellText(column, row))).join(","));
-  const totals = columns.map((column, index) => escapeCsvField(totalCell(column, rows, index))).join(",");
+  const header = columns.map((column) => escapeCsvText(column.label)).join(",");
+  const body = rows.map((row) => columns.map((column) => readCsvCell(column, row)).join(","));
+  const totals = columns.map((column, index) => readCsvTotal(column, rows, index)).join(",");
   return [header, ...body, totals].join("\n");
 }

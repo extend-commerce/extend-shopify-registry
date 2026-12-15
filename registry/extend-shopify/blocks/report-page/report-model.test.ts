@@ -6,9 +6,14 @@ import { getReportView } from "./report-model";
 const report = getSampleReport();
 
 describe("getReportView", () => {
-  it("shows a spinner on the first load and a failure when nothing came back", () => {
+  it("shows a spinner on the first load, and a failure only when the request failed", () => {
     expect(getReportView({ report: null, isLoading: true }).kind).toBe("loading");
-    expect(getReportView({ report: null, isLoading: false }).kind).toBe("failed");
+    expect(getReportView({ report: null, isLoading: false, hasFailed: true }).kind).toBe("failed");
+  });
+
+  it("does not call it a failure when nothing has failed and nothing has loaded yet", () => {
+    expect(getReportView({ report: null }).kind).toBe("loading");
+    expect(getReportView({ report: null, isLoading: false, hasFailed: false }).kind).toBe("loading");
   });
 
   it("keeps the previous numbers, marked as updating, while a newer range loads", () => {
