@@ -26,17 +26,46 @@ describe("getImportPageScene", () => {
     const failed = getImportPageScene("all-failed");
 
     expect(imported).toMatchObject({ phase: "finished", importedCount: 200, rowErrors: [] });
-    expect(partial.phase === "finished" && partial.rowErrors).toHaveLength(40);
-    expect(partial.phase === "finished" && partial.rowErrors[17]).toMatchObject({
-      rowNumber: 18,
-      problem: "Enter a percent from 0 to 100",
-    });
+    expect(partial).toMatchObject({ phase: "finished", importedCount: 160 });
     expect(failed).toMatchObject({ phase: "finished", importedCount: 0 });
+  });
+
+  it("fills some-failed with 40 varied, realistic rows whose numbers are real positions in the file", () => {
+    const job = getImportPageScene("some-failed");
+    if (job.phase !== "finished") throw new Error("some-failed is a finished import");
+    const rowNumbers = job.rowErrors.map((row) => row.rowNumber);
+    const problemCounts = new Map<string, number>();
+    for (const row of job.rowErrors) problemCounts.set(row.problem, (problemCounts.get(row.problem) ?? 0) + 1);
+
+    expect(job.rowErrors).toHaveLength(40);
+    expect(Math.min(...rowNumbers)).toBeGreaterThan(10);
+    expect(rowNumbers).toEqual([...rowNumbers].sort((first, second) => first - second));
+    expect(new Set(rowNumbers).size).toBe(40);
+    expect(problemCounts.size).toBeGreaterThanOrEqual(6);
+    expect(Math.max(...problemCounts.values())).toBeLessThanOrEqual(8);
+  });
+
+  it("gives all-failed three different problems on different rows", () => {
+    const job = getImportPageScene("all-failed");
+    if (job.phase !== "finished") throw new Error("all-failed is a finished import");
+
+    expect(new Set(job.rowErrors.map((row) => row.problem)).size).toBe(3);
+    expect(Math.min(...job.rowErrors.map((row) => row.rowNumber))).toBeGreaterThan(1);
+  });
+
+  it("shows a cancel in flight, and a cancel the server confirmed with the count imported before it", () => {
+    expect(getImportPageScene("canceling").phase).toBe("canceling");
+    expect(getImportPageScene("canceled")).toMatchObject({ phase: "canceled", importedCount: 80 });
+  });
+
+  it("shows a job that stopped after 80 rows, before any row, and with a count the server cannot give", () => {
+    expect(getImportPageScene("job-failed")).toMatchObject({ phase: "failed", importedCount: 80 });
+    expect(getImportPageScene("job-failed-nothing")).toMatchObject({ phase: "failed", importedCount: 0 });
+    expect(getImportPageScene("job-failed-unknown")).toMatchObject({ phase: "failed", importedCount: null });
   });
 
   it("does not describe a lost connection as a failed import", () => {
     expect(getImportPageScene("progress-unavailable").phase).toBe("progress-unavailable");
-    expect(getImportPageScene("job-failed").phase).toBe("failed");
   });
 
   it("gives the worst case thousands of rows, a long file name and a formula-like cell", () => {
@@ -48,5 +77,6 @@ describe("getImportPageScene", () => {
     expect(job.importedCount).toBe(12345);
     expect(job.rowErrors[1]?.problem.startsWith("=")).toBe(true);
     expect(job.rowErrors[0]?.problem.includes(" ")).toBe(false);
+    expect(new Set(job.rowErrors.slice(2, 40).map((row) => row.problem)).size).toBeGreaterThan(2);
   });
 });

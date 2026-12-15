@@ -6,11 +6,14 @@ import {
   buildRowErrorsCsv,
   classifyChosenFile,
   clampRowErrorPage,
+  describeCanceledImport,
   describeCleanImportToast,
+  describeFailedImport,
   describeFailedRows,
   describeFinishedHeading,
   describeImportProgress,
   describeTooLargeFile,
+  describeWrongType,
   escapeCsvCell,
   getRowErrorPage,
   getRowErrorPageCount,
@@ -41,9 +44,17 @@ describe("classifyChosenFile", () => {
 
 describe("import copy", () => {
   it("names the size limit in megabytes and the rows done", () => {
-    expect(describeTooLargeFile(MAX_IMPORT_FILE_BYTES)).toBe("That file is too large. Choose a CSV under 15 megabytes.");
+    expect(describeTooLargeFile(MAX_IMPORT_FILE_BYTES, "")).toBe("That file is too large. Choose a CSV under 15 megabytes.");
     expect(describeImportProgress(40, 200)).toBe("40 of 200 price lists");
     expect(describeImportProgress(12000, 20000)).toBe("12,000 of 20,000 price lists");
+  });
+
+  it("puts the file name in the rejection, and leaves it out when a drop gave no name", () => {
+    expect(describeTooLargeFile(MAX_IMPORT_FILE_BYTES, "wholesale-prices.csv")).toBe(
+      "wholesale-prices.csv is too large. Choose a CSV under 15 megabytes.",
+    );
+    expect(describeWrongType("prices.pdf")).toBe("prices.pdf isn’t a CSV. Choose a .csv file.");
+    expect(describeWrongType("")).toBe("That file isn’t a CSV. Choose a .csv file.");
   });
 
   it("uses the past tense and a count for a clean finish", () => {
@@ -57,6 +68,36 @@ describe("import copy", () => {
     expect(describeFailedRows(160, 1)).toBe("1 row needs a fix. Nothing was imported for that row.");
     expect(describeFinishedHeading(0, 40)).toBe("No price lists imported");
     expect(describeFailedRows(0, 40)).toBe("40 rows need a fix. Nothing was imported.");
+  });
+});
+
+describe("describeFailedImport", () => {
+  it("says how many price lists went in before the import stopped, and never calls those couldn’t be imported", () => {
+    expect(describeFailedImport(80)).toBe("80 price lists were imported before the import stopped");
+    expect(describeFailedImport(1)).toBe("1 price list was imported before the import stopped");
+    expect(describeFailedImport(1200)).toBe("1,200 price lists were imported before the import stopped");
+    expect(describeFailedImport(80)).not.toMatch(/couldn’t be imported/);
+  });
+
+  it("says nothing was imported when the count is zero", () => {
+    expect(describeFailedImport(0)).toBe("Nothing was imported");
+  });
+
+  it("sends the merchant to the price lists when the server could not count what was imported", () => {
+    expect(describeFailedImport(null)).toBe(
+      "This page can’t tell how many price lists were imported. Check the price lists before you try again",
+    );
+  });
+});
+
+describe("describeCanceledImport", () => {
+  it("says the imported price lists stay imported", () => {
+    expect(describeCanceledImport(80)).toBe("80 price lists were imported before the import stopped, and they stay imported");
+    expect(describeCanceledImport(1)).toBe("1 price list was imported before the import stopped, and it stays imported");
+  });
+
+  it("says nothing was imported when the import stopped before any row", () => {
+    expect(describeCanceledImport(0)).toBe("Nothing was imported");
   });
 });
 
@@ -92,6 +133,16 @@ describe("escapeCsvCell", () => {
 
       expect(parsed.startsWith("'")).toBe(true);
       expect(parsed.slice(1)).toBe(value);
+    }
+  });
+
+  it("also escapes a cell that starts with a tab or a carriage return, which a spreadsheet can run as a formula", () => {
+    for (const value of ["\t=1+1", "\r=1+1", "\tSUM(A1)", "\rhello"]) {
+      const cell = escapeCsvCell(value);
+      const parsed = cell.startsWith('"') ? cell.slice(1, -1).replaceAll('""', '"') : cell;
+
+      expect(cell.startsWith('"')).toBe(true);
+      expect(parsed).toBe(`'${value}`);
     }
   });
 

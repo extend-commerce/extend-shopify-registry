@@ -17,20 +17,17 @@ import {
 } from "./import-job";
 import { CLOSING_DOES_NOT_STOP_IMPORT, readFileRejection } from "./import-page-states";
 
+// The table cell keeps text on one line and is as wide as that line, so a long problem pushes the Fix
+// column out of view. A width to wrap in, normal white space and a break inside long words keep both
+// columns on screen at 1000 px. On a phone the table turns into a list, which wraps on its own.
+const ROW_ERROR_TEXT_STYLE = { width: "clamp(7rem, 28vw, 28rem)", whiteSpace: "normal", overflowWrap: "anywhere" } as const;
+
 function FileName({ fileName }: { fileName: string }) {
   if (fileName === "") return null;
   return (
     <div className="break-all">
       <s-text>{fileName}</s-text>
     </div>
-  );
-}
-
-function SampleFileButton({ onDownloadSample }: { onDownloadSample: () => void }) {
-  return (
-    <s-button variant="secondary" onClick={onDownloadSample}>
-      Download sample CSV
-    </s-button>
   );
 }
 
@@ -70,46 +67,56 @@ function PriceListDropZone({
 }
 
 export function FileSection({
-  fileName,
   rejection,
   maxFileBytes,
-  mode,
+  rejectedFileName,
   onFileAccepted,
   onFileRejected,
   onDownloadSample,
 }: {
-  fileName: string;
   rejection?: FileRejectionReason;
   maxFileBytes: number;
-  mode: "empty" | "chosen";
+  rejectedFileName: string;
   onFileAccepted: (file: File) => void;
   onFileRejected: (reason: FileRejectionReason, fileName: string) => void;
   onDownloadSample: () => void;
 }) {
-  const error = rejection ? readFileRejection(rejection, maxFileBytes) : undefined;
+  const error = rejection ? readFileRejection(rejection, maxFileBytes, rejectedFileName) : undefined;
 
   return (
     <s-section heading="Price list CSV">
       <s-stack gap="base">
         <s-text>Upload a CSV with a name, a currency, and a percent off for each list</s-text>
-        {mode === "empty" ? (
-          <s-empty-state heading="No price list file yet">
-            <s-text slot="subheading">Choose a CSV to import your price lists</s-text>
-            <s-button slot="secondary-actions" variant="secondary" onClick={onDownloadSample}>
-              Download sample CSV
-            </s-button>
-          </s-empty-state>
-        ) : (
-          <SampleFileButton onDownloadSample={onDownloadSample} />
-        )}
-        <FileName fileName={fileName} />
         <PriceListDropZone
           error={error}
           maxFileBytes={maxFileBytes}
           onFileAccepted={onFileAccepted}
           onFileRejected={onFileRejected}
         />
+        <s-stack direction="inline">
+          <s-button variant="secondary" onClick={onDownloadSample}>
+            Download sample CSV
+          </s-button>
+        </s-stack>
       </s-stack>
+    </s-section>
+  );
+}
+
+export function ChosenFileSection({ fileName, onChooseAnotherFile }: { fileName: string; onChooseAnotherFile: () => void }) {
+  return (
+    <s-section heading="Price list CSV">
+      <s-box border="base" borderRadius="base" padding="base">
+        <s-stack gap="small-200">
+          <s-text color="subdued">Chosen file</s-text>
+          <FileName fileName={fileName} />
+          <s-stack direction="inline">
+            <s-button variant="secondary" onClick={onChooseAnotherFile}>
+              Change file
+            </s-button>
+          </s-stack>
+        </s-stack>
+      </s-box>
     </s-section>
   );
 }
@@ -133,6 +140,18 @@ function UnknownProgress({ label }: { label: string }) {
       <s-spinner accessibilityLabel={label} />
       <s-text>{label}</s-text>
     </s-stack>
+  );
+}
+
+export function CancelingSection({ fileName }: { fileName: string }) {
+  return (
+    <s-section heading="Canceling">
+      <s-stack gap="base">
+        <FileName fileName={fileName} />
+        <UnknownProgress label="Canceling the import" />
+        <s-text>Price lists already imported stay imported</s-text>
+      </s-stack>
+    </s-section>
   );
 }
 
@@ -183,7 +202,7 @@ export function RowErrorsTable({ rowErrors, fileName }: { rowErrors: readonly Im
       </s-box>
       <s-table ref={tableRef} paginate={pageCount > 1} hasPreviousPage={page > 1} hasNextPage={page < pageCount}>
         <s-table-header-row>
-          <s-table-header listSlot="kicker" format="numeric">
+          <s-table-header listSlot="kicker">
             Row
           </s-table-header>
           <s-table-header listSlot="primary">Problem</s-table-header>
@@ -194,10 +213,10 @@ export function RowErrorsTable({ rowErrors, fileName }: { rowErrors: readonly Im
             <s-table-row key={start + index}>
               <s-table-cell>{rowError.rowNumber}</s-table-cell>
               <s-table-cell>
-                <div className="break-words">{rowError.problem}</div>
+                <div style={ROW_ERROR_TEXT_STYLE}>{rowError.problem}</div>
               </s-table-cell>
               <s-table-cell>
-                <div className="break-words">{rowError.fix}</div>
+                <div style={ROW_ERROR_TEXT_STYLE}>{rowError.fix}</div>
               </s-table-cell>
             </s-table-row>
           ))}

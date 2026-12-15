@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { buildRowErrorsCsv, MAX_IMPORT_FILE_BYTES, type ImportJob, type ImportRowError } from "./import-job";
 import { ImportPage, type ImportPageProps } from "./import-page";
-import { CLOSING_DOES_NOT_STOP_IMPORT, WRONG_TYPE_MESSAGE } from "./import-page-states";
+import { CLOSING_DOES_NOT_STOP_IMPORT } from "./import-page-states";
 
 const FILE_NAME = "wholesale-prices.csv";
 
@@ -33,6 +33,7 @@ function renderPage(job: ImportJob, props: Partial<ImportPageProps> = {}): Impor
     onStart: vi.fn(),
     onCancel: vi.fn(),
     onTryAgain: vi.fn(),
+    onChooseAnotherFile: vi.fn(),
     onCheckProgress: vi.fn(),
     onDownloadRowErrors: vi.fn(),
     onDownloadSample: vi.fn(),
@@ -67,31 +68,46 @@ function dropZone(): Element {
 }
 
 describe("ImportPage states", () => {
-  it("shows the empty state and no start action when no file is chosen", () => {
-    renderPage({ phase: "empty" });
+  it("asks for the file once: a drop zone and one sample button, with no empty state above it", () => {
+    const props = renderPage({ phase: "empty" });
 
-    expect(textIncludes("No price list file yet")).toBe(true);
-    expect(textIncludes("Choose a CSV to import your price lists")).toBe(true);
+    expect(textIncludes("No price list file yet")).toBe(false);
+    expect(container.querySelector("s-empty-state")).toBeNull();
+    expect([...container.querySelectorAll("s-button")].filter((element) => element.textContent === "Download sample CSV")).toHaveLength(1);
     expect(button("Start import")).toBeUndefined();
     expect(button("Cancel import")).toBeUndefined();
     expect(dropZone().getAttribute("accept")).toBe(".csv,text/csv");
+    act(() => button("Download sample CSV")?.click());
+    expect(props.onDownloadSample).toHaveBeenCalledOnce();
   });
 
-  it("shows a type error, and a size error that names the limit", () => {
+  it("names the rejected file inside the error, and not above the drop zone as if it were chosen", () => {
     renderPage({ phase: "rejected", reason: "wrong-type", fileName: "prices.pdf" });
-    expect(Reflect.get(dropZone(), "error") ?? dropZone().getAttribute("error")).toBe(WRONG_TYPE_MESSAGE);
+    expect(Reflect.get(dropZone(), "error") ?? dropZone().getAttribute("error")).toBe("prices.pdf isn’t a CSV. Choose a .csv file.");
+    expect([...container.querySelectorAll("s-text")].some((element) => element.textContent === "prices.pdf")).toBe(false);
 
     renderPage({ phase: "rejected", reason: "too-large", fileName: FILE_NAME });
-    expect(String(Reflect.get(dropZone(), "error") ?? dropZone().getAttribute("error"))).toContain("15 megabytes");
+    const message = String(Reflect.get(dropZone(), "error") ?? dropZone().getAttribute("error"));
+    expect(message).toBe(`${FILE_NAME} is too large. Choose a CSV under 15 megabytes.`);
     expect(button("Start import")).toBeUndefined();
   });
 
-  it("offers Start import only once a file is accepted", () => {
+  it("leaves the file name out of the error when a drop gave no name", () => {
+    renderPage({ phase: "rejected", reason: "wrong-type", fileName: "" });
+
+    expect(Reflect.get(dropZone(), "error") ?? dropZone().getAttribute("error")).toBe("That file isn’t a CSV. Choose a .csv file.");
+  });
+
+  it("offers Start import only once a file is accepted, and shows that file as the chosen one", () => {
     const props = renderPage({ phase: "ready", fileName: FILE_NAME });
 
     expect(textIncludes(FILE_NAME)).toBe(true);
+    expect(textIncludes("Chosen file")).toBe(true);
+    expect(container.querySelector("s-drop-zone")).toBeNull();
     act(() => button("Start import")?.click());
     expect(props.onStart).toHaveBeenCalledOnce();
+    act(() => button("Change file")?.click());
+    expect(props.onChooseAnotherFile).toHaveBeenCalledOnce();
   });
 
   it("asks the merchant to stay during upload, and says leaving does not stop a running import", () => {
@@ -120,12 +136,15 @@ describe("ImportPage states", () => {
     expect(container.querySelector("s-spinner")).toBeNull();
   });
 
-  it("shows the imported count when every row was imported, with no error table", () => {
-    renderPage({ phase: "finished", fileName: FILE_NAME, importedCount: 200, rowErrors: [] });
+  it("shows the imported count when every row was imported, with the way back and a way to import another file", () => {
+    const props = renderPage({ phase: "finished", fileName: FILE_NAME, importedCount: 200, rowErrors: [] });
 
     expect(textIncludes("200 price lists imported")).toBe(true);
     expect(container.querySelector("s-banner")).toBeNull();
     expect(container.querySelector("s-table")).toBeNull();
+    expect(button("View price lists")?.getAttribute("href")).toBe("/price-lists");
+    act(() => button("Import another file")?.click());
+    expect(props.onChooseAnotherFile).toHaveBeenCalledOnce();
   });
 
   it("pages every failed row and downloads them as a CSV", () => {
@@ -148,28 +167,98 @@ describe("ImportPage states", () => {
     expect(String(onDownloadRowErrors.mock.calls[0]?.[0])).toContain(`"'=1+1"`);
   });
 
-  it("says nothing was imported when every row failed, and says the job failed only when the job failed", () => {
+  it("names the page action after what the merchant does with failed rows: upload the fixed file", () => {
+    const props = renderPage({ phase: "finished", fileName: FILE_NAME, importedCount: 160, rowErrors: rowErrors(3) });
+
+    expect(button("Try again")).toBeUndefined();
+    act(() => button("Upload fixed file")?.click());
+    expect(props.onChooseAnotherFile).toHaveBeenCalledOnce();
+    expect(props.onTryAgain).not.toHaveBeenCalled();
+  });
+
+  it("says nothing was imported when every row failed, and does not call that a failed job", () => {
     renderPage({ phase: "finished", fileName: FILE_NAME, importedCount: 0, rowErrors: rowErrors(3) });
+
     expect(textIncludes("No price lists imported")).toBe(true);
     expect(textIncludes("Nothing was imported.")).toBe(true);
+    expect(container.textContent).not.toContain("The import stopped");
     expect(container.textContent).not.toContain("couldn’t be imported");
+  });
 
-    const props = renderPage({ phase: "failed", fileName: FILE_NAME });
-    expect(textIncludes("Price lists couldn’t be imported")).toBe(true);
+  it("says how many went in before a job stopped, and never says couldn’t be imported when some did", () => {
+    const props = renderPage({ phase: "failed", fileName: FILE_NAME, importedCount: 80, rowErrors: [] });
+
+    expect(textIncludes("The import stopped")).toBe(true);
+    expect(textIncludes("80 price lists were imported before the import stopped")).toBe(true);
+    expect(container.textContent).not.toContain("couldn’t be imported");
+    expect(container.textContent).not.toContain("connection");
     expect(container.querySelector("s-table")).toBeNull();
     act(() => button("Try again")?.click());
     expect(props.onTryAgain).toHaveBeenCalledOnce();
   });
 
-  it("says progress can’t be shown, and does not say the import failed", () => {
+  it("says nothing was imported when a job stopped before any row, and says to check when the count is unknown", () => {
+    renderPage({ phase: "failed", fileName: FILE_NAME, importedCount: 0, rowErrors: [] });
+    expect(textIncludes("Nothing was imported")).toBe(true);
+
+    renderPage({ phase: "failed", fileName: FILE_NAME, importedCount: null, rowErrors: [] });
+    expect(textIncludes("Check the price lists before you try again")).toBe(true);
+    expect(container.textContent).not.toContain("connection");
+  });
+
+  it("shows the row errors the server had when a job stopped, with a download", () => {
+    const onDownloadRowErrors = vi.fn();
+    renderPage({ phase: "failed", fileName: FILE_NAME, importedCount: 80, rowErrors: rowErrors(3) }, { onDownloadRowErrors });
+
+    expect(container.querySelectorAll("s-table-body s-table-row")).toHaveLength(3);
+    act(() => button("Download row errors")?.click());
+    expect(onDownloadRowErrors).toHaveBeenCalledOnce();
+  });
+
+  it("shows a canceling moment with no Cancel button, and says imported price lists stay", () => {
+    renderPage({ phase: "canceling", fileName: FILE_NAME });
+
+    expect(textIncludes("Canceling the import")).toBe(true);
+    expect(textIncludes("Price lists already imported stay imported")).toBe(true);
+    expect(button("Cancel import")).toBeUndefined();
+    expect(container.querySelector("s-spinner")).not.toBeNull();
+  });
+
+  it("shows what a cancel left behind, and a way to import another file", () => {
+    const props = renderPage({ phase: "canceled", fileName: FILE_NAME, importedCount: 80 });
+
+    expect(textIncludes("Import canceled")).toBe(true);
+    expect(textIncludes("80 price lists were imported before the import stopped, and they stay imported")).toBe(true);
+    expect(button("View price lists")?.getAttribute("href")).toBe("/price-lists");
+    act(() => button("Import another file")?.click());
+    expect(props.onChooseAnotherFile).toHaveBeenCalledOnce();
+
+    renderPage({ phase: "canceled", fileName: FILE_NAME, importedCount: 0 });
+    expect(textIncludes("Nothing was imported")).toBe(true);
+  });
+
+  it("says the import may still be running when progress can’t be shown, never that it is, and never that it failed", () => {
     const props = renderPage({ phase: "progress-unavailable", fileName: FILE_NAME });
 
     expect(textIncludes("Import progress can’t be shown")).toBe(true);
-    expect(textIncludes("The import is still running")).toBe(true);
+    expect(textIncludes("The import may still be running. It doesn’t need this page open.")).toBe(true);
+    expect(container.textContent).not.toContain("is still running");
     expect(container.textContent).not.toContain("couldn’t be imported");
     expect(container.textContent).not.toContain("failed");
     act(() => button("Check progress")?.click());
     expect(props.onCheckProgress).toHaveBeenCalledOnce();
+  });
+
+  it("lets a long problem and a long fix wrap, and reads the row number as a narrow left column", () => {
+    renderPage({ phase: "finished", fileName: FILE_NAME, importedCount: 1, rowErrors: rowErrors(2) });
+
+    const textCells = [...container.querySelectorAll<HTMLElement>("s-table-body s-table-row s-table-cell > div")];
+    expect(textCells.length).toBeGreaterThan(0);
+    for (const cell of textCells) {
+      expect(cell.style.overflowWrap).toBe("anywhere");
+      expect(cell.style.whiteSpace).toBe("normal");
+    }
+    expect(container.querySelector("s-table-header[format]")).toBeNull();
   });
 
   it("does not cancel the job when the page closes", () => {
@@ -186,6 +275,7 @@ describe("ImportPage states", () => {
           onStart={vi.fn()}
           onCancel={onCancel}
           onTryAgain={vi.fn()}
+          onChooseAnotherFile={vi.fn()}
           onCheckProgress={vi.fn()}
           onDownloadRowErrors={vi.fn()}
           onDownloadSample={vi.fn()}

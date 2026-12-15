@@ -145,10 +145,14 @@ describe("the import page preview", () => {
       "uploading",
       "running-unknown",
       "running",
+      "canceling",
+      "canceled",
       "all-imported",
       "some-failed",
       "all-failed",
       "job-failed",
+      "job-failed-nothing",
+      "job-failed-unknown",
       "progress-unavailable",
       "worst-case",
     ]);
@@ -156,5 +160,10 @@ describe("the import page preview", () => {
 
   it("tells the engineer that a lost connection is not a failed import", () => {
     expect(importPage.stateHints?.["progress-unavailable"]).toContain("did not fail");
+  });
+
+  it("explains how to reach the cancel result and how a failed job retries", () => {
+    expect(importPage.stateHints?.running).toContain("Cancel import");
+    expect(importPage.stateHints?.["job-failed"]).toContain("same file");
   });
 });

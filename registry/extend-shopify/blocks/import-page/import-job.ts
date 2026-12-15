@@ -6,7 +6,8 @@ export const MAX_IMPORT_FILE_BYTES = 15 * 1024 * 1024;
 export const ROW_ERROR_PAGE_SIZE = 10;
 
 const BYTES_PER_MEGABYTE = 1024 * 1024;
-const FORMULA_START = /^[=+\-@]/;
+// A leading tab or carriage return can also start a formula in some spreadsheets.
+const FORMULA_START = /^[=+\-@\t\r]/;
 const countFormatter = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
 
 export type FileRejectionReason = "wrong-type" | "too-large";
@@ -29,13 +30,19 @@ export type ImportRowError = {
  */
 export type ImportJob =
   | { phase: "empty" }
+  /** `fileName` is empty when the drop did not give one. */
   | { phase: "rejected"; reason: FileRejectionReason; fileName: string }
   | { phase: "ready"; fileName: string }
   | { phase: "uploading"; fileName: string }
   | { phase: "running"; fileName: string; done: number | null; total: number | null }
+  /** The cancel is sent and the server has not confirmed it. Rows may still be going in. */
+  | { phase: "canceling"; fileName: string }
+  /** The server confirmed the cancel. Rows imported before it stay imported. */
+  | { phase: "canceled"; fileName: string; importedCount: number }
   | { phase: "progress-unavailable"; fileName: string }
   | { phase: "finished"; fileName: string; importedCount: number; rowErrors: ImportRowError[] }
-  | { phase: "failed"; fileName: string };
+  /** The server stopped the job. `importedCount` is null when the server cannot say how many went in. */
+  | { phase: "failed"; fileName: string; importedCount: number | null; rowErrors: ImportRowError[] };
 
 export function isCsvFile(file: ChosenFile): boolean {
   return file.name.toLowerCase().endsWith(".csv") || file.type === "text/csv";
@@ -59,8 +66,14 @@ export function formatPriceListCount(count: number): string {
   return `${formatCount(count)} ${count === 1 ? "price list" : "price lists"}`;
 }
 
-export function describeTooLargeFile(maxBytes: number): string {
-  return `That file is too large. Choose a CSV under ${formatMegabytes(maxBytes)} megabytes.`;
+export function describeTooLargeFile(maxBytes: number, fileName: string): string {
+  const subject = fileName === "" ? "That file" : fileName;
+  return `${subject} is too large. Choose a CSV under ${formatMegabytes(maxBytes)} megabytes.`;
+}
+
+export function describeWrongType(fileName: string): string {
+  const subject = fileName === "" ? "That file" : fileName;
+  return `${subject} isn’t a CSV. Choose a .csv file.`;
 }
 
 export function describeImportProgress(done: number, total: number): string {
@@ -74,6 +87,26 @@ export function describeCleanImportToast(importedCount: number): string {
 export function describeFinishedHeading(importedCount: number, failedCount: number): string {
   if (failedCount > 0 && importedCount === 0) return "No price lists imported";
   return describeCleanImportToast(importedCount);
+}
+
+function describeImportedBeforeStop(importedCount: number): string {
+  const verb = importedCount === 1 ? "was" : "were";
+  return `${formatPriceListCount(importedCount)} ${verb} imported before the import stopped`;
+}
+
+/** What the server did before it stopped the job. A null count is an unknown count, not zero. */
+export function describeFailedImport(importedCount: number | null): string {
+  if (importedCount === null) {
+    return "This page can’t tell how many price lists were imported. Check the price lists before you try again";
+  }
+  if (importedCount === 0) return "Nothing was imported";
+  return describeImportedBeforeStop(importedCount);
+}
+
+export function describeCanceledImport(importedCount: number): string {
+  if (importedCount === 0) return "Nothing was imported";
+  const pronoun = importedCount === 1 ? "it stays" : "they stay";
+  return `${describeImportedBeforeStop(importedCount)}, and ${pronoun} imported`;
 }
 
 export function describeFailedRows(importedCount: number, failedCount: number): string {

@@ -1,28 +1,44 @@
 import {
+  describeCanceledImport,
   describeCleanImportToast,
+  describeFailedImport,
   describeFailedRows,
   describeFinishedHeading,
   describeTooLargeFile,
+  describeWrongType,
   type FileRejectionReason,
 } from "./import-job";
-
-export const WRONG_TYPE_MESSAGE = "That file isn’t a CSV. Choose a .csv file.";
 
 export const CLOSING_DOES_NOT_STOP_IMPORT =
   "Closing this page doesn’t stop the import. Open it again to see progress.";
 
-export function readFileRejection(reason: FileRejectionReason, maxFileBytes: number): string {
-  if (reason === "wrong-type") return WRONG_TYPE_MESSAGE;
-  return describeTooLargeFile(maxFileBytes);
+export function readFileRejection(reason: FileRejectionReason, maxFileBytes: number, fileName: string): string {
+  if (reason === "wrong-type") return describeWrongType(fileName);
+  return describeTooLargeFile(maxFileBytes, fileName);
 }
 
-export function JobFailedBanner({ onTryAgain }: { onTryAgain: () => void }) {
+export function JobFailedBanner({
+  importedCount,
+  canDownloadRowErrors,
+  onTryAgain,
+  onDownloadRowErrors,
+}: {
+  importedCount: number | null;
+  canDownloadRowErrors: boolean;
+  onTryAgain: () => void;
+  onDownloadRowErrors: () => void;
+}) {
   return (
-    <s-banner tone="critical" heading="Price lists couldn’t be imported">
-      Check your connection and try again
+    <s-banner tone="critical" heading="The import stopped">
+      {describeFailedImport(importedCount)}
       <s-button slot="secondary-actions" onClick={onTryAgain}>
         Try again
       </s-button>
+      {canDownloadRowErrors && (
+        <s-button slot="secondary-actions" onClick={onDownloadRowErrors}>
+          Download row errors
+        </s-button>
+      )}
     </s-banner>
   );
 }
@@ -30,7 +46,7 @@ export function JobFailedBanner({ onTryAgain }: { onTryAgain: () => void }) {
 export function ProgressUnavailableBanner({ onCheckProgress }: { onCheckProgress: () => void }) {
   return (
     <s-banner tone="warning" heading="Import progress can’t be shown">
-      The import is still running. Closing this page doesn’t stop it.
+      The import may still be running. It doesn’t need this page open.
       <s-button slot="secondary-actions" onClick={onCheckProgress}>
         Check progress
       </s-button>
@@ -53,6 +69,14 @@ export function RowErrorsBanner({
       <s-button slot="secondary-actions" onClick={onDownload}>
         Download row errors
       </s-button>
+    </s-banner>
+  );
+}
+
+export function CanceledBanner({ importedCount }: { importedCount: number }) {
+  return (
+    <s-banner tone="info" heading="Import canceled">
+      {describeCanceledImport(importedCount)}
     </s-banner>
   );
 }
