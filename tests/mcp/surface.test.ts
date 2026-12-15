@@ -139,9 +139,9 @@ describe("the surface parameter, called the way an agent calls it", () => {
   });
 
   describe.each([
-    ["checkout", "polaris-checkout-extensions", "checkout editor"],
-    ["customer-account", "polaris-customer-account-extensions", "customer account preview link"],
-  ] as const)("surface %s", (surface, api, realCheck) => {
+    ["checkout", "polaris-checkout-extensions", "checkout editor", []],
+    ["customer-account", "polaris-customer-account-extensions", "customer account preview link", ["account-order-status-block", "account-order-action", "account-profile-block"]],
+  ] as const)("surface %s", (surface, api, realCheck, templates) => {
     it("start_here gives the extension workflow and the real check", async () => {
       const { text, isError } = await client.callTool("start_here", { surface });
 
@@ -154,13 +154,18 @@ describe("the surface parameter, called the way an agent calls it", () => {
       expect(text).not.toContain("pos-ui");
     });
 
-    it("list_templates says there are none yet", async () => {
+    it("list_templates names the templates the surface has, or says there are none yet", async () => {
       const { text, isError } = await client.callTool("list_templates", { surface });
 
       expect(isError).toBe(false);
-      expect(text).toBe(
-        `Surface: ${surface}\n\nNo templates for the ${surface} surface yet. Pass surface "admin" for the admin ones.\n`,
-      );
+      if (templates.length === 0) {
+        expect(text).toBe(
+          `Surface: ${surface}\n\nNo templates for the ${surface} surface yet. Pass surface "admin" for the admin ones.\n`,
+        );
+        return;
+      }
+      expect(text.startsWith(`Surface: ${surface}\n`)).toBe(true);
+      for (const name of templates) expect(text).toContain(`## ${name}`);
     });
 
     it("get_rules for copy returns buyer rules, and a topic with none names the ones that have some", async () => {

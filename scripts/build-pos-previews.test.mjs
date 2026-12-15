@@ -64,7 +64,7 @@ describe("the checkout and customer account surfaces", () => {
     const checkout = listPreviewSources({ rootDirectory: PROJECT_ROOT, includeFixture: true, surface: "checkout" });
     expect(checkout.map((source) => source.name)).toEqual(["checkout-runtime-fixture", "thank-you-runtime-fixture"]);
     const account = listPreviewSources({ rootDirectory: PROJECT_ROOT, includeFixture: true, surface: "customer-account" });
-    expect(account.map((source) => source.name)).toEqual(["order-status-runtime-fixture", "order-action-runtime-fixture", "profile-runtime-fixture", "account-page-runtime-fixture", "order-page-runtime-fixture"]);
+    expect(account.map((source) => source.name).filter((name) => name.endsWith("-runtime-fixture"))).toEqual(["order-status-runtime-fixture", "order-action-runtime-fixture", "profile-runtime-fixture", "account-page-runtime-fixture", "order-page-runtime-fixture"]);
     expect(Object.keys(account.find((source) => source.name === "order-action-runtime-fixture")?.entryPoints ?? {}).sort()).toEqual(["ActionModal", "MenuItem"]);
   });
 

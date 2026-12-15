@@ -18,7 +18,7 @@ import { parseBannedWords } from "../rules/banned-words";
 import { ACCOUNT_ORDER_ACTION_TEMPLATE } from "./account-order-action-template";
 import { ACCOUNT_ORDER_STATUS_BLOCK_TEMPLATE } from "./account-order-status-block-template";
 import { ACCOUNT_PROFILE_BLOCK_TEMPLATE } from "./account-profile-block-template";
-import { readExtensionDetails, type TemplateEntry } from "./catalogue";
+import { type CustomerAccountExtensionDetails, type TemplateEntry } from "./catalogue";
 import { readLocaleValues } from "./read-locale-values";
 import { REGISTERED_TEMPLATES } from "./registered-templates";
 
@@ -34,6 +34,10 @@ const BROTLI_BEST_QUALITY = 11;
 const TYPE_CHECK_TIMEOUT_MS = 30_000;
 
 type Flag = { ruleId: string; where: string };
+
+function readDetails(entry: AccountTemplate): CustomerAccountExtensionDetails {
+  return entry.extension;
+}
 
 function readSourceFolder(entry: AccountTemplate): string {
   return path.join(TEMPLATE_SOURCE_ROOT, entry.name);
@@ -52,7 +56,7 @@ function readBuiltFile(entry: AccountTemplate, registryTarget: string): string {
 
 function readLocaleStrings(entry: AccountTemplate): CopyString[] {
   const roleByText = new Map(entry.sampleCopy.map((copy) => [copy.text, copy.role]));
-  return readLocaleValues(readBuiltFile(entry, readExtensionDetails(entry).localeFile)).map((text) => ({ text, role: roleByText.get(text) }));
+  return readLocaleValues(readBuiltFile(entry, readDetails(entry).localeFile)).map((text) => ({ text, role: roleByText.get(text) }));
 }
 
 function findCopyFlags(entry: AccountTemplate): Flag[] {
@@ -62,7 +66,7 @@ function findCopyFlags(entry: AccountTemplate): Flag[] {
 }
 
 function findDesignFlags(entry: AccountTemplate): Flag[] {
-  return readExtensionDetails(entry).targets.flatMap(({ target, file }) =>
+  return readDetails(entry).targets.flatMap(({ target, file }) =>
     checkExtensionDesign({ code: readBuiltFile(entry, file), target, surface: "customer-account", language: "tsx" }).flags.map((flag) => ({
       ruleId: flag.ruleId,
       where: `${file} line ${flag.line}: ${flag.found}`,
@@ -103,7 +107,7 @@ async function measureBundleBytes(entry: AccountTemplate, registryTarget: string
 }
 
 describe.each(ACCOUNT_TEMPLATES.map((entry) => [entry.name, entry] as const))("customer account template %s", (_name, entry) => {
-  const details = readExtensionDetails(entry);
+  const details = readDetails(entry);
   const keptRuleIds = new Set(entry.keptExceptions.map((exception) => exception.ruleId));
   const flags = [...findCopyFlags(entry), ...findDesignFlags(entry)];
 
@@ -158,9 +162,9 @@ describe.each(ACCOUNT_TEMPLATES.map((entry) => [entry.name, entry] as const))("c
 
 describe("the setup each customer account template tells its owner about", () => {
   it("asks for network_access exactly where the template calls an app server", () => {
-    const needsNetwork = ACCOUNT_TEMPLATES.filter((entry) => readExtensionDetails(entry).capabilities.some((item) => item.capability === "network_access")).map((entry) => entry.name);
+    const needsNetwork = ACCOUNT_TEMPLATES.filter((entry) => readDetails(entry).capabilities.some((item) => item.capability === "network_access")).map((entry) => entry.name);
     const callsServer = ACCOUNT_TEMPLATES.filter((entry) =>
-      readExtensionDetails(entry).targets.some(({ file }) => /https:\/\/app\.example\.com/.test(readBuiltFile(entry, file))),
+      readDetails(entry).targets.some(({ file }) => /https:\/\/app\.example\.com/.test(readBuiltFile(entry, file))),
     ).map((entry) => entry.name);
 
     expect(needsNetwork).toEqual(callsServer);
@@ -168,16 +172,16 @@ describe("the setup each customer account template tells its owner about", () =>
 
   it("puts the capability in the config snippet that it lists", () => {
     for (const entry of ACCOUNT_TEMPLATES) {
-      const details = readExtensionDetails(entry);
+      const details = readDetails(entry);
       for (const { capability } of details.capabilities) expect(details.configSnippet).toContain(`${capability} = true`);
     }
   });
 
   it("asks for customer_read_orders where the template reads the order with the Customer Account API", () => {
-    const readsOrder = ACCOUNT_TEMPLATES.filter((entry) => readExtensionDetails(entry).targets.some(({ file }) => readBuiltFile(entry, file).includes("shopify://customer-account/api/")));
+    const readsOrder = ACCOUNT_TEMPLATES.filter((entry) => readDetails(entry).targets.some(({ file }) => readBuiltFile(entry, file).includes("shopify://customer-account/api/")));
 
     expect(readsOrder.map((entry) => entry.name)).toEqual(["account-order-action"]);
-    expect(readExtensionDetails(ACCOUNT_ORDER_ACTION_TEMPLATE).accessScopes).toEqual(["customer_read_orders"]);
+    expect(readDetails(ACCOUNT_ORDER_ACTION_TEMPLATE).accessScopes).toEqual(["customer_read_orders"]);
   });
 
   it("says the merchant places the extension in the editor, and that protected customer data needs approval where orders are read", () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { readExtensionDetails, type TemplateEntry } from "@/lib/polish/templates/catalogue";
+import { type TemplateEntry } from "@/lib/polish/templates/catalogue";
 import { ACCOUNT_ORDER_ACTION_TEMPLATE } from "@/lib/polish/templates/account-order-action-template";
 import { ACCOUNT_ORDER_STATUS_BLOCK_TEMPLATE } from "@/lib/polish/templates/account-order-status-block-template";
 import { ACCOUNT_PROFILE_BLOCK_TEMPLATE } from "@/lib/polish/templates/account-profile-block-template";
@@ -24,7 +24,7 @@ describe.each(CASES.map(([entry, scenario, stateKeys]) => [entry.name, entry, sc
   });
 
   it("runs the catalogue's targets, each from a file its registry item ships", () => {
-    const { targets, apiVersion } = readExtensionDetails(entry);
+    const { targets, apiVersion } = entry.extension;
 
     expect(apiVersion).toBe("2026-10");
     expect(scenario.targets.map((target) => target.target)).toEqual(targets.map(({ target }) => target));
@@ -38,7 +38,7 @@ describe.each(CASES.map(([entry, scenario, stateKeys]) => [entry.name, entry, sc
   it("turns on exactly the capabilities the catalogue tells the app owner to turn on", () => {
     const { capabilities } = resolveExtensionRun(scenario, undefined).standIn;
 
-    expect(capabilities).toEqual(readExtensionDetails(entry).capabilities.map((item) => item.capability));
+    expect(capabilities).toEqual(entry.extension.capabilities.map((item) => item.capability));
   });
 
   it("starts from the translations of the template's own locale file", () => {

@@ -42,6 +42,9 @@ export function createExtensionSession(options: ExtensionSessionOptions): Extens
   // The latest draw of each mount. Stopping a mount removes its entry, so a bundle that finishes loading later is dropped.
   const pendingDraws = new Map<Element, symbol>();
   let activeMount: Element | undefined;
+  // Targets draw one after another, in the order they were asked for. The stand-in has one current target, so two bundles
+  // that finished loading in the wrong order would leave the first target's members, such as `close()`, on the second.
+  let lastDraw: Promise<void> = Promise.resolve();
 
   const bridge: PosHostBridge = {
     mountForBody() {
@@ -66,16 +69,22 @@ export function createExtensionSession(options: ExtensionSessionOptions): Extens
     pendingDraws.delete(mount);
   }
 
+  async function drawTarget(target: ExtensionScenarioTarget, mount: Element, draw: symbol): Promise<void> {
+    const loadedModule = await options.loadModule(`${options.entryBaseUrl}${target.module}.js`);
+    if (pendingDraws.get(mount) !== draw) return;
+    const entry = readEntryFunction(loadedModule, target.module);
+    activeMount = mount;
+    standIn.setTarget(target.target);
+    await entry();
+  }
+
   return {
-    async runTarget(target, mount) {
+    runTarget(target, mount) {
       const draw = Symbol(target.module);
       pendingDraws.set(mount, draw);
-      const loadedModule = await options.loadModule(`${options.entryBaseUrl}${target.module}.js`);
-      if (pendingDraws.get(mount) !== draw) return;
-      const entry = readEntryFunction(loadedModule, target.module);
-      activeMount = mount;
-      standIn.setTarget(target.target);
-      await entry();
+      const drawn = lastDraw.then(() => drawTarget(target, mount, draw));
+      lastDraw = drawn.catch(() => undefined);
+      return drawn;
     },
     stopTarget,
     watchSummary: (listener) => observeSummary(standIn.summary, listener),
