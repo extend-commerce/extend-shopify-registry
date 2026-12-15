@@ -46,7 +46,7 @@ export function CheckoutPage({ width, shopName, summary, entryMountRef }: Checko
           <div className="mount" ref={entryMountRef} data-testid="extension-mount" />
           <PlaceholderCard heading="Delivery" lineCount={3} />
           <PlaceholderCard heading="Payment" lineCount={2} />
-          <button type="button" className="pay" disabled>Pay now</button>
+          <button type="button" className="pay">Pay now</button>
         </main>
         {width === "desktop" ? <SummaryColumn width={width} summary={summary} /> : null}
       </div>

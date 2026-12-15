@@ -51,7 +51,9 @@ export const EXTENSION_LOOK_TOKENS = {
   "color.on-action": measured("#ffffff", checkoutShot("button-default.png"), "The primary button label."),
   "color.link": measured("#005bd3", checkoutShot("button-default.png"), "The secondary button label is the same blue as the primary fill."),
   "color.surface": measured("#ffffff", checkoutShot("text-field-default.png")),
-  "color.secondary-fill": measured("#fafbfb", checkoutShot("button-default.png"), "The secondary button fill."),
+  "color.secondary-fill": guessed("#fafbfb", checkoutShot("button-default.png"), "The page behind the buttons in that image. It was once read as the secondary button's fill. The button has no fill of its own, so this stays only as a pale fill for chips and chat bubbles."),
+  "color.button-secondary-fill": measured("transparent", checkoutShot("button-default.png"), "The inside of the secondary button is the page behind it: #fafbfb in button-default.png, white on the card in customeraccountaction-default.png and sheet-default.png."),
+  "color.button-secondary-border": measured("#dedede", checkoutShot("button-default.png"), "A 2 image pixel line round the secondary button, the same colour as the text field border. Same line in customeraccountaction-default.png."),
   "color.subdued-fill": measured("#f5f5f5", checkoutShot("banner-default.png")),
   "color.border": measured("#dedede", checkoutShot("text-field-default.png")),
   "color.border-subdued": measured("#e3e3e3", checkoutShot("banner-default.png"), "The banner edge."),
@@ -103,6 +105,7 @@ export const EXTENSION_LOOK_TOKENS = {
   "radius.banner": derived(5.5, checkoutShot("banner-default.png"), 11, "The corner inset of the banner."),
 
   "size.button-height": derived(51, checkoutShot("button-default.png"), 102),
+  "size.button-border": derived(1, checkoutShot("button-default.png"), 2, "The line round the secondary button."),
   "size.field-height": derived(52, checkoutShot("text-field-default.png"), 104),
   "size.field-padding-inline": derived(11, checkoutShot("text-field-default.png"), 22, "From the field's left edge to the first letter of the label."),
   "size.control": derived(18, checkoutShot("checkbox-default.png"), 36, "A checkbox, and a radio in choice-list-default.png, are both 36 image pixels square."),

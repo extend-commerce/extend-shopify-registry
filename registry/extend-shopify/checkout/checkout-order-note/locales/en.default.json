@@ -1,0 +1,9 @@
+{
+  "name": "Delivery instructions",
+  "note_label": "Delivery instructions (optional)",
+  "note_placeholder": "Gate code, floor, or where to leave the package",
+  "save": "Save instructions",
+  "saving": "Saving instructions",
+  "saved": "Instructions saved",
+  "save_unfinished": "Your instructions didn’t finish saving. Save them again, or continue without them."
+}

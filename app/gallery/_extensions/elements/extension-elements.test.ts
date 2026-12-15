@@ -19,6 +19,15 @@ async function mount<T extends PosElement>(tag: string, props: Record<string, un
   return element;
 }
 
+async function mountInSlot<T extends PosElement>(tag: string, slot: string, props: Record<string, unknown> = {}): Promise<T> {
+  const element = document.createElement(tag) as T;
+  element.setAttribute("slot", slot);
+  Object.assign(element, props);
+  document.body.append(element);
+  await element.updateComplete;
+  return element;
+}
+
 function hostStyle(element: PosElement): string {
   return element.shadowRoot?.querySelectorAll("style")[1]?.textContent ?? "";
 }
@@ -113,6 +122,15 @@ describe("actions", () => {
     const secondary = await mount("s-button", { variant: "secondary", tone: "critical" });
     expect(secondary.dataset.variant).toBe("secondary");
     expect(secondary.dataset.tone).toBe("critical");
+  });
+
+  it("draws an automatic button as secondary in a modal's secondary actions and as primary in its primary action", async () => {
+    const cancel = await mountInSlot("s-button", "secondary-actions");
+    expect(cancel.dataset.variant).toBe("secondary");
+    const submit = await mountInSlot("s-button", "primary-action");
+    expect(submit.dataset.variant).toBe("primary");
+    const forcedPrimary = await mountInSlot("s-button", "secondary-actions", { variant: "primary" });
+    expect(forcedPrimary.dataset.variant).toBe("primary");
   });
 
   it("does not run a disabled button's click", async () => {

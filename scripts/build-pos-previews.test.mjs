@@ -68,6 +68,12 @@ describe("the checkout and customer account surfaces", () => {
     expect(Object.keys(account.find((source) => source.name === "order-action-runtime-fixture")?.entryPoints ?? {}).sort()).toEqual(["ActionModal", "MenuItem"]);
   });
 
+  it("bundles the checkout templates without being asked for the fixtures", () => {
+    const names = listPreviewSources({ rootDirectory: PROJECT_ROOT, includeFixture: false, surface: "checkout" }).map((source) => source.name);
+
+    expect(names).toEqual(expect.arrayContaining(["checkout-banner", "checkout-order-note", "checkout-metafield-field"]));
+  });
+
   it("writes each surface into its own folder, named for the surface", async () => {
     const parent = fs.mkdtempSync(path.join(os.tmpdir(), "polish-ext-build-"));
     temporaryDirectories.push(parent);

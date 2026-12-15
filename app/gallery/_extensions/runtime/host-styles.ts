@@ -19,7 +19,7 @@ export const HOST_STYLES = `
   .ph-medium { inline-size: 60%; }
   .ph-long { inline-size: 90%; }
   .field { padding: var(--ext-space-small); border: var(--ext-size-border-base) solid var(--ext-color-border); border-radius: var(--ext-radius-small); color: var(--ext-color-text-subdued); }
-  .pay { padding: var(--ext-space-small) var(--ext-space-base); border: 0; border-radius: var(--ext-radius-button); background: var(--ext-color-action); color: var(--ext-color-on-action); font: inherit; font-weight: var(--ext-font-weight-strong); opacity: var(--ext-state-disabled-opacity); }
+  .pay { inline-size: 100%; min-block-size: var(--ext-size-button-height); padding-inline: var(--ext-space-base); border: 0; border-radius: var(--ext-radius-button); background: var(--ext-color-action); color: var(--ext-color-on-action); font: inherit; font-weight: var(--ext-font-weight-strong); cursor: default; }
   .mount { min-inline-size: 0; }
   .mount:empty { display: none; }
   .summary { display: flex; flex-direction: column; gap: var(--ext-space-small); }
