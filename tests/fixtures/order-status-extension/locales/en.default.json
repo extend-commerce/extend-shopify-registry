@@ -1,0 +1,5 @@
+{
+  "heading": "Where order {{name}} is",
+  "status": "Latest shipment status: {{status}}",
+  "failed": "We couldn't load the shipment status. Reload the page to try again."
+}

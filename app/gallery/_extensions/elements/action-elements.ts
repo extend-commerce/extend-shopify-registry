@@ -41,13 +41,10 @@ export class SButtonElement extends ExtensionElement {
   static readonly spec = BUTTON_SPEC;
   static readonly styles = BUTTON_STYLES;
 
-  protected buildContent(root: ShadowRoot): void {
+  protected buildBody(root: ShadowRoot): void {
     const control = createElementWith("button", "control", createElementWith("span", "label", createSlot()), createElementWith("span", "spinner"));
     control.setAttribute("type", "button");
     root.append(control);
-    const responsive = document.createElement("style");
-    responsive.className = "responsive";
-    root.append(responsive);
     this.addEventListener("click", (event) => this.activate(event));
   }
 
@@ -123,13 +120,10 @@ export class SClickableElement extends ExtensionElement {
   static readonly spec = CLICKABLE_SPEC;
   static readonly styles = CLICKABLE_STYLES;
 
-  protected buildContent(root: ShadowRoot): void {
+  protected buildBody(root: ShadowRoot): void {
     const control = createElementWith("button", "control", createElementWith("span", "label", createSlot()), createElementWith("span", "spinner"));
     control.setAttribute("type", "button");
     root.append(control);
-    const responsive = document.createElement("style");
-    responsive.className = "responsive";
-    root.append(responsive);
     control.addEventListener("focus", () => this.emit("focus"));
     control.addEventListener("blur", () => this.emit("blur"));
     this.addEventListener("click", (event) => this.activate(event));
@@ -199,12 +193,9 @@ export class SLinkElement extends ExtensionElement {
   static readonly spec = LINK_SPEC;
   static readonly styles = LINK_STYLES;
 
-  protected buildContent(root: ShadowRoot): void {
+  protected buildBody(root: ShadowRoot): void {
     const link = createElementWith("a", "link", createSlot());
     root.append(link);
-    const responsive = document.createElement("style");
-    responsive.className = "responsive";
-    root.append(responsive);
     this.addEventListener("click", (event) => this.activate(event));
   }
 
@@ -243,13 +234,10 @@ export class SPressButtonElement extends ExtensionElement {
   #uncontrolledPressed = false;
   #started = false;
 
-  protected buildContent(root: ShadowRoot): void {
+  protected buildBody(root: ShadowRoot): void {
     const control = createElementWith("button", "control", createElementWith("span", "label", createSlot()), createElementWith("span", "spinner"));
     control.setAttribute("type", "button");
     root.append(control);
-    const responsive = document.createElement("style");
-    responsive.className = "responsive";
-    root.append(responsive);
     control.addEventListener("focus", () => this.emit("focus"));
     control.addEventListener("blur", () => this.emit("blur"));
     this.addEventListener("click", (event) => this.activate(event));

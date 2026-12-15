@@ -24,7 +24,7 @@ export class SBannerElement extends ExtensionElement {
 
   #expanded = false;
 
-  protected buildContent(root: ShadowRoot): void {
+  protected buildBody(root: ShadowRoot): void {
     const toggle = createElementWith("button", "toggle", document.createTextNode("Show"));
     toggle.setAttribute("type", "button");
     const dismiss = createElementWith("button", "dismiss", document.createTextNode("Dismiss"));
@@ -37,9 +37,6 @@ export class SBannerElement extends ExtensionElement {
         createElementWith("div", "body", createSlot()),
       ),
     );
-    const responsive = document.createElement("style");
-    responsive.className = "responsive";
-    root.append(responsive);
     toggle.addEventListener("click", () => {
       this.#expanded = !this.#expanded;
       this.requestUpdate();
@@ -93,11 +90,8 @@ export class SBadgeElement extends ExtensionElement {
   static readonly spec = BADGE_SPEC;
   static readonly styles = BADGE_STYLES;
 
-  protected buildContent(root: ShadowRoot): void {
+  protected buildBody(root: ShadowRoot): void {
     root.append(createElementWith("span", "icon"), createElementWith("span", "label", createSlot()));
-    const responsive = document.createElement("style");
-    responsive.className = "responsive";
-    root.append(responsive);
   }
 
   protected renderContent(root: ShadowRoot): void {
@@ -171,11 +165,8 @@ export class SProgressElement extends ExtensionElement {
   static readonly spec = PROGRESS_SPEC;
   static readonly styles = PROGRESS_STYLES;
 
-  protected buildContent(root: ShadowRoot): void {
+  protected buildBody(root: ShadowRoot): void {
     root.append(document.createElement("progress"));
-    const responsive = document.createElement("style");
-    responsive.className = "responsive";
-    root.append(responsive);
   }
 
   protected renderContent(root: ShadowRoot): void {
@@ -202,11 +193,8 @@ export class SSkeletonParagraphElement extends ExtensionElement {
   static readonly spec = SKELETON_PARAGRAPH_SPEC;
   static readonly styles = SKELETON_STYLES;
 
-  protected buildContent(root: ShadowRoot): void {
+  protected buildBody(root: ShadowRoot): void {
     root.append(createElementWith("span", "ghost"), createElementWith("span", "bone"));
-    const responsive = document.createElement("style");
-    responsive.className = "responsive";
-    root.append(responsive);
   }
 
   protected renderContent(root: ShadowRoot): void {

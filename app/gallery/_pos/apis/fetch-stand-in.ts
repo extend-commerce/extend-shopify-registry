@@ -25,17 +25,25 @@ export interface FetchStandInSettings {
   failureMessage?: string;
   /** Reject every request the way a fetch does with no connection. */
   isOffline?: boolean;
+  /** The URLs that count as the GraphQL API. Unset, only the POS Direct API URL does. */
+  endpoint?: GraphqlEndpoint;
+}
+
+/** Which URLs a preview treats as GraphQL, and how an error names them when a request goes elsewhere. */
+export interface GraphqlEndpoint {
+  pattern: RegExp;
+  description: string;
 }
 
 export type FetchStandIn = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
 
-const DIRECT_API_PATTERN = /^shopify:admin\/api\/(?:\d{4}-\d{2}\/)?graphql\.json$/;
+const DIRECT_API_ENDPOINT: GraphqlEndpoint = { pattern: /^shopify:admin\/api\/(?:\d{4}-\d{2}\/)?graphql\.json$/, description: DIRECT_API_URL };
 const OPERATION_NAME_PATTERN = /\b(?:query|mutation)\s+([A-Za-z_]\w*)/;
 const SERVER_ERROR_STATUS = 500;
 
 const requestBodySchema = z.object({ query: z.string(), variables: z.unknown().optional() });
 
-function readUrl(input: string | URL | Request): string {
+export function readUrl(input: string | URL | Request): string {
   if (typeof input === "string") return input;
   return input instanceof URL ? input.href : input.url;
 }
@@ -51,11 +59,11 @@ export function readOperationName(query: string): string | null {
   return OPERATION_NAME_PATTERN.exec(query)?.[1] ?? null;
 }
 
-function createJsonResponse(body: unknown, status: number): Response {
+export function createJsonResponse(body: unknown, status: number): Response {
   return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 }
 
-function waitFor(delayMs: number): Promise<void> {
+export function waitFor(delayMs: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, delayMs));
 }
 
@@ -66,8 +74,9 @@ function waitFor(delayMs: number): Promise<void> {
 export function createFetchStandIn(settings: FetchStandInSettings): FetchStandIn {
   return async (input, init) => {
     const url = readUrl(input);
-    if (!DIRECT_API_PATTERN.test(url)) {
-      throw new Error(`The preview has no network. It answers only ${DIRECT_API_URL}, not ${url}.`);
+    const endpoint = settings.endpoint ?? DIRECT_API_ENDPOINT;
+    if (!endpoint.pattern.test(url)) {
+      throw new Error(`The preview has no network. It answers only ${endpoint.description}, not ${url}.`);
     }
     if (settings.isOffline) throw new TypeError("Failed to fetch: the preview is set to offline.");
     if (settings.delayMs) await waitFor(settings.delayMs);

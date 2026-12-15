@@ -1,6 +1,7 @@
 import { ACTION_ELEMENT_CLASSES } from "./action-elements";
 import { FEEDBACK_ELEMENT_CLASSES } from "./feedback-elements";
 import { LAYOUT_ELEMENT_CLASSES } from "./layout-elements";
+import { PAGE_ELEMENT_CLASSES } from "./page-elements";
 import { TEXT_ELEMENT_CLASSES } from "./text-elements";
 import type { PosElement } from "../../_pos/elements/pos-element";
 
@@ -10,6 +11,7 @@ export const EXTENSION_ELEMENT_FAMILIES: readonly (readonly (typeof PosElement)[
   TEXT_ELEMENT_CLASSES,
   ACTION_ELEMENT_CLASSES,
   FEEDBACK_ELEMENT_CLASSES,
+  PAGE_ELEMENT_CLASSES,
 ];
 
 export const EXTENSION_ELEMENT_CLASSES: readonly (typeof PosElement)[] = EXTENSION_ELEMENT_FAMILIES.flat();

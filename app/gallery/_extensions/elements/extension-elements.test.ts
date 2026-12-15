@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { PosElement } from "../../_pos/elements/pos-element";
+import { ACCOUNT_ACTION_CLOSE_EVENT } from "./account-action-events";
 import { defineExtensionElements, EXTENSION_ELEMENT_CLASSES } from "./define-extension-elements";
 
 beforeAll(() => defineExtensionElements());
@@ -30,7 +31,7 @@ describe("the extension elements", () => {
   it("defines every tag once, each with a shadow root", async () => {
     const tags = EXTENSION_ELEMENT_CLASSES.map((elementClass) => elementClass.spec.tag);
     expect(new Set(tags).size).toBe(tags.length);
-    expect(tags).toHaveLength(25);
+    expect(tags).toHaveLength(27);
     expect(tags.every((tag) => customElements.get(tag) !== undefined)).toBe(true);
     const box = await mount("s-box");
     expect(box.shadowRoot).not.toBeNull();
@@ -200,5 +201,42 @@ describe("feedback", () => {
   it("sizes a skeleton from the content it stands in for", async () => {
     const skeleton = await mount("s-skeleton-paragraph", { content: "Arriving Tuesday" });
     expect(skeleton.shadowRoot?.querySelector(".ghost")?.textContent).toBe("Arriving Tuesday");
+  });
+});
+
+describe("customer account pages", () => {
+  it("shows the heading and subheading, and hides what is not set", async () => {
+    const page = await mount("s-page", { heading: "Wishlist" });
+    expect(page.shadowRoot?.querySelector(".heading")?.textContent).toBe("Wishlist");
+    expect(page.shadowRoot?.querySelector<HTMLElement>(".subheading")?.hidden).toBe(true);
+    Object.assign(page, { subheading: "Saved for later", inlineSize: "large" });
+    await page.updateComplete;
+    expect(page.shadowRoot?.querySelector<HTMLElement>(".subheading")?.hidden).toBe(false);
+    expect(hostStyle(page)).toContain("max-inline-size: var(--ext-size-page-large)");
+  });
+
+  it("asks the host to close when the action's close control is pressed, and names the dialog by its heading", async () => {
+    const action = await mount("s-customer-account-action", { heading: "Report a problem" });
+    const onClose = vi.fn();
+    document.body.addEventListener(ACCOUNT_ACTION_CLOSE_EVENT, onClose);
+    action.shadowRoot?.querySelector<HTMLButtonElement>(".close")?.click();
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(action.getAttribute("role")).toBe("dialog");
+    expect(action.getAttribute("aria-label")).toBe("Report a problem");
+    document.body.removeEventListener(ACCOUNT_ACTION_CLOSE_EVENT, onClose);
+  });
+});
+
+describe("slots", () => {
+  it("gives a button one default slot, inside its control, so its label is drawn there", async () => {
+    const button = await mount("s-button", { href: "extension:wishlist/" });
+    const slots = button.shadowRoot?.querySelectorAll("slot") ?? [];
+    expect(slots).toHaveLength(1);
+    expect(slots[0]?.closest(".control")).not.toBeNull();
+  });
+
+  it("gives a stack with no body of its own the default slot", async () => {
+    const stack = await mount("s-stack");
+    expect(stack.shadowRoot?.querySelectorAll("slot")).toHaveLength(1);
   });
 });

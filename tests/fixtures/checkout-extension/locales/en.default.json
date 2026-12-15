@@ -1,0 +1,13 @@
+{
+  "heading": "Add something small",
+  "itemCount": { "one": "{{count}} item in your order", "other": "{{count}} items in your order" },
+  "noNote": "No delivery note yet",
+  "addOffer": "Add a beeswax wrap",
+  "saveNote": "Save a delivery note",
+  "noteText": "Leave with the neighbour at number 12",
+  "cannotAdd": "Adding items is not available at this step",
+  "offerFailed": "We couldn't add that. Please try again.",
+  "offerUnfinished": "That is taking too long, so we can't say whether it was added. Check your order summary.",
+  "noteFailed": "We couldn't save your note. Please try again.",
+  "noteUnfinished": "That is taking too long, so we can't say whether your note was saved. Check it before you pay."
+}

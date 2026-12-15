@@ -1,0 +1,9 @@
+{
+  "menuItem": "Report a problem",
+  "heading": "Report a problem with this order",
+  "body": "Tell us what went wrong and we will get back to you within two working days.",
+  "submit": "Send report",
+  "cancel": "Cancel",
+  "sent": "Report sent",
+  "failed": "We couldn't send your report. Please try again."
+}

@@ -485,3 +485,23 @@ export const UNORDERED_LIST_SPEC: ElementSpec = {
   events: [],
   slots: [],
 };
+
+export const PAGE_SPEC: ElementSpec = {
+  tag: "s-page",
+  props: {
+    heading: { type: "string" },
+    inlineSize: keyword(["base","large"]),
+    subheading: { type: "string" },
+  },
+  events: [],
+  slots: ["breadcrumb-actions","primary-action","secondary-actions"],
+};
+
+export const CUSTOMER_ACCOUNT_ACTION_SPEC: ElementSpec = {
+  tag: "s-customer-account-action",
+  props: {
+    heading: { type: "string" },
+  },
+  events: [],
+  slots: ["primary-action","secondary-actions"],
+};

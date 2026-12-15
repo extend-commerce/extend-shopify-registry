@@ -6,6 +6,11 @@ import { buildAgentPrompt, findTemplate } from "@/lib/polish/templates/catalogue
 import { REGISTERED_TEMPLATES } from "@/lib/polish/templates/registered-templates";
 import { readRuleSummaries } from "@/lib/polish/templates/rule-summaries";
 
+import { ExtensionTemplatePage } from "../../_extensions/extension-template-page";
+import { ExtensionFramedPreview } from "../../_extensions/frames/extension-framed-preview";
+import { parseHostWidth } from "../../_extensions/frames/frame-width";
+import { findExtensionScenario } from "../../_extensions/scenarios/find-extension-scenario";
+import { findExtensionState } from "../../_extensions/scenarios/extension-scenario";
 import { PosTemplatePage } from "../../_pos/pos-template-page";
 import { PosFramedPreview } from "../../_pos/frames/pos-framed-preview";
 import { parsePosDevice } from "../../_pos/frames/pos-device";
@@ -44,6 +49,22 @@ export default async function TemplatePage({
         initialState={findScenarioState(posScenario, firstSearchValue(posQuery.state)).key}
         initialDevice={parsePosDevice(firstSearchValue(posQuery.device))}
         initialMode={parseLookMode(firstSearchValue(posQuery.mode))}
+      />
+    );
+  }
+  const extensionScenario = await findExtensionScenario(template);
+  const extensionEntry = findTemplate(REGISTERED_TEMPLATES, template);
+  if (extensionScenario) {
+    const extensionQuery = await searchParams;
+    if (extensionEntry?.surface === "checkout" || extensionEntry?.surface === "customer-account") {
+      return <ExtensionTemplatePage entry={extensionEntry} scenario={extensionScenario} query={extensionQuery} />;
+    }
+    return (
+      <ExtensionFramedPreview
+        name={template}
+        states={extensionScenario.states}
+        initialState={findExtensionState(extensionScenario, firstSearchValue(extensionQuery.state)).key}
+        initialWidth={parseHostWidth(firstSearchValue(extensionQuery.width))}
       />
     );
   }

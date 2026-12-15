@@ -1,0 +1,22 @@
+import type { ExtensionScenario } from "./extension-scenario";
+
+/**
+ * The scenario of each registered checkout and customer account template, by template name. A template adds its
+ * scenario file here and its folder under `registry/extend-shopify/<surface>/<name>/`. The scenario's name is the
+ * template name, and the bundled target files are served from `/gallery-<surface>/<name>/`.
+ */
+const TEMPLATE_SCENARIOS: readonly ExtensionScenario[] = [];
+
+/**
+ * Finds the scenario of a checkout or customer account preview by template name. The throwaway test extensions
+ * answer outside a production build only, so they never show on the live site.
+ */
+export async function findExtensionScenario(name: string): Promise<ExtensionScenario | null> {
+  const templateScenario = TEMPLATE_SCENARIOS.find((scenario) => scenario.name === name);
+  if (templateScenario) return templateScenario;
+  if (process.env.NODE_ENV !== "production") {
+    const { EXTENSION_FIXTURE_SCENARIOS } = await import("@/tests/fixtures/extension-scenarios");
+    return EXTENSION_FIXTURE_SCENARIOS.find((scenario) => scenario.name === name) ?? null;
+  }
+  return null;
+}

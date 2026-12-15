@@ -1,0 +1,7 @@
+{
+  "heading": "How was ordering, order {{number}}?",
+  "lineCount": { "one": "{{count}} product in this order", "other": "{{count}} products in this order" },
+  "send": "Send 5 out of 5",
+  "thanks": "Thanks for the feedback.",
+  "failed": "We couldn't send that. Please try again."
+}

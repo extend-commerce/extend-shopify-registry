@@ -1,5 +1,6 @@
 import { PosElement } from "../../_pos/elements/pos-element";
 import { readText } from "../../_pos/elements/prop-readers";
+import { createSlot } from "../../_pos/elements/shadow-dom";
 import { describeLayout, type LayoutKind } from "./layout-style";
 
 /** Rules every extension element inherits. A subclass that sets `styles` has to include this, because a static field replaces the parent's. */
@@ -46,10 +47,15 @@ export class ExtensionElement extends PosElement {
   #queries = "";
 
   protected buildContent(root: ShadowRoot): void {
-    super.buildContent(root);
+    this.buildBody(root);
     const responsive = document.createElement("style");
     responsive.className = "responsive";
     root.append(responsive);
+  }
+
+  /** What an element draws inside its shadow root, a single slot unless it says otherwise. The base adds the style element for container queries after it, so no element appends its own. */
+  protected buildBody(root: ShadowRoot): void {
+    root.append(createSlot());
   }
 
   protected renderContent(root: ShadowRoot): void {
