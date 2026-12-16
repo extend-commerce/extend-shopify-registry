@@ -35,4 +35,13 @@ describe("the setup page", () => {
 
     expect(items).toEqual(readSetupGuide().mcps.map((mcp) => `${mcp.name} ${mcp.job}`));
   });
+
+  it("warns that the Dev MCP sends data to Shopify and links to the opt-out steps", () => {
+    const container = document.createElement("div");
+    container.innerHTML = renderToStaticMarkup(<SetupPage />);
+
+    expect(container.textContent).toContain("sends tool inputs and results to Shopify");
+    const optOutLink = container.querySelector('a[href$="#the-dev-mcp-sends-data-to-shopify"]');
+    expect(optOutLink?.textContent).toBe("how to opt out");
+  });
 });

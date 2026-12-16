@@ -4,6 +4,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { readSetupGuide } from "@/lib/polish/read-setup-guide";
 
 const GUIDE_URL = "https://github.com/extend-commerce/extend-shopify-registry/blob/main/docs/polish-setup.md";
+const DEV_MCP_OPT_OUT_URL = `${GUIDE_URL}#the-dev-mcp-sends-data-to-shopify`;
 
 const HEADING_CLASS = "text-[0.9375rem] font-(--es-font-weight-bold)";
 
@@ -56,6 +57,12 @@ export default function SetupPage() {
         <h2 className={HEADING_CLASS}>Connect the other 2 MCPs</h2>
         <p>Add the Shopify Dev MCP:</p>
         <CodeBlock code={guide.shopifyDevAddCommand} />
+        <p className="text-(color:--es-text-secondary)">
+          The Dev MCP sends tool inputs and results to Shopify. Check what your team wants first, then read{" "}
+          <a className="text-(color:--es-text-link) fine-hover:underline" href={DEV_MCP_OPT_OUT_URL}>
+            how to opt out
+          </a>
+        </p>
         <p>Add the shadcn MCP. It needs shadcn initialized in your app:</p>
         <CodeBlock code={guide.shadcnInitCommand} />
         <p>Register our registry so the shadcn MCP can find our components:</p>
