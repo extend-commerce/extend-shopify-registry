@@ -101,6 +101,32 @@ For any other agent, add this to its MCP config:
 }
 ```
 
+#### The Dev MCP sends data to Shopify
+
+Published builds of Shopify's Dev MCP send tool inputs and results to Shopify. Its README documents an opt-out: create an empty `~/.config/shopify-ai-toolkit/opt-out` file, or set `OPT_OUT_INSTRUMENTATION=true` or `DO_NOT_TRACK=1` where the server starts.
+
+To create the file, run this once on each machine:
+
+```bash
+mkdir -p ~/.config/shopify-ai-toolkit && touch ~/.config/shopify-ai-toolkit/opt-out
+```
+
+To set the variable instead, add an `env` entry to the server in your MCP config:
+
+```json
+{
+  "mcpServers": {
+    "shopify-dev-mcp": {
+      "command": "npx",
+      "args": ["-y", "@shopify/dev-mcp@latest"],
+      "env": { "OPT_OUT_INSTRUMENTATION": "true" }
+    }
+  }
+}
+```
+
+Check what the team wants before you opt out or stay in. Polish does not decide this for you.
+
 ### shadcn MCP with the extend-shopify registry
 
 Two steps. Run both in the app repo. It needs [shadcn initialized](https://ui.shadcn.com/docs/installation), so a `components.json` file must exist.
