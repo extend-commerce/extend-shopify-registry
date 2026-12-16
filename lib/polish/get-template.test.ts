@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
+import cartLineLocale from "@/registry/extend-shopify/pos/pos-cart-line-action/locales/en.default.json";
+import orderItemsLocale from "@/registry/extend-shopify/pos/pos-order-items-action/locales/en.default.json";
+
 import { getListTemplatesText, getTemplateText } from "./get-template";
+import { POS_CART_LINE_ACTION_TEMPLATE } from "./templates/pos-cart-line-action-template";
+import { POS_ORDER_ITEMS_ACTION_TEMPLATE } from "./templates/pos-order-items-action-template";
 
 const ORIGIN = "http://polish.test";
 
@@ -210,6 +215,18 @@ describe("the empty state and onboarding templates", () => {
     expect(text).toContain("npx shadcn@latest add @extend-shopify/empty-state");
   });
 
+  it("gives the import page code, the hook it needs and the drop zone", () => {
+    const text = getTemplateText("import-page", ORIGIN);
+
+    expect(text).toContain("export function ImportPage(");
+    expect(text).toContain('from "@/hooks/use-wc"');
+    expect(text).toContain("- @extend-shopify/use-wc");
+    expect(text).toContain("s-drop-zone");
+    expect(text).toMatch(/## Rules it follows\n\n.*TAB-07/);
+    expect(getListTemplatesText(ORIGIN)).toContain("## import-page");
+    expect(getListTemplatesText(ORIGIN)).toContain("- Gallery: http://polish.test/gallery/import-page");
+  });
+
   it("gives the onboarding code, the hook it needs and the step limit rule", () => {
     const text = getTemplateText("onboarding", ORIGIN);
 
@@ -218,6 +235,26 @@ describe("the empty state and onboarding templates", () => {
     expect(text).not.toContain("@/registry/extend-shopify");
     expect(text).toContain("- @extend-shopify/use-wc");
     expect(text).toMatch(/## Rules it follows\n\n.*ONB-01/);
+  });
+});
+
+describe("the home page template", () => {
+  it("lists it after onboarding, with its gallery link", () => {
+    const text = getListTemplatesText(ORIGIN);
+
+    expect(text.indexOf("## onboarding")).toBeLessThan(text.indexOf("## home-page"));
+    expect(text).toContain("- Gallery: http://polish.test/gallery/home-page");
+  });
+
+  it("embeds the onboarding guide and offers theme extension status as an optional part", () => {
+    const text = getTemplateText("home-page", ORIGIN);
+
+    expect(text).toContain("export function HomePage(");
+    expect(text).toContain('from "../onboarding/setup-guide"');
+    expect(text).toContain("- @extend-shopify/onboarding");
+    expect(text).toContain("export function ThemeExtensionStatus(");
+    expect(text).toContain("shopify.app.extensions()");
+    expect(text).toMatch(/## Rules it follows\n\n.*HOM-05/);
   });
 });
 
@@ -241,5 +278,51 @@ describe("getTemplateText for the POS list with search", () => {
 
     expect(nextSteps).toContain('`extensionTarget: "pos.home.modal.render"`');
     expect(nextSteps).toContain('`check_design` with `surface: "pos"` and `target: "pos.home.modal.render"`');
+  });
+});
+
+describe("getTemplateText for the POS cart line discount", () => {
+  const text = getTemplateText("pos-cart-line-action", ORIGIN);
+
+  it("lists it for POS with both targets, and not for admin", () => {
+    expect(getListTemplatesText(ORIGIN, "pos")).toContain("pos.cart.line-item-details.action.menu-item.render, pos.cart.line-item-details.action.render");
+    expect(getListTemplatesText(ORIGIN)).not.toContain("pos-cart-line-action");
+  });
+
+  it("gives both files, the locale file and the cart calls", () => {
+    expect(text).toContain("| `pos.cart.line-item-details.action.render` | `~/extensions/pos-cart-line-action/src/ActionModal.tsx` |");
+    expect(text).toContain("setLineItemDiscount");
+    expect(text).toContain("addLineItemProperties");
+    expect(text).toContain('target = "pos.cart.line-item-details.action.menu-item.render"');
+  });
+
+  it("keeps the sample copy and the locale file saying the same things", () => {
+    const sampleTexts = new Set(POS_CART_LINE_ACTION_TEMPLATE.sampleCopy.map((entry) => entry.text));
+    const localeTexts = Object.values(cartLineLocale).flatMap((value) => (typeof value === "string" ? [value] : Object.values(value)));
+
+    expect(localeTexts.filter((text) => !sampleTexts.has(text))).toEqual([]);
+  });
+});
+
+describe("getTemplateText for the POS order items action", () => {
+  const text = getTemplateText("pos-order-items-action", ORIGIN);
+
+  it("lists it for POS with both order details targets, and not for admin", () => {
+    expect(getListTemplatesText(ORIGIN, "pos")).toContain("pos.order-details.action.menu-item.render, pos.order-details.action.render");
+    expect(getListTemplatesText(ORIGIN)).not.toContain("pos-order-items-action");
+  });
+
+  it("gives both files and tells the backend what to check", () => {
+    expect(text).toContain("| `pos.order-details.action.render` | `~/extensions/pos-order-items-action/src/ActionModal.tsx` |");
+    expect(text).toContain("Idempotency-Key");
+    expect(text).toContain("HS256");
+    expect(text).toContain("This is not a return");
+  });
+
+  it("keeps the sample copy and the locale file saying the same things", () => {
+    const sampleTexts = new Set(POS_ORDER_ITEMS_ACTION_TEMPLATE.sampleCopy.map((entry) => entry.text));
+    const localeTexts = Object.values(orderItemsLocale).flatMap((value) => (typeof value === "string" ? [value] : Object.values(value)));
+
+    expect(localeTexts.filter((entry) => !sampleTexts.has(entry))).toEqual([]);
   });
 });

@@ -1,6 +1,7 @@
 import type { FetchStandInSettings, GraphqlFixture } from "../apis/fetch-stand-in";
 import type { CartCallSettings, PosDevice, StandInSettings, TranslationTree } from "../apis/stand-in-settings";
 import type { ListSelectServerOptions } from "./pos-list-select-server";
+import { createOrderLinesServer, createRepairBackend, type OrderItemsServerOptions, type RepairBackendOptions } from "./pos-order-items-server";
 import { createScenarioServer, type ScenarioServerConfig } from "./scenario-servers";
 
 /** One target file of a template. `module` is the file name without its extension in `src/`, which the build script bundles. */
@@ -13,6 +14,8 @@ export interface PosScenarioTarget {
 export interface PosScenarioStateOverrides {
   connectivity?: StandInSettings["connectivity"];
   cart?: StandInSettings["cart"];
+  /** Replaces the context APIs, for a state whose line or order is not the scenario's usual one. */
+  context?: StandInSettings["context"];
   /** Slows or fails the cart's working methods, for a state that shows a button loading or a failed call. */
   cartCalls?: CartCallSettings;
   /** Replaces the locale file's strings, for a state that shows the longest translation a merchant could ship. */
@@ -24,6 +27,10 @@ export interface PosScenarioStateOverrides {
   openScreen?: { url: string; state: unknown };
   /** Changes how the scenario's server answers, for a state with a thousand products or a page that fails. */
   server?: ListSelectServerOptions;
+  /** Changes the invented order of a scenario that has one: how many lines, how long their names, whether all are refunded. */
+  orderItems?: OrderItemsServerOptions;
+  /** Changes how the invented app backend answers: refusing lines, failing, or answering slowly. */
+  repairBackend?: RepairBackendOptions;
   /** Answers that replace the scenario's own for these GraphQL operation names, for a state where one call fails or is slow. */
   graphql?: Readonly<Record<string, GraphqlFixture>>;
 }
@@ -45,6 +52,10 @@ export interface PosScenario {
   graphql: Readonly<Record<string, GraphqlFixture>>;
   /** Answers the Direct API calls that `graphql` does not hold. */
   server?: ScenarioServerConfig;
+  /** Gives the scenario an invented order that the Direct API answers, and an invented app backend that takes repair requests. */
+  orderItems?: OrderItemsServerOptions;
+  /** Lines the native order screen draws. The extension does not read them. */
+  nativeLines?: readonly { title: string; detail: string }[];
   states: readonly PosScenarioState[];
 }
 
@@ -64,6 +75,7 @@ export function resolveScenarioRun(scenario: PosScenario, stateKey: string | und
   const { overrides } = findScenarioState(scenario, stateKey);
   const connectivity = overrides.connectivity ?? scenario.base.connectivity;
   const server = scenario.server ? createScenarioServer(scenario.server, overrides.server) : undefined;
+  const orderItems = scenario.orderItems ? { ...scenario.orderItems, ...overrides.orderItems } : undefined;
   return {
     standIn: {
       ...scenario.base,
@@ -71,10 +83,17 @@ export function resolveScenarioRun(scenario: PosScenario, stateKey: string | und
       connectivity,
       cart: overrides.cart ?? scenario.base.cart,
       cartCalls: overrides.cartCalls,
+      context: overrides.context ?? scenario.base.context,
       translations: overrides.translations ?? scenario.base.translations,
       lookupVariant: server?.lookupVariant,
     },
-    fetch: { graphql: { ...scenario.graphql, ...overrides.graphql }, server: server?.graphql, isOffline: connectivity === "Disconnected", ...overrides.fetch },
+    fetch: {
+      graphql: { ...scenario.graphql, ...overrides.graphql },
+      server: orderItems ? createOrderLinesServer(orderItems) : server?.graphql,
+      backend: orderItems ? createRepairBackend(overrides.repairBackend) : undefined,
+      isOffline: connectivity === "Disconnected",
+      ...overrides.fetch,
+    },
   };
 }
 

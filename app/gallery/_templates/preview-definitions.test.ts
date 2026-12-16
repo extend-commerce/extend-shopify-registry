@@ -132,3 +132,107 @@ describe("the onboarding preview", () => {
     expect(onboarding.stateHints?.dismissed).toContain("Show setup guide");
   });
 });
+
+describe("the home page preview", () => {
+  const homePage = PREVIEW_DEFINITIONS["home-page"];
+
+  it("offers the loading, fresh, working, dismissed, failed and worst case states, and highlights Home", () => {
+    expect(homePage.states.map((state) => state.key)).toEqual([
+      "working",
+      "loading",
+      "fresh",
+      "dismissed",
+      "metrics-failed",
+      "partial",
+      "worst-case",
+    ]);
+    expect(homePage.currentNavItem).toBe("Home");
+  });
+
+  it("explains the failed metrics, and starts with theme extensions off", () => {
+    expect(homePage.stateHints?.["metrics-failed"]).toContain("Retry");
+    expect(parseSelection(homePage, {}).options.extensions).toBe("off");
+  });
+});
+
+describe("the create page preview", () => {
+  const createPage = PREVIEW_DEFINITIONS["create-page"];
+
+  it("offers the create states, including an unfinished save and many products", () => {
+    expect(createPage.states.map((state) => state.key)).toEqual([
+      "untouched",
+      "dirty",
+      "invalid",
+      "saving",
+      "save-failed",
+      "unfinished",
+      "created",
+      "nothing-picked",
+      "many-products",
+      "worst-case",
+    ]);
+  });
+
+  it("explains the states that need the merchant to act", () => {
+    expect(createPage.stateHints?.invalid).toContain("focus moves to the name");
+    expect(createPage.stateHints?.unfinished).toContain("didn’t finish");
+    expect(createPage.stateHints?.created).toContain("toast");
+  });
+});
+
+describe("the import page preview", () => {
+  const importPage = PREVIEW_DEFINITIONS["import-page"];
+
+  it("offers every job state, including a lost connection that is not a failure, and the worst case", () => {
+    expect(importPage.states.map((state) => state.key)).toEqual([
+      "no-file",
+      "wrong-type",
+      "too-large",
+      "ready",
+      "uploading",
+      "running-unknown",
+      "running",
+      "canceling",
+      "canceled",
+      "all-imported",
+      "some-failed",
+      "all-failed",
+      "job-failed",
+      "job-failed-nothing",
+      "job-failed-unknown",
+      "progress-unavailable",
+      "worst-case",
+    ]);
+  });
+
+  it("tells the engineer that a lost connection is not a failed import", () => {
+    expect(importPage.stateHints?.["progress-unavailable"]).toContain("did not fail");
+  });
+
+  it("explains how to reach the cancel result and how a failed job retries", () => {
+    expect(importPage.stateHints?.running).toContain("Cancel import");
+    expect(importPage.stateHints?.["job-failed"]).toContain("same file");
+  });
+});
+
+describe("the report page preview", () => {
+  const reportPage = PREVIEW_DEFINITIONS["report-page"];
+
+  it("offers loading, updating, an empty range, both failures and the worst case", () => {
+    expect(reportPage.states.map((state) => state.key)).toEqual([
+      "data",
+      "loading",
+      "updating",
+      "empty",
+      "failed",
+      "breakdown-failed",
+      "worst-case",
+    ]);
+  });
+
+  it("explains the states that need a word", () => {
+    expect(reportPage.stateHints?.updating).toContain("previous numbers");
+    expect(reportPage.stateHints?.failed).toContain("Retry");
+    expect(reportPage.stateHints?.["breakdown-failed"]).toContain("totals");
+  });
+});

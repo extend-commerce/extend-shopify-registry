@@ -1,0 +1,29 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "home-page-theme-extensions",
+  "type": "registry:block",
+  "title": "Home page theme extension status",
+  "description": "Optional theme app extension status for the home page. Reads shopify.app.extensions() and shows whether each theme block or embed is on, off or unavailable. The shape is ExtensionInfo from @shopify/app-bridge-types 0.7.5.",
+  "devDependencies": [
+    "@shopify/polaris-types@2.0.0",
+    "@shopify/app-bridge-types@0.7.5"
+  ],
+  "registryDependencies": [
+    "@extend-shopify/home-page"
+  ],
+  "files": [
+    {
+      "path": "registry/extend-shopify/blocks/home-page/theme-extension-status.tsx",
+      "content": "import { type ThemeBlockStatus } from \"./theme-extensions\";\n\nfunction readStatusLabel(block: ThemeBlockStatus): string {\n  if (block.isOn) return \"On\";\n  if (block.isUnavailable) return \"Unavailable\";\n  return \"Off\";\n}\n\nfunction readStatusTone(block: ThemeBlockStatus): \"success\" | \"warning\" | \"neutral\" {\n  if (block.isOn) return \"success\";\n  if (block.isUnavailable) return \"warning\";\n  return \"neutral\";\n}\n\nexport function ThemeExtensionStatus({\n  blocks,\n  themeEditorHref,\n}: {\n  blocks: readonly ThemeBlockStatus[];\n  /** Where \"Add to theme\" goes. Point it at the theme editor in the admin. */\n  themeEditorHref: string;\n}) {\n  if (blocks.length === 0) return null;\n  return (\n    <s-section heading=\"Theme app extensions\" subheading=\"Blocks and embeds in the online store\">\n      <s-stack gap=\"base\">\n        {blocks.map((block) => (\n          <s-stack key={block.id} direction=\"inline\" gap=\"base\" alignItems=\"center\" justifyContent=\"space-between\">\n            <s-text>{block.name}</s-text>\n            <s-badge tone={readStatusTone(block)}>{readStatusLabel(block)}</s-badge>\n            {!block.isOn && !block.isUnavailable && (\n              <s-button variant=\"secondary\" href={themeEditorHref}>\n                Add to theme\n              </s-button>\n            )}\n          </s-stack>\n        ))}\n      </s-stack>\n    </s-section>\n  );\n}\n",
+      "type": "registry:component",
+      "target": "components/home-page/theme-extension-status.tsx"
+    },
+    {
+      "path": "registry/extend-shopify/blocks/home-page/theme-extensions.ts",
+      "content": "import { type ShopifyGlobal } from \"@shopify/app-bridge-types\";\n\n// The return of shopify.app.extensions() in @shopify/app-bridge-types 0.7.5.\n// A theme app extension lists each block and embed. A UI extension does not, and is not activation status.\ntype AppExtension = Awaited<ReturnType<ShopifyGlobal[\"app\"][\"extensions\"]>>[number];\n\nexport type ThemeBlockStatus = {\n  id: string;\n  name: string;\n  /** True when Shopify reports the block or embed as active. */\n  isOn: boolean;\n  /** True when Shopify reports it unavailable, so the merchant cannot add it. */\n  isUnavailable: boolean;\n};\n\ntype ExtensionActivation = AppExtension[\"activations\"][number];\n\n// The fields shopify.app.extensions() puts on a theme block or embed. UI activations only have a target.\ntype ThemeActivation = {\n  target: \"section\" | \"head\" | \"body\" | \"compliance_head\";\n  handle: string;\n  name: string;\n  status: \"active\" | \"available\" | \"unavailable\";\n  activations: { target: string; themeId: string }[];\n};\n\nfunction isThemeAppExtension(extension: AppExtension): boolean {\n  return extension.type === \"theme_app_extension\";\n}\n\nfunction isThemeActivation(activation: ExtensionActivation): activation is ThemeActivation {\n  return \"status\" in activation;\n}\n\nexport function summarizeThemeExtensions(extensions: readonly AppExtension[]): ThemeBlockStatus[] {\n  return extensions.filter(isThemeAppExtension).flatMap((extension) =>\n    // A union of two arrays: copying it makes one array, which filter can narrow.\n    [...extension.activations].filter(isThemeActivation).map((activation) => ({\n      id: `${extension.handle}/${activation.handle}`,\n      name: activation.name,\n      isOn: activation.status === \"active\",\n      isUnavailable: activation.status === \"unavailable\",\n    })),\n  );\n}\n\n/** Read theme app blocks and embeds. Call this from the app and pass the rows to ThemeExtensionStatus. */\nexport async function loadThemeExtensions(): Promise<ThemeBlockStatus[]> {\n  const extensions = await shopify.app.extensions();\n  return summarizeThemeExtensions(extensions);\n}\n",
+      "type": "registry:component",
+      "target": "components/home-page/theme-extensions.ts"
+    }
+  ],
+  "docs": "Call loadThemeExtensions() and pass the rows to ThemeExtensionStatus, then pass that element to HomePage as themeExtensions. Skip this block when the app has no theme app extension. The types come from @shopify/app-bridge-types 0.7.5."
+}

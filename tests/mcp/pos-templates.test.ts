@@ -1,5 +1,8 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 
+import { POS_CART_LINE_ACTION_TEMPLATE } from "@/lib/polish/templates/pos-cart-line-action-template";
+import { POS_ORDER_ITEMS_ACTION_TEMPLATE } from "@/lib/polish/templates/pos-order-items-action-template";
+
 import { connectPolishClient, type PolishClient } from "./polish-client";
 
 let client: PolishClient;
@@ -234,5 +237,59 @@ describe("get_template for the POS list with search, called the way an agent cal
 
     expect(answer.isError).toBe(false);
     expect(answer.text).toContain("No design rule flags found.");
+  });
+});
+
+describe("the POS cart line discount, called the way an agent calls it", () => {
+  it("is listed for POS with its menu item and modal targets", async () => {
+    const { text } = await client.callTool("list_templates", { surface: "pos" });
+
+    expect(text).toContain("pos-cart-line-action");
+    expect(text).toContain("pos.cart.line-item-details.action.menu-item.render, pos.cart.line-item-details.action.render");
+  });
+
+  it("passes check_design for the modal it returns", async () => {
+    const { text } = await client.callTool("get_template", { name: "pos-cart-line-action" });
+    const block = /#### `~\/extensions\/pos-cart-line-action\/src\/ActionModal\.tsx`[\s\S]*?```tsx\n([\s\S]*?)\n```/.exec(text);
+    if (!block?.[1]) throw new Error("No code block for ActionModal.tsx");
+
+    const design = await client.callTool("check_design", { code: block[1], language: "tsx", surface: "pos", target: "pos.cart.line-item-details.action.render" });
+
+    expect(design.isError).toBe(false);
+    expect(design.text).toContain("No design rule flags found.");
+  });
+
+  it("passes check_copy on every string it ships", async () => {
+    const { text, isError } = await client.callTool("check_copy", { strings: POS_CART_LINE_ACTION_TEMPLATE.sampleCopy, surface: "pos" });
+
+    expect(isError).toBe(false);
+    expect(text).toContain(`No problems found in ${POS_CART_LINE_ACTION_TEMPLATE.sampleCopy.length} strings.`);
+  });
+});
+
+describe("the POS order items action, called the way an agent calls it", () => {
+  it("is listed for POS with its order details targets", async () => {
+    const { text } = await client.callTool("list_templates", { surface: "pos" });
+
+    expect(text).toContain("pos-order-items-action");
+    expect(text).toContain("pos.order-details.action.menu-item.render, pos.order-details.action.render");
+  });
+
+  it("passes check_design for the modal it returns", async () => {
+    const { text } = await client.callTool("get_template", { name: "pos-order-items-action" });
+    const block = /#### `~\/extensions\/pos-order-items-action\/src\/ActionModal\.tsx`[\s\S]*?```tsx\n([\s\S]*?)\n```/.exec(text);
+    if (!block?.[1]) throw new Error("No code block for ActionModal.tsx");
+
+    const design = await client.callTool("check_design", { code: block[1], language: "tsx", surface: "pos", target: "pos.order-details.action.render" });
+
+    expect(design.isError).toBe(false);
+    expect(design.text).toContain("No design rule flags found.");
+  });
+
+  it("passes check_copy on every string it ships", async () => {
+    const { text, isError } = await client.callTool("check_copy", { strings: POS_ORDER_ITEMS_ACTION_TEMPLATE.sampleCopy, surface: "pos" });
+
+    expect(isError).toBe(false);
+    expect(text).toContain(`No problems found in ${POS_ORDER_ITEMS_ACTION_TEMPLATE.sampleCopy.length} strings.`);
   });
 });

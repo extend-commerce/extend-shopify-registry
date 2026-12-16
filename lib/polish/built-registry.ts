@@ -5,20 +5,27 @@ import checklistsItem from "@/public/r/polish-checklists.json";
 import checklistsPosItem from "@/public/r/polish-checklists-pos.json";
 import copyRulesItem from "@/public/r/polish-rules-copy.json";
 import designRulesItem from "@/public/r/polish-rules-design.json";
+import createPageItem from "@/public/r/create-page.json";
 import detailPageItem from "@/public/r/detail-page.json";
 import emptyStateItem from "@/public/r/empty-state.json";
 import emptyStatesRulesItem from "@/public/r/polish-rules-empty-states.json";
 import errorsRulesItem from "@/public/r/polish-rules-errors.json";
 import formsRulesItem from "@/public/r/polish-rules-forms.json";
 import layoutRulesItem from "@/public/r/polish-rules-layout.json";
+import importPageItem from "@/public/r/import-page.json";
 import listPageItem from "@/public/r/list-page.json";
 import listPageSavedViewsItem from "@/public/r/list-page-saved-views.json";
+import homePageItem from "@/public/r/home-page.json";
+import homePageThemeExtensionsItem from "@/public/r/home-page-theme-extensions.json";
 import onboardingItem from "@/public/r/onboarding.json";
+import reportPageItem from "@/public/r/report-page.json";
 import onboardingRulesItem from "@/public/r/polish-rules-onboarding.json";
 import posComponentsRulesItem from "@/public/r/polish-rules-pos-components.json";
 import posDeviceRulesItem from "@/public/r/polish-rules-pos-device.json";
 import posTargetsRulesItem from "@/public/r/polish-rules-pos-targets.json";
 import posActionMenuItemItem from "@/public/r/pos-action-menu-item.json";
+import posCartLineActionItem from "@/public/r/pos-cart-line-action.json";
+import posOrderItemsActionItem from "@/public/r/pos-order-items-action.json";
 import posDetailBlockItem from "@/public/r/pos-detail-block.json";
 import posFormModalItem from "@/public/r/pos-form-modal.json";
 import posListSelectItem from "@/public/r/pos-list-select.json";
@@ -94,8 +101,15 @@ const CODE_ITEMS: Record<string, unknown> = {
   "settings-page": settingsPageItem,
   "empty-state": emptyStateItem,
   onboarding: onboardingItem,
+  "home-page": homePageItem,
+  "home-page-theme-extensions": homePageThemeExtensionsItem,
+  "create-page": createPageItem,
+  "import-page": importPageItem,
+  "report-page": reportPageItem,
   "pos-smart-grid-tile": posSmartGridTileItem,
   "pos-action-menu-item": posActionMenuItemItem,
+  "pos-cart-line-action": posCartLineActionItem,
+  "pos-order-items-action": posOrderItemsActionItem,
   "pos-detail-block": posDetailBlockItem,
   "pos-form-modal": posFormModalItem,
   "pos-list-select": posListSelectItem,

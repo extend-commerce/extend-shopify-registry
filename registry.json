@@ -508,6 +508,67 @@
       "docs": "Load https://cdn.shopify.com/shopifycloud/polaris-2.js on the page (inside the Shopify admin it is already there). Work completedStepIds out from your app's data, and keep the guide's status on your backend."
     },
     {
+      "name": "home-page",
+      "type": "registry:block",
+      "title": "Home page",
+      "description": "Shopify's Homepage template as the app index: one primary and one secondary action, at most one banner, the onboarding setup guide, a metrics row, a callout, recent records and footer help. Dismissals are callbacks you store on your backend. Sample domain is a price list app.",
+      "devDependencies": [
+        "@shopify/polaris-types@2.0.0"
+      ],
+      "registryDependencies": [
+        "@extend-shopify/onboarding"
+      ],
+      "files": [
+        {
+          "path": "registry/extend-shopify/blocks/home-page/home-page.tsx",
+          "type": "registry:component",
+          "target": "components/home-page/home-page.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/home-page/home-page-sections.tsx",
+          "type": "registry:component",
+          "target": "components/home-page/home-page-sections.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/home-page/home-page-states.tsx",
+          "type": "registry:component",
+          "target": "components/home-page/home-page-states.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/home-page/home-page-model.ts",
+          "type": "registry:component",
+          "target": "components/home-page/home-page-model.ts"
+        }
+      ],
+      "docs": "Load https://cdn.shopify.com/shopifycloud/polaris-2.js and App Bridge on the page (inside the Shopify admin both are already there). This block renders the onboarding setup guide, so add @extend-shopify/onboarding with it. Keep dismissals on your backend. For a theme app extension, also add home-page-theme-extensions."
+    },
+    {
+      "name": "home-page-theme-extensions",
+      "type": "registry:block",
+      "title": "Home page theme extension status",
+      "description": "Optional theme app extension status for the home page. Reads shopify.app.extensions() and shows whether each theme block or embed is on, off or unavailable. The shape is ExtensionInfo from @shopify/app-bridge-types 0.7.5.",
+      "devDependencies": [
+        "@shopify/polaris-types@2.0.0",
+        "@shopify/app-bridge-types@0.7.5"
+      ],
+      "registryDependencies": [
+        "@extend-shopify/home-page"
+      ],
+      "files": [
+        {
+          "path": "registry/extend-shopify/blocks/home-page/theme-extension-status.tsx",
+          "type": "registry:component",
+          "target": "components/home-page/theme-extension-status.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/home-page/theme-extensions.ts",
+          "type": "registry:component",
+          "target": "components/home-page/theme-extensions.ts"
+        }
+      ],
+      "docs": "Call loadThemeExtensions() and pass the rows to ThemeExtensionStatus, then pass that element to HomePage as themeExtensions. Skip this block when the app has no theme app extension. The types come from @shopify/app-bridge-types 0.7.5."
+    },
+    {
       "name": "pos-smart-grid-tile",
       "type": "registry:item",
       "title": "POS smart grid tile and modal",
@@ -611,6 +672,244 @@
         }
       ],
       "docs": "Move the files into the extension folder that `shopify app generate extension` created, and keep the shopify.extension.toml the CLI wrote. Add the target from the template's config snippet, declare the read_products access scope, then run the Shopify Dev MCP's validate on ListModal.tsx."
+    },
+    {
+      "name": "products-section",
+      "type": "registry:block",
+      "title": "Products section",
+      "description": "A products section that opens Shopify's resource picker, merges the selection without duplicates, and removes a row. It marks the parent form dirty and does not save by itself. Install it on a detail page, or use it as part of the create page.",
+      "devDependencies": [
+        "@shopify/polaris-types@2.0.0",
+        "@shopify/app-bridge-types@0.7.5"
+      ],
+      "registryDependencies": [
+        "@extend-shopify/use-wc"
+      ],
+      "files": [
+        {
+          "path": "registry/extend-shopify/blocks/products-section/products-section.tsx",
+          "type": "registry:component",
+          "target": "components/products-section/products-section.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/products-section/product-picks.ts",
+          "type": "registry:component",
+          "target": "components/products-section/product-picks.ts"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/products-section/product-list.ts",
+          "type": "registry:component",
+          "target": "components/products-section/product-list.ts"
+        }
+      ],
+      "docs": "Load https://cdn.shopify.com/shopifycloud/polaris-2.js and App Bridge on the page (inside the Shopify admin both are already there). Pass the current products and store the next list on your form. Do not save from this section."
+    },
+    {
+      "name": "create-page",
+      "type": "registry:block",
+      "title": "Create page",
+      "description": "Shopify's Details template as a page for creating the app's own resource: a breadcrumb back to the index, a text area, a URL field, a field that appears only when its parent choice needs it, and a products section that uses the resource picker. Saves through the App Bridge save bar. Sample domain is a price list.",
+      "devDependencies": [
+        "@shopify/polaris-types@2.0.0",
+        "@shopify/app-bridge-types@0.7.5"
+      ],
+      "registryDependencies": [
+        "@extend-shopify/use-wc",
+        "@extend-shopify/form-fields",
+        "@extend-shopify/save-bar-form"
+      ],
+      "files": [
+        {
+          "path": "registry/extend-shopify/blocks/create-page/create-page.tsx",
+          "type": "registry:component",
+          "target": "components/create-page/create-page.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/create-page/create-page-sections.tsx",
+          "type": "registry:component",
+          "target": "components/create-page/create-page-sections.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/create-page/create-page-states.tsx",
+          "type": "registry:component",
+          "target": "components/create-page/create-page-states.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/create-page/create-price-list.ts",
+          "type": "registry:component",
+          "target": "components/create-page/create-price-list.ts"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/products-section/products-section.tsx",
+          "type": "registry:component",
+          "target": "components/products-section/products-section.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/products-section/product-picks.ts",
+          "type": "registry:component",
+          "target": "components/products-section/product-picks.ts"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/products-section/product-list.ts",
+          "type": "registry:component",
+          "target": "components/products-section/product-list.ts"
+        }
+      ],
+      "docs": "Load https://cdn.shopify.com/shopifycloud/polaris-2.js on the page (inside the Shopify admin it is already there). Call your backend in onCreate, and make that create idempotent: a save that times out may still have created the price list. Open the new price list from onCreated."
+    },
+    {
+      "name": "import-page",
+      "type": "registry:block",
+      "title": "Import page",
+      "description": "A page for a job the app runs on its server, such as importing a CSV of price lists: a drop zone, upload and running progress, a lost-connection state that is not a failure, and a paginated table of row errors with a CSV download. The job keeps running when the merchant leaves the page. Sample domain is a price list.",
+      "devDependencies": [
+        "@shopify/polaris-types@2.0.0"
+      ],
+      "registryDependencies": [
+        "@extend-shopify/use-wc"
+      ],
+      "files": [
+        {
+          "path": "registry/extend-shopify/blocks/import-page/import-page.tsx",
+          "type": "registry:component",
+          "target": "components/import-page/import-page.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/import-page/import-page-sections.tsx",
+          "type": "registry:component",
+          "target": "components/import-page/import-page-sections.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/import-page/import-page-states.tsx",
+          "type": "registry:component",
+          "target": "components/import-page/import-page-states.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/import-page/import-job.ts",
+          "type": "registry:component",
+          "target": "components/import-page/import-job.ts"
+        }
+      ],
+      "docs": "Load https://cdn.shopify.com/shopifycloud/polaris-2.js on the page (inside the Shopify admin it is already there). Pass the job from your server. Leaving the page does not cancel it."
+    },
+    {
+      "name": "report-page",
+      "type": "registry:block",
+      "title": "Report page",
+      "description": "A report page for a date range: metric cards with the change against the previous period, and one breakdown table that sorts, paginates and exports to CSV. The range is a prop so the app can keep it in the URL. A slow answer for an older range does not replace a newer one. The sample resource is price lists.",
+      "devDependencies": [
+        "@shopify/polaris-types@2.0.0"
+      ],
+      "registryDependencies": [
+        "@extend-shopify/use-wc",
+        "@extend-shopify/list-page"
+      ],
+      "files": [
+        {
+          "path": "registry/extend-shopify/blocks/report-page/report-page.tsx",
+          "type": "registry:component",
+          "target": "components/report-page/report-page.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/report-page/report-page-states.tsx",
+          "type": "registry:component",
+          "target": "components/report-page/report-page-states.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/report-page/report-metrics.tsx",
+          "type": "registry:component",
+          "target": "components/report-page/report-metrics.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/report-page/report-breakdown.tsx",
+          "type": "registry:component",
+          "target": "components/report-page/report-breakdown.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/report-page/report-range-field.tsx",
+          "type": "registry:component",
+          "target": "components/report-page/report-range-field.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/report-page/report-range.ts",
+          "type": "registry:component",
+          "target": "components/report-page/report-range.ts"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/report-page/metric-change.ts",
+          "type": "registry:component",
+          "target": "components/report-page/metric-change.ts"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/report-page/breakdown.ts",
+          "type": "registry:component",
+          "target": "components/report-page/breakdown.ts"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/report-page/report-model.ts",
+          "type": "registry:component",
+          "target": "components/report-page/report-model.ts"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/report-page/use-latest-range-load.ts",
+          "type": "registry:component",
+          "target": "components/report-page/use-latest-range-load.ts"
+        },
+        {
+          "path": "registry/extend-shopify/blocks/report-page/price-list-report.ts",
+          "type": "registry:component",
+          "target": "components/report-page/price-list-report.ts"
+        }
+      ],
+      "docs": "Load https://cdn.shopify.com/shopifycloud/polaris-2.js on the page (inside the Shopify admin it is already there). Keep the chosen range in the URL and pass it back in. Use useLatestRangeLoad so a slow answer for an older range cannot replace a newer one. Installing this block also installs the list page, which the breakdown reuses."
+    },
+    {
+      "name": "pos-cart-line-action",
+      "type": "registry:item",
+      "title": "POS cart line discount",
+      "description": "A Shopify POS action menu item and its full-screen modal for the cart line staff have open, in Preact with s-* components on API version 2026-10. Staff discount that line by a percent or an amount per unit, with a reason. It reads the Cart Line Item API and writes with setLineItemDiscount and addLineItemProperties. Files go in the extension folder that the Shopify CLI created: the CLI writes shopify.extension.toml.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/pos/pos-cart-line-action/src/MenuItem.tsx",
+          "type": "registry:file",
+          "target": "~/extensions/pos-cart-line-action/src/MenuItem.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/pos/pos-cart-line-action/src/ActionModal.tsx",
+          "type": "registry:file",
+          "target": "~/extensions/pos-cart-line-action/src/ActionModal.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/pos/pos-cart-line-action/locales/en.default.json",
+          "type": "registry:file",
+          "target": "~/extensions/pos-cart-line-action/locales/en.default.json"
+        }
+      ],
+      "docs": "Move the files into the extension folder that `shopify app generate extension` created, and keep the shopify.extension.toml the CLI wrote. Add the two targets from the template's config snippet, then run the Shopify Dev MCP's validate on each file."
+    },
+    {
+      "name": "pos-order-items-action",
+      "type": "registry:item",
+      "title": "POS order items for repair",
+      "description": "A Shopify POS action menu item and its full-screen modal for the order staff have open, in Preact with s-* components on API version 2026-10. Staff choose items and quantities from the order, add a note and send them to the app's own backend, for example a repair team, with the session token and an idempotency key. It reads every page of the order's lines with the Direct API. It is not a return: POS does returns itself. Files go in the extension folder that the Shopify CLI created: the CLI writes shopify.extension.toml.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/pos/pos-order-items-action/src/MenuItem.tsx",
+          "type": "registry:file",
+          "target": "~/extensions/pos-order-items-action/src/MenuItem.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/pos/pos-order-items-action/src/ActionModal.tsx",
+          "type": "registry:file",
+          "target": "~/extensions/pos-order-items-action/src/ActionModal.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/pos/pos-order-items-action/locales/en.default.json",
+          "type": "registry:file",
+          "target": "~/extensions/pos-order-items-action/locales/en.default.json"
+        }
+      ],
+      "docs": "Move the files into the extension folder that `shopify app generate extension` created, and keep the shopify.extension.toml the CLI wrote. Add the two targets from the template's config snippet, then run the Shopify Dev MCP's validate on each file."
     }
   ]
 }

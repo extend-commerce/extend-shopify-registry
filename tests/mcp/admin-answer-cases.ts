@@ -6,7 +6,7 @@ export type AdminAnswerCase = {
 };
 
 const RULE_TOPICS = ["copy", "design", "layout", "tables", "forms", "errors", "empty states", "onboarding"];
-const ADMIN_TEMPLATES = ["list-page", "detail-page", "settings-page", "empty-state", "onboarding"];
+const ADMIN_TEMPLATES = ["list-page", "detail-page", "settings-page", "empty-state", "onboarding", "home-page", "create-page", "import-page", "report-page"];
 
 const COPY_WITH_PROBLEMS = {
   strings: [

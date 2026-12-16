@@ -29,6 +29,8 @@ export interface CartCallSettings {
   delayMs?: number;
   /** Reject every cart call with an error that carries this message. */
   failureMessage?: string;
+  /** Rejects one method after the delay, and lets the others change the cart. */
+  methodFailures?: Partial<Record<"setLineItemDiscount" | "addLineItemProperties" | "removeLineItemDiscount", string>>;
 }
 
 /** Plain data, so a server page can hand it to the client host. */

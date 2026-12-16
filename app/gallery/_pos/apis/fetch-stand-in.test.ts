@@ -105,4 +105,37 @@ describe("readOperationName", () => {
     expect(readOperationName("mutation SaveNote { x }")).toBe("SaveNote");
     expect(readOperationName("{ shop { name } }")).toBeNull();
   });
+
+  it("answers a call to the app's backend from the backend stand-in, with the headers lower-cased", async () => {
+    const answer = vi.fn(() => ({ status: 202, body: { ok: true } }));
+    const fetchStandIn = createFetchStandIn({ graphql, backend: { url: "https://app.example.com/api/repairs", answer } });
+
+    const response = await fetchStandIn("https://app.example.com/api/repairs", { method: "post", headers: { Authorization: "Bearer abc", "Idempotency-Key": "k1" }, body: JSON.stringify({ items: [] }) });
+
+    expect(response.status).toBe(202);
+    expect(await response.json()).toEqual({ ok: true });
+    expect(answer).toHaveBeenCalledWith({ method: "POST", headers: { authorization: "Bearer abc", "idempotency-key": "k1" }, body: { items: [] } });
+  });
+
+  it("still rejects a URL that is neither the Direct API nor the backend, and names both", async () => {
+    const fetchStandIn = createFetchStandIn({ graphql, backend: { url: "https://app.example.com/api/repairs", answer: () => ({ status: 200, body: {} }) } });
+
+    await expect(fetchStandIn("https://elsewhere.example.com/x", { method: "POST", body: "{}" })).rejects.toThrow("https://app.example.com/api/repairs");
+  });
+
+  it("rejects a backend call like a failed fetch when the state is offline, and waits when the backend is slow", async () => {
+    const backend = { url: "https://app.example.com/api/repairs", answer: () => ({ status: 200, body: {}, delayMs: 500 }) };
+    await expect(createFetchStandIn({ graphql, backend, isOffline: true })(backend.url, { method: "POST", body: "{}" })).rejects.toThrow(TypeError);
+
+    vi.useFakeTimers();
+    const pending = createFetchStandIn({ graphql, backend })(backend.url, { method: "POST", body: "{}" });
+    let isSettled = false;
+    void pending.then(() => {
+      isSettled = true;
+    });
+    await vi.advanceTimersByTimeAsync(499);
+    expect(isSettled).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect((await pending).status).toBe(200);
+  });
 });

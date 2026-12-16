@@ -1,7 +1,9 @@
 // The gallery preview runs outside the Shopify admin, where App Bridge does not exist. Templates call
-// the real `shopify.saveBar` and `shopify.toast` and render `<ui-save-bar>`, so the preview supplies
-// the same surface here. It is only the preview's: it draws a bar and a toast the admin would draw.
+// the real `shopify.saveBar`, `shopify.toast` and `shopify.resourcePicker`, so the preview supplies
+// the same surface here. It is only the preview's: a bar, a toast and a labelled picker dialog.
 // It installs nothing when a real `shopify` is already on the page.
+
+import { openResourcePickerStandIn } from "./resource-picker-stand-in";
 
 const SAVE_BAR_TAG = "ui-save-bar";
 const BAR_HEIGHT_REM = 3.5;
@@ -147,8 +149,12 @@ function showToast(message: string, options: ToastOptions = {}): string {
 // Polaris reads `window.shopify` to learn it runs inside the admin. It then leaves the page header
 // (title, breadcrumb, actions) to the admin, so the preview would show no header at all. The stand-in
 // therefore stays out of sight when Polaris is the one asking, and shows itself to everyone else.
+// Only the direct caller counts: Polaris also passes a click on to the app's own handler, and that
+// handler reading `shopify` has Polaris further up its stack.
 export function isReadByPolaris(stack: string | undefined): boolean {
-  return /polaris[\w.-]*\.js/.test(stack ?? "");
+  const frames = (stack ?? "").split("\n").filter((line) => /^\s*at\s|@/.test(line));
+  const directCaller = frames[1] ?? "";
+  return /polaris[\w.-]*\.js/.test(directCaller);
 }
 
 export function installAppBridgeStandIn(): void {
@@ -161,6 +167,7 @@ export function installAppBridgeStandIn(): void {
       toggle: async (id: string) => findSaveBar(id).toggle(),
     },
     toast: { show: showToast },
+    resourcePicker: openResourcePickerStandIn,
   };
   Object.defineProperty(window, "shopify", {
     configurable: true,

@@ -64,6 +64,19 @@ describe("checkCopy", () => {
     });
   });
 
+  it("names the POS surface in the checklist reminder of a clean POS check", () => {
+    const markdown = checkCopy({ strings: [{ text: "Save customer", role: "button" }], surface: "pos" });
+
+    expect(markdown).toContain('get_rules with topic "checklists" and surface "pos"');
+  });
+
+  it("keeps the plain checklist reminder for admin", () => {
+    const markdown = checkCopy({ strings: [{ text: "Save customer", role: "button" }], surface: "admin" });
+
+    expect(markdown).toContain('call get_rules with topic "checklists".');
+    expect(markdown).not.toContain('surface "pos"');
+  });
+
   it("does not run the POS button check for admin", () => {
     const markdown = checkCopy({ strings: [{ text: "OK", role: "button" }] });
 
