@@ -1,0 +1,19 @@
+5 design rule flags. Fix each one, or write a justified exception in the PR.
+
+1. DES-04 at line 4, column 25: `transition: all` animates properties nobody meant to animate.
+   Found: transition-all
+   Fix: Name the properties, for example transition: opacity 150ms, transform 150ms. In Tailwind use transition-colors, transition-opacity or transition-transform.
+2. DES-35 at line 4, column 40: Raw colour value. Colour comes from --es-* tokens or a Shopify component.
+   Found: bg-red-500
+   Fix: Use a token such as var(--es-text) or a Shopify component tone. In Tailwind use token utilities, never palette colours such as bg-red-500.
+3. DES-04 at line 4, column 80: `transition: all` animates properties nobody meant to animate.
+   Found: transition: all 150ms ease-in
+   Fix: Name the properties, for example transition: opacity 150ms, transform 150ms. In Tailwind use transition-colors, transition-opacity or transition-transform.
+4. DES-03 at line 4, column 90: Ease-in easing starts slowly, so the interface feels like it lags behind the click.
+   Found: ease-in
+   Fix: Use ease-out, for example cubic-bezier(.19,.91,.38,1). In Tailwind use ease-out.
+5. DES-35 at line 4, column 108: Raw colour value. Colour comes from --es-* tokens or a Shopify component.
+   Found: #ff0000
+   Fix: Use a token such as var(--es-text) or a Shopify component tone. In Tailwind use token utilities, never palette colours such as bg-red-500.
+
+This check covers the lint rules only. Still answer the design checklist (get_rules with topic "checklists").

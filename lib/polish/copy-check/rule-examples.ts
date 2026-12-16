@@ -379,4 +379,18 @@ export const RULE_EXAMPLES = {
     fails: [{ text: "Whoops, we hit a snag on our end", role: "error" }, { text: "Uh oh, the gremlins struck :(", role: "toast" }],
     passes: [{ text: "The product couldn’t be saved. Check your connection and try again.", role: "error" }, { text: "Uh oh", role: "body" }],
   },
+  "POS-ACT-01": {
+    fails: [
+      { text: "OK", role: "button" },
+      { text: "Submit", role: "button" },
+      { text: "submit", role: "button" },
+      { text: " ok ", role: "button" },
+    ],
+    passes: [
+      { text: "Save customer", role: "button" },
+      { text: "Process payment", role: "button" },
+      { text: "Submit order", role: "button" },
+      { text: "OK", role: "body" },
+    ],
+  },
 } satisfies Record<CopyRuleId, RuleExamples>;

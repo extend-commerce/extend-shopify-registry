@@ -1,0 +1,68 @@
+# Empty states rules
+
+Rules for the empty state component and the copy inside it.
+
+Check types: `lint` means a script can catch it, `review` needs a person or an agent to look, `measure` has a number to test.
+
+## EMP-01
+
+- Check: review
+- Rule: Use `s-empty-state` anywhere a resource can be blank (list, table, unconfigured feature, filter with no results).
+- Reason: Shopify's empty state component documentation says so. Read the source for the original wording.
+- Source: [Empty state component documentation](https://shopify.dev/docs/api/app-home/latest/web-components/feedback-and-status-indicators/empty-state)
+
+## EMP-02
+
+- Check: review
+- Rule: The heading names the cause. The action names the next step. "No products" alone is not enough.
+- Reason: Shopify's empty state component documentation says so. Read the source for the original wording.
+- Source: [Empty state component documentation](https://shopify.dev/docs/api/app-home/latest/web-components/feedback-and-status-indicators/empty-state)
+
+## EMP-03
+
+- Check: review
+- Rule: Put the action that fixes the empty state in `primary-action`. Only one alternative goes in `secondary-actions`.
+- Reason: Shopify's empty state component documentation says so. Read the source for the original wording.
+- Source: [Empty state component documentation](https://shopify.dev/docs/api/app-home/latest/web-components/feedback-and-status-indicators/empty-state)
+
+## EMP-04
+
+- Check: review
+- Rule: Write different copy for "nothing exists yet" and "filter matched nothing". The second tells how to change the filter.
+- Reason: Shopify's empty state component documentation says so. Read the source for the original wording.
+- Source: [Empty state component documentation](https://shopify.dev/docs/api/app-home/latest/web-components/feedback-and-status-indicators/empty-state)
+
+## EMP-05
+
+- Check: review
+- Rule: The graphic is optional and is one icon or image. Skip it in dense views.
+- Reason: Shopify's empty state component documentation says so. Read the source for the original wording.
+- Source: [Empty state component documentation](https://shopify.dev/docs/api/app-home/latest/web-components/feedback-and-status-indicators/empty-state)
+
+## EMP-06
+
+- Check: review
+- Rule: Empty states in conversational areas use articles in headings (Secure your account with two-step authentication).
+- Reason: Shopify's grammar and mechanics guidelines say so. Read the source for the original wording.
+- Source: [Grammar and mechanics guidelines](https://shopify.dev/docs/apps/design/content/grammar-and-mechanics)
+
+## EMP-07
+
+- Check: review
+- Rule: An admin block extension has an empty state that says what the block does and what data it will show.
+- Reason: Shopify's app structure guidelines say so. Read the source for the original wording.
+- Source: [App structure guidelines](https://shopify.dev/docs/apps/design/app-structure)
+
+## EMP-08
+
+- Check: review
+- Rule: Make empty-state buttons do the real task, for example opening Shopify's own create flow through the Intents API.
+- Reason: Shopify's resource index template say so. Read the source for the original wording.
+- Source: [Resource index template](https://shopify.dev/docs/api/app-home/latest/patterns/templates/resource-index)
+
+## EMP-09
+
+- Check: review
+- Rule: For a non-empty status message, use a banner, not an empty state.
+- Reason: Shopify's empty state component documentation says so. Read the source for the original wording.
+- Source: [Empty state component documentation](https://shopify.dev/docs/api/app-home/latest/web-components/feedback-and-status-indicators/empty-state)

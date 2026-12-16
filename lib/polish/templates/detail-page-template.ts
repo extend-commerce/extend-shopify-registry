@@ -3,7 +3,7 @@ import { type TemplateEntry } from "./catalogue";
 export const DETAIL_PAGE_TEMPLATE: TemplateEntry = {
   name: "detail-page",
   title: "Detail page",
-  surface: "admin app page",
+  surface: "admin",
   whenToUse:
     "A page for one resource that merchants view and edit, like a price list, an order or a customer. Editable sections go in the main column, and status and summaries in the sidebar. Start every details route here.",
   notes: [

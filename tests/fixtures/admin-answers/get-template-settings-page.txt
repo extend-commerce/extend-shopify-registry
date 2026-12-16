@@ -1,0 +1,553 @@
+# Settings page
+
+The page where merchants configure how your app behaves: business details, notifications, connected accounts and tools. Every app has one. Start the settings route here.
+
+Gallery: <origin>/gallery/settings-page
+Prompt for your agent: Build this page from Polish's settings-page template: call get_template with name "settings-page" on the Polish MCP, then follow start_here.
+
+## Registry components it needs
+
+- @extend-shopify/use-wc
+- @extend-shopify/form-fields
+- @extend-shopify/save-bar-form
+
+Install: `npx shadcn@latest add @extend-shopify/settings-page`
+
+## Notes
+
+- Built from Shopify's Settings template: a small page, one section per group of settings with a heading and a subheading that says what it controls, a nested section for each connected account and each tool, and a footer help link.
+- There is no Save button. The App Bridge save bar saves, and nothing saves on its own. Actions outside the form, like Connect and Export, act at once and are not part of the save bar.
+- The save bar shows while the values differ from the saved ones. The page uses ui-save-bar and shopify.saveBar, not data-save-bar. With data-save-bar the bar hides when Save is clicked, even when the save then fails. Here a failed save keeps the values, keeps the bar and shows a critical banner with Retry.
+- Errors show under the field, in red, and only after the merchant leaves the field. Saving with an invalid value shows every error, does not save, and moves focus to the first invalid field (give each validated field fieldRef={form.registerField(name)}). The error is the field's accessible description, so a screen reader reads it with the field.
+- Show a toast when a save finishes, by calling shopify.toast.show in your onSave handler. Reset asks for confirmation in a modal.
+- A connected account shows its status in the supplemental slot, and merchants can connect and disconnect at any time.
+- The preferences section links to sub-pages. Its padding is none, with a padded box that holds the rows so they fill the card and keep room for focus rings.
+- Set value, checked and values through the form-fields components. React renders before Shopify's script defines the elements, so passing them as JSX props leaves the elements broken.
+- Load polaris-2.js and App Bridge on the page. Inside the Shopify admin both are already loaded. Outside it there is no save bar, and the gallery preview plays the admin with a stand-in.
+- Swap the settings for your app's. Keep the states: loading, couldn't load, and the form.
+
+## Sample copy
+
+- heading: Settings
+- heading: Business details
+- body: Customers see these details on invoices and order emails
+- label: Business name
+- error: Enter a business name
+- label: Contact email
+- error: Enter an email address, like name@example.com
+- label: Default currency
+- heading: Notifications
+- body: Choose which updates you get and how often we send them
+- label: Notification frequency
+- label: Notification types
+- heading: Connected accounts
+- heading: Ledger sync
+- label: Not connected
+- button: Connect
+- button: Disconnect
+- heading: Preferences
+- heading: Tools
+- heading: Reset app settings
+- button: Reset
+- heading: Export settings
+- button: Export
+- toast: Settings saved
+- toast: Settings reset
+- body: Your settings go back to their defaults. This can’t be undone.
+- button: Reset settings
+- label: Loading settings
+- heading: Settings couldn’t be loaded
+- body: Check your connection and try again
+- button: Retry
+- heading: Settings couldn’t be saved
+
+## Rules it follows
+
+LAY-01, LAY-04, LAY-09, LAY-12, LAY-14, LAY-15, LAY-16, LAY-17, LAY-20, LAY-23, ACT-03, ACT-08, ACT-09, ACT-10, FRM-01, FRM-02, FRM-03, FRM-04, FRM-07, FRM-09, FRM-10, FRM-11, FRM-12, ERR-01, ERR-02, ERR-03, ERR-04, ERR-05, ERR-07, ERR-13, HOM-08, WRD-01, WRD-02, WRD-06, WRD-07, VOI-10, GRM-02, GRM-07, GRM-11, GRM-13, DES-10, DES-11, DES-22, DES-35, DES-36
+
+Call get_rules to read each rule. Fix or justify every flag in the pull request.
+
+## Kept exceptions
+
+- LAY-19: The failed-save banner offers Retry beside the save bar's Save, which is a second way to save. Shopify's banner guidance asks for an action on a critical banner (ERR-13), and the save bar can be out of view.
+- CON-08: Two help links, both from Shopify's Settings template: an info button with a tooltip in the Notifications header, and the footer link. Both show only when the app passes a link.
+
+## Code
+
+#### `components/settings-page/settings-page.tsx`
+
+```tsx
+"use client";
+
+import { type ReactNode } from "react";
+
+import { useElementId } from "@/hooks/use-wc";
+import { useSaveBarForm } from "@/hooks/use-save-bar-form";
+import { SaveBar } from "@/components/ui/save-bar";
+
+import { DEFAULT_PREFERENCE_LINKS, validateAppSettings, type AppSettings, type PreferenceLink } from "./app-settings";
+import { LoadErrorBanner, LoadingSection, SaveErrorBanner } from "./settings-page-states";
+import {
+  BusinessDetailsSection,
+  ConnectedAccountsSection,
+  FooterHelp,
+  NotificationsSection,
+  PreferencesSection,
+  ResetModal,
+  ToolsSection,
+} from "./settings-page-sections";
+
+export type SettingsPageProps = {
+  /** The form starts from these. Change the page's `key` when other settings load, so it starts over. Null while they load, or when they could not be loaded. */
+  settings: AppSettings | null;
+  isLoading?: boolean;
+  isAccountConnected?: boolean;
+  preferenceLinks?: PreferenceLink[];
+  learnMoreHref?: string;
+  /** Saves to your backend. Reject when the save fails, and the page shows the error and keeps the save bar. */
+  onSave: (settings: AppSettings) => Promise<void>;
+  onRetryLoad?: () => void;
+  onConnectAccount?: () => void;
+  onDisconnectAccount?: () => void;
+  onResetSettings?: () => void;
+  onExportSettings?: () => void;
+};
+
+function PageShell({ children }: { children: ReactNode }) {
+  return (
+    <s-page heading="Settings" inlineSize="small">
+      {children}
+    </s-page>
+  );
+}
+
+function SettingsEditor({
+  settings,
+  isAccountConnected = false,
+  preferenceLinks = DEFAULT_PREFERENCE_LINKS,
+  learnMoreHref,
+  onSave,
+  onConnectAccount,
+  onDisconnectAccount,
+  onResetSettings,
+  onExportSettings,
+}: SettingsPageProps & { settings: AppSettings }) {
+  const saveBarId = useElementId("settings-save-bar");
+  const resetModalId = useElementId("reset-settings-modal");
+  const form = useSaveBarForm({
+    saveBarId,
+    savedValues: settings,
+    validate: validateAppSettings,
+    onSave: async (values) => {
+      await onSave(values);
+      shopify.toast.show("Settings saved");
+    },
+  });
+  const fieldProps = {
+    values: form.values,
+    errors: form.errors,
+    onChange: form.setValue,
+    onBlur: form.markTouched,
+    registerField: form.registerField,
+  };
+
+  return (
+    <PageShell>
+      <SaveBar id={saveBarId} isSaving={form.isSaving} onSave={form.save} onDiscard={form.discard} />
+      {form.hasSaveFailed && <SaveErrorBanner onRetry={form.save} />}
+      <BusinessDetailsSection {...fieldProps} />
+      <NotificationsSection values={form.values} onChange={form.setValue} learnMoreHref={learnMoreHref} />
+      <ConnectedAccountsSection
+        isAccountConnected={isAccountConnected}
+        onConnect={() => onConnectAccount?.()}
+        onDisconnect={() => onDisconnectAccount?.()}
+      />
+      <PreferencesSection links={preferenceLinks} />
+      <ToolsSection resetModalId={resetModalId} onExport={() => onExportSettings?.()} />
+      {learnMoreHref && <FooterHelp learnMoreHref={learnMoreHref} />}
+      <ResetModal
+        id={resetModalId}
+        onReset={() => {
+          onResetSettings?.();
+          shopify.toast.show("Settings reset");
+        }}
+      />
+    </PageShell>
+  );
+}
+
+export function SettingsPage(props: SettingsPageProps) {
+  const { settings, isLoading = false, onRetryLoad } = props;
+
+  if (isLoading) {
+    return (
+      <PageShell>
+        <LoadingSection />
+      </PageShell>
+    );
+  }
+  if (!settings) {
+    return (
+      <PageShell>
+        <LoadErrorBanner onRetry={() => onRetryLoad?.()} />
+      </PageShell>
+    );
+  }
+  return <SettingsEditor {...props} settings={settings} />;
+}
+```
+
+#### `components/settings-page/settings-page-sections.tsx`
+
+```tsx
+import { Fragment } from "react";
+
+import { type FieldErrors, type FieldRegistrar } from "@/hooks/use-save-bar-form";
+import { useElementId } from "@/hooks/use-wc";
+import { ChoiceListField, SelectField, TextField } from "@/components/ui/form-fields";
+
+import {
+  CURRENCY_OPTIONS,
+  FREQUENCY_OPTIONS,
+  NOTIFICATION_TYPE_OPTIONS,
+  type AppSettings,
+  type PreferenceLink,
+} from "./app-settings";
+
+type FieldSectionProps = {
+  values: AppSettings;
+  errors: FieldErrors<AppSettings>;
+  onChange: <TName extends keyof AppSettings>(name: TName, value: AppSettings[TName]) => void;
+  onBlur: (name: keyof AppSettings) => void;
+  registerField: (name: keyof AppSettings) => FieldRegistrar;
+};
+
+// Name each group with heading, and say what it controls with subheading, not a paragraph in the body.
+export function BusinessDetailsSection({ values, errors, onChange, onBlur, registerField }: FieldSectionProps) {
+  return (
+    <s-section
+      heading="Business details"
+      subheading="Customers see these details on invoices and order emails"
+    >
+      <TextField
+        label="Business name"
+        name="business-name"
+        required
+        value={values.businessName}
+        error={errors.businessName}
+        onValueChange={(businessName) => onChange("businessName", businessName)}
+        onFieldBlur={() => onBlur("businessName")}
+        fieldRef={registerField("businessName")}
+      />
+      <TextField
+        label="Contact email"
+        name="contact-email"
+        required
+        details="Customers reply to this address"
+        value={values.contactEmail}
+        error={errors.contactEmail}
+        onValueChange={(contactEmail) => onChange("contactEmail", contactEmail)}
+        onFieldBlur={() => onBlur("contactEmail")}
+        fieldRef={registerField("contactEmail")}
+      />
+      <TextField
+        label="Phone"
+        name="phone"
+        value={values.phone}
+        onValueChange={(phone) => onChange("phone", phone)}
+      />
+      <ChoiceListField
+        label="Default currency"
+        name="default-currency"
+        options={CURRENCY_OPTIONS}
+        values={[values.defaultCurrency]}
+        onValuesChange={([currency]) => {
+          if (currency) onChange("defaultCurrency", currency);
+        }}
+      />
+    </s-section>
+  );
+}
+
+// The accessory slot holds what qualifies the heading, here a link to help.
+export function NotificationsSection({
+  values,
+  onChange,
+  learnMoreHref,
+}: Pick<FieldSectionProps, "values" | "onChange"> & { learnMoreHref?: string }) {
+  const helpTooltipId = useElementId("notifications-help-tooltip");
+  return (
+    <s-section
+      heading="Notifications"
+      subheading="Choose which updates you get and how often we send them"
+    >
+      {learnMoreHref && (
+        <>
+          <s-button
+            slot="accessory"
+            variant="tertiary"
+            icon="info"
+            href={learnMoreHref}
+            target="_blank"
+            accessibilityLabel="Learn more about notifications"
+            interestFor={helpTooltipId}
+          />
+          <s-tooltip slot="accessory" id={helpTooltipId}>
+            Learn more about notifications
+          </s-tooltip>
+        </>
+      )}
+      <SelectField
+        label="Notification frequency"
+        name="notification-frequency"
+        options={FREQUENCY_OPTIONS}
+        value={values.notificationFrequency}
+        onValueChange={(frequency) => onChange("notificationFrequency", frequency)}
+      />
+      <ChoiceListField
+        label="Notification types"
+        name="notification-types"
+        multiple
+        options={NOTIFICATION_TYPE_OPTIONS}
+        values={values.notificationTypes}
+        onValuesChange={(types) => onChange("notificationTypes", types)}
+      />
+    </s-section>
+  );
+}
+
+// One nested section per account, so its status and its action sit in its own header.
+export function ConnectedAccountsSection({
+  isAccountConnected,
+  onConnect,
+  onDisconnect,
+}: {
+  isAccountConnected: boolean;
+  onConnect: () => void;
+  onDisconnect: () => void;
+}) {
+  return (
+    <s-section heading="Connected accounts" subheading="Connect an account to share your price lists and orders">
+      <s-section heading="Ledger sync">
+        <s-badge slot="supplemental" tone={isAccountConnected ? "success" : "neutral"}>
+          {isAccountConnected ? "Connected" : "Not connected"}
+        </s-badge>
+        {isAccountConnected ? (
+          <s-button slot="secondary-actions" tone="critical" onClick={onDisconnect}>
+            Disconnect
+          </s-button>
+        ) : (
+          <s-button slot="primary-action" variant="primary" onClick={onConnect}>
+            Connect
+          </s-button>
+        )}
+        <s-paragraph>Ledger sync receives your price lists and order totals each day</s-paragraph>
+      </s-section>
+    </s-section>
+  );
+}
+
+// With padding="none", a padded box holds the rows. They fill the card without a second border
+// and keep room for their focus rings.
+export function PreferencesSection({ links }: { links: PreferenceLink[] }) {
+  return (
+    <s-section heading="Preferences" subheading="Manage settings for other parts of the app" padding="none">
+      <s-box padding="small-400">
+        {links.map((link, index) => (
+          <Fragment key={link.heading}>
+            {index > 0 && (
+              <s-box paddingInline="small-100">
+                <s-divider />
+              </s-box>
+            )}
+            <s-clickable
+              padding="small-100"
+              borderRadius="base"
+              href={link.href}
+              accessibilityLabel={link.accessibilityLabel}
+            >
+              <s-grid gridTemplateColumns="1fr auto" alignItems="center" gap="base">
+                <s-box>
+                  <s-heading>{link.heading}</s-heading>
+                  <s-paragraph color="subdued">{link.description}</s-paragraph>
+                </s-box>
+                <s-icon type="chevron-right" />
+              </s-grid>
+            </s-clickable>
+          </Fragment>
+        ))}
+      </s-box>
+    </s-section>
+  );
+}
+
+// Each tool is a nested section. Its heading and subheading describe it, its button sits in
+// secondary-actions, and a divider separates it from the next tool.
+export function ToolsSection({ resetModalId, onExport }: { resetModalId: string; onExport: () => void }) {
+  return (
+    <s-section heading="Tools" subheading="Back up or reset your app settings">
+      <s-section
+        heading="Reset app settings"
+        subheading="Put every setting back to its default. This can’t be undone."
+      >
+        <s-button slot="secondary-actions" tone="critical" commandFor={resetModalId} command="--show">
+          Reset
+        </s-button>
+      </s-section>
+      <s-divider />
+      <s-section heading="Export settings" subheading="Download a backup of your current settings">
+        <s-button slot="secondary-actions" onClick={onExport}>
+          Export
+        </s-button>
+      </s-section>
+    </s-section>
+  );
+}
+
+export function ResetModal({ id, onReset }: { id: string; onReset: () => void }) {
+  return (
+    <s-modal id={id} heading="Reset app settings">
+      <s-text>Your settings go back to their defaults. This can’t be undone.</s-text>
+      <s-button slot="secondary-actions" commandFor={id} command="--hide">
+        Cancel
+      </s-button>
+      <s-button
+        slot="primary-action"
+        variant="primary"
+        tone="critical"
+        commandFor={id}
+        command="--hide"
+        onClick={onReset}
+      >
+        Reset settings
+      </s-button>
+    </s-modal>
+  );
+}
+
+export function FooterHelp({ learnMoreHref }: { learnMoreHref: string }) {
+  return (
+    <s-stack alignItems="center" paddingBlock="large">
+      <s-text color="subdued">
+        Learn more about{" "}
+        <s-link href={learnMoreHref} target="_blank">
+          managing app settings
+        </s-link>
+      </s-text>
+    </s-stack>
+  );
+}
+```
+
+#### `components/settings-page/settings-page-states.tsx`
+
+```tsx
+// Goes inside s-page. Shown while the settings load, so the page keeps its heading.
+export function LoadingSection() {
+  return (
+    <s-section accessibilityLabel="Settings">
+      <s-stack direction="inline" gap="small" alignItems="center" justifyContent="center" padding="large">
+        <s-spinner size="base" accessibilityLabel="Loading settings" />
+        <s-text>Loading settings</s-text>
+      </s-stack>
+    </s-section>
+  );
+}
+
+export function LoadErrorBanner({ onRetry }: { onRetry: () => void }) {
+  return (
+    <s-banner tone="critical" heading="Settings couldn’t be loaded">
+      Check your connection and try again
+      <s-button slot="secondary-actions" onClick={onRetry}>
+        Retry
+      </s-button>
+    </s-banner>
+  );
+}
+
+export function SaveErrorBanner({ onRetry }: { onRetry: () => void }) {
+  return (
+    <s-banner tone="critical" heading="Settings couldn’t be saved">
+      Your changes are still here. Try saving again.
+      <s-button slot="secondary-actions" onClick={onRetry}>
+        Retry
+      </s-button>
+    </s-banner>
+  );
+}
+```
+
+#### `components/settings-page/app-settings.ts`
+
+```tsx
+import { type FieldErrors } from "@/hooks/use-save-bar-form";
+
+export type AppSettings = {
+  businessName: string;
+  contactEmail: string;
+  phone: string;
+  defaultCurrency: string;
+  notificationFrequency: string;
+  notificationTypes: string[];
+};
+
+export type PreferenceLink = {
+  heading: string;
+  description: string;
+  href: string;
+  /** Says where the row goes. The row's own text is not enough for a screen reader. */
+  accessibilityLabel: string;
+};
+
+export const CURRENCY_OPTIONS = [
+  { value: "USD", label: "US dollar (USD)" },
+  { value: "CAD", label: "Canadian dollar (CAD)" },
+  { value: "EUR", label: "Euro (EUR)" },
+];
+
+export const FREQUENCY_OPTIONS = [
+  { value: "immediately", label: "Immediately" },
+  { value: "hourly", label: "Hourly digest" },
+  { value: "daily", label: "Daily digest" },
+];
+
+export const NOTIFICATION_TYPE_OPTIONS = [
+  { value: "price-list-changes", label: "Price list changes" },
+  { value: "customer-requests", label: "Customer requests" },
+  { value: "expiring-price-lists", label: "Price lists about to expire" },
+];
+
+export const DEFAULT_PREFERENCE_LINKS: PreferenceLink[] = [
+  {
+    heading: "Customer groups",
+    description: "Choose which customers see each price list",
+    href: "/app/settings/customer-groups",
+    accessibilityLabel: "Manage customer groups and the price lists they see",
+  },
+  {
+    heading: "Checkout rules",
+    description: "Minimum orders, payment terms, and order limits",
+    href: "/app/settings/checkout-rules",
+    accessibilityLabel: "Configure minimum orders, payment terms, and order limits",
+  },
+  {
+    heading: "Support",
+    description: "Contact support and find help articles",
+    href: "/app/settings/support",
+    accessibilityLabel: "Contact support and find help articles",
+  },
+];
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export function validateAppSettings(settings: AppSettings): FieldErrors<AppSettings> {
+  const errors: FieldErrors<AppSettings> = {};
+  if (settings.businessName.trim() === "") errors.businessName = "Enter a business name";
+  if (settings.contactEmail.trim() === "") {
+    errors.contactEmail = "Enter a contact email";
+  } else if (!EMAIL_PATTERN.test(settings.contactEmail.trim())) {
+    errors.contactEmail = "Enter an email address, like name@example.com";
+  }
+  return errors;
+}
+```

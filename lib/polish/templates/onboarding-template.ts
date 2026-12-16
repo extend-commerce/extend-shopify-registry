@@ -3,7 +3,7 @@ import { type TemplateEntry } from "./catalogue";
 export const ONBOARDING_TEMPLATE: TemplateEntry = {
   name: "onboarding",
   title: "Onboarding",
-  surface: "admin app page",
+  surface: "admin",
   whenToUse:
     "The first thing a new merchant sees on your app's home page: a short checklist that gets them from install to a working app. Use it on the home page, above the rest of the home content. Do not use it for settings or for a feature tour.",
   notes: [

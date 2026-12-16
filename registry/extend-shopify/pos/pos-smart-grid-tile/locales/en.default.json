@@ -1,0 +1,15 @@
+{
+  "name": "Loyalty discount",
+  "tile_heading": "Apply loyalty discount",
+  "tile_subheading_ready": "Cart subtotal {{subtotal}}",
+  "tile_subheading_short": "Add {{amount}} more to apply",
+  "tile_subheading_applied": "Already on this cart",
+  "discount_title": "Loyalty discount",
+  "modal_heading": "Loyalty discount",
+  "modal_intro": "This takes {{percent}}% off the whole cart. The cart subtotal is {{subtotal}}.",
+  "modal_applied": "The {{percent}}% loyalty discount is on this cart",
+  "apply_button": "Apply {{percent}}% discount",
+  "toast_applied": "{{percent}}% loyalty discount applied to the cart",
+  "apply_failed_heading": "The discount wasn’t applied",
+  "apply_failed_body": "The cart didn’t change. Check that the cart can still be edited, then try again."
+}

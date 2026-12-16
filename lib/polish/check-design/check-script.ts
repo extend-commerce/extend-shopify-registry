@@ -5,7 +5,7 @@ import { type RawFlag } from "./design-flag";
 import { maskCss } from "./parse-css";
 import { scanScript, type ScriptLiteral } from "./scan-script";
 
-type LiteralKey = { name: string; separator: ":" | "="; offset: number };
+export type LiteralKey = { name: string; separator: ":" | "="; offset: number };
 
 // JSX attributes that hold a colour. Other attributes (href, id, tone) never do.
 const COLOUR_ATTRIBUTES = new Set(["fill", "stroke", "color", "stop-color", "flood-color", "lighting-color"]);
@@ -31,7 +31,7 @@ function looksLikeCss(text: string): boolean {
 }
 
 // Reads `name:` or `name=` right before a literal: an object property or a JSX attribute.
-function readKeyBefore(source: string, code: string, literals: ScriptLiteral[], literal: ScriptLiteral): LiteralKey | null {
+export function readKeyBefore(source: string, code: string, literals: ScriptLiteral[], literal: ScriptLiteral): LiteralKey | null {
   let position = literal.start - 2;
   while (position >= 0 && /\s/.test(code[position])) position--;
   const separator = code[position];

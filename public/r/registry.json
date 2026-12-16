@@ -143,6 +143,45 @@
       ]
     },
     {
+      "name": "polish-rules-pos-targets",
+      "type": "registry:file",
+      "title": "POS targets rules",
+      "description": "Polish POS targets rules as markdown. Each rule has an ID, check type, reason and source.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/polish/rules/pos-targets.md",
+          "type": "registry:file",
+          "target": "~/polish/rules/pos-targets.md"
+        }
+      ]
+    },
+    {
+      "name": "polish-rules-pos-components",
+      "type": "registry:file",
+      "title": "POS components rules",
+      "description": "Polish POS components rules as markdown. Each rule has an ID, check type, reason and source.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/polish/rules/pos-components.md",
+          "type": "registry:file",
+          "target": "~/polish/rules/pos-components.md"
+        }
+      ]
+    },
+    {
+      "name": "polish-rules-pos-device",
+      "type": "registry:file",
+      "title": "POS device rules",
+      "description": "Polish POS device rules as markdown. Each rule has an ID, check type, reason and source.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/polish/rules/pos-device.md",
+          "type": "registry:file",
+          "target": "~/polish/rules/pos-device.md"
+        }
+      ]
+    },
+    {
       "name": "polish-checklists",
       "type": "registry:file",
       "title": "Polish checklists",
@@ -152,6 +191,19 @@
           "path": "registry/extend-shopify/polish/checklists.md",
           "type": "registry:file",
           "target": "~/polish/checklists.md"
+        }
+      ]
+    },
+    {
+      "name": "polish-checklists-pos",
+      "type": "registry:file",
+      "title": "Polish POS checklists",
+      "description": "The 12 POS copy questions and the 10 POS design questions an agent answers before handing work back.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/polish/checklists-pos.md",
+          "type": "registry:file",
+          "target": "~/polish/checklists-pos.md"
         }
       ]
     },
@@ -454,6 +506,111 @@
         }
       ],
       "docs": "Load https://cdn.shopify.com/shopifycloud/polaris-2.js on the page (inside the Shopify admin it is already there). Work completedStepIds out from your app's data, and keep the guide's status on your backend."
+    },
+    {
+      "name": "pos-smart-grid-tile",
+      "type": "registry:item",
+      "title": "POS smart grid tile and modal",
+      "description": "A Shopify POS smart grid tile and its full-screen modal, in Preact with s-* components on API version 2026-10. The tile reads the cart and says why it is disabled, tapping it opens the modal, and the modal applies a loyalty discount and ends with a toast. Files go in the extension folder that the Shopify CLI created: the CLI writes shopify.extension.toml.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/pos/pos-smart-grid-tile/src/Tile.tsx",
+          "type": "registry:file",
+          "target": "~/extensions/pos-smart-grid-tile/src/Tile.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/pos/pos-smart-grid-tile/src/Modal.tsx",
+          "type": "registry:file",
+          "target": "~/extensions/pos-smart-grid-tile/src/Modal.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/pos/pos-smart-grid-tile/locales/en.default.json",
+          "type": "registry:file",
+          "target": "~/extensions/pos-smart-grid-tile/locales/en.default.json"
+        }
+      ],
+      "docs": "Move the files into the extension folder that `shopify app generate extension` created, and keep the shopify.extension.toml the CLI wrote. Add the two targets from the template's config snippet, then run the Shopify Dev MCP's validate on each file."
+    },
+    {
+      "name": "pos-action-menu-item",
+      "type": "registry:item",
+      "title": "POS action menu item and modal",
+      "description": "A Shopify POS action menu item and its full-screen modal for the customer details screen, in Preact with s-* components on API version 2026-10. The menu item names what happens to the customer and opens the modal. The modal loads the current loyalty tier through the Direct API, saves a new one, handles failed requests, GraphQL errors and refused changes, and ends with a toast. Files go in the extension folder that the Shopify CLI created: the CLI writes shopify.extension.toml.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/pos/pos-action-menu-item/src/MenuItem.tsx",
+          "type": "registry:file",
+          "target": "~/extensions/pos-action-menu-item/src/MenuItem.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/pos/pos-action-menu-item/src/ActionModal.tsx",
+          "type": "registry:file",
+          "target": "~/extensions/pos-action-menu-item/src/ActionModal.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/pos/pos-action-menu-item/locales/en.default.json",
+          "type": "registry:file",
+          "target": "~/extensions/pos-action-menu-item/locales/en.default.json"
+        }
+      ],
+      "docs": "Move the files into the extension folder that `shopify app generate extension` created, and keep the shopify.extension.toml the CLI wrote. Add the two targets from the template's config snippet, then run the Shopify Dev MCP's validate on each file."
+    },
+    {
+      "name": "pos-detail-block",
+      "type": "registry:item",
+      "title": "POS detail screen block",
+      "description": "A Shopify POS block for the customer details screen, in Preact with s-* components on API version 2026-10. It shows loyalty tier and points from the Direct API, has loading, empty and error views built from text, an icon and a section, and one action that opens an s-modal to confirm redeeming points. Files go in the extension folder that the Shopify CLI created: the CLI writes shopify.extension.toml.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/pos/pos-detail-block/src/Block.tsx",
+          "type": "registry:file",
+          "target": "~/extensions/pos-detail-block/src/Block.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/pos/pos-detail-block/locales/en.default.json",
+          "type": "registry:file",
+          "target": "~/extensions/pos-detail-block/locales/en.default.json"
+        }
+      ],
+      "docs": "Move the files into the extension folder that `shopify app generate extension` created, and keep the shopify.extension.toml the CLI wrote. Add the target from the template's config snippet, declare the read_customers and write_customers access scopes, then run the Shopify Dev MCP's validate on Block.tsx."
+    },
+    {
+      "name": "pos-form-modal",
+      "type": "registry:item",
+      "title": "POS form modal",
+      "description": "A Shopify POS full-screen form on the home screen, in Preact with s-* components on API version 2026-10. It records a contact note for the customer in the cart: text, email, number stepper, text area, single choice and date fields. It shows its own errors, saves through the Direct API with a timeout and every kind of failure handled, keeps typed values when a save fails or the connection drops, and ends with a toast. Files go in the extension folder that the Shopify CLI created: the CLI writes shopify.extension.toml.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/pos/pos-form-modal/src/FormModal.tsx",
+          "type": "registry:file",
+          "target": "~/extensions/pos-form-modal/src/FormModal.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/pos/pos-form-modal/locales/en.default.json",
+          "type": "registry:file",
+          "target": "~/extensions/pos-form-modal/locales/en.default.json"
+        }
+      ],
+      "docs": "Move the files into the extension folder that `shopify app generate extension` created, and keep the shopify.extension.toml the CLI wrote. Add the target from the template's config snippet, declare the read_customers and write_customers access scopes, add a tile that calls shopify.action.presentModal(), then run the Shopify Dev MCP's validate on FormModal.tsx."
+    },
+    {
+      "name": "pos-list-select",
+      "type": "registry:item",
+      "title": "POS list with search and a second screen",
+      "description": "A Shopify POS full-screen modal in Preact with s-* components on API version 2026-10. It searches the shop's products with a debounced search field, loads them page by page into an s-pos-list, opens a second screen for the chosen product and adds its variant to the cart. Files go in the extension folder that the Shopify CLI created: the CLI writes shopify.extension.toml.",
+      "files": [
+        {
+          "path": "registry/extend-shopify/pos/pos-list-select/src/ListModal.tsx",
+          "type": "registry:file",
+          "target": "~/extensions/pos-list-select/src/ListModal.tsx"
+        },
+        {
+          "path": "registry/extend-shopify/pos/pos-list-select/locales/en.default.json",
+          "type": "registry:file",
+          "target": "~/extensions/pos-list-select/locales/en.default.json"
+        }
+      ],
+      "docs": "Move the files into the extension folder that `shopify app generate extension` created, and keep the shopify.extension.toml the CLI wrote. Add the target from the template's config snippet, declare the read_products access scope, then run the Shopify Dev MCP's validate on ListModal.tsx."
     }
   ]
 }

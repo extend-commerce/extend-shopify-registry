@@ -53,7 +53,8 @@ function describeFlags(flags: Flag[]): string[] {
   return flags.map((flag) => `${flag.ruleId} at ${flag.where}`);
 }
 
-describe.each(REGISTERED_TEMPLATES.map((entry) => [entry.name, entry] as const))("template %s", (_name, entry) => {
+// POS templates are checked with the POS checks, in pos-template-checks.test.ts.
+describe.each(REGISTERED_TEMPLATES.filter((entry) => entry.surface === "admin").map((entry) => [entry.name, entry] as const))("template %s", (_name, entry) => {
   const keptRuleIds = new Set(entry.keptExceptions.map((exception) => exception.ruleId));
   const flags = [...findCopyFlags(entry), ...findDesignFlags(entry)];
 

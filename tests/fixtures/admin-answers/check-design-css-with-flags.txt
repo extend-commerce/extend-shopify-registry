@@ -1,0 +1,25 @@
+7 design rule flags. Fix each one, or write a justified exception in the PR.
+
+1. DES-04 at line 1, column 21: `transition: all` animates properties nobody meant to animate.
+   Found: transition: all 300ms ease-in
+   Fix: Name the properties, for example transition: opacity 150ms, transform 150ms. In Tailwind use transition-colors, transition-opacity or transition-transform.
+2. DES-17 at line 1, column 25: Duration is outside 100 to 250 ms.
+   Found: 300ms
+   Fix: Use 100 to 150 ms by default, and up to 250 ms for a panel that enters, such as a popover. In Tailwind use duration-100, duration-150 or duration-200.
+3. DES-03 at line 1, column 31: Ease-in easing starts slowly, so the interface feels like it lags behind the click.
+   Found: ease-in
+   Fix: Use ease-out, for example cubic-bezier(.19,.91,.38,1). In Tailwind use ease-out.
+4. DES-27 at line 1, column 40: `backdrop-filter` makes a translucent surface. Admin surfaces use flat Shopify tokens.
+   Found: backdrop-filter: blur(4px)
+   Fix: Remove the backdrop filter and use a flat --es-* surface colour. In Tailwind remove backdrop-* utilities.
+5. DES-35 at line 1, column 75: Raw colour value. Colour comes from --es-* tokens or a Shopify component.
+   Found: #123456
+   Fix: Use a token such as var(--es-text) or a Shopify component tone. In Tailwind use token utilities, never palette colours such as bg-red-500.
+6. DES-09 at line 2, column 6: Hover style is not gated by hover capability, so it sticks after a tap on touch screens.
+   Found: .card:hover
+   Fix: Wrap it in @media (hover: hover) and (pointer: fine). In Tailwind v4 the hover: variant is already gated, so remove the custom hover variant or arbitrary [&:hover] selector.
+7. DES-05 at line 2, column 26: Entering from scale(0) makes the element appear from nothing.
+   Found: scale(0)
+   Fix: Start from scale(0.95) together with opacity 0, and make the exit faster than the entrance.
+
+This check covers the lint rules only. Still answer the design checklist (get_rules with topic "checklists").

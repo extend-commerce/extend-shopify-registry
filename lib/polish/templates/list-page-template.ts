@@ -3,7 +3,7 @@ import { type TemplateEntry } from "./catalogue";
 export const LIST_PAGE_TEMPLATE: TemplateEntry = {
   name: "list-page",
   title: "List page",
-  surface: "admin app page",
+  surface: "admin",
   whenToUse:
     "A page that lists one kind of resource that merchants search, filter, sort and act on in bulk, like price lists, orders or customers. Start every index route here.",
   notes: [

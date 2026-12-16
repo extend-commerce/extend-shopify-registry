@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import bannedWordsItem from "@/public/r/polish-banned-words.json";
 import checklistsItem from "@/public/r/polish-checklists.json";
+import checklistsPosItem from "@/public/r/polish-checklists-pos.json";
 import copyRulesItem from "@/public/r/polish-rules-copy.json";
 import designRulesItem from "@/public/r/polish-rules-design.json";
 import detailPageItem from "@/public/r/detail-page.json";
@@ -14,10 +15,19 @@ import listPageItem from "@/public/r/list-page.json";
 import listPageSavedViewsItem from "@/public/r/list-page-saved-views.json";
 import onboardingItem from "@/public/r/onboarding.json";
 import onboardingRulesItem from "@/public/r/polish-rules-onboarding.json";
+import posComponentsRulesItem from "@/public/r/polish-rules-pos-components.json";
+import posDeviceRulesItem from "@/public/r/polish-rules-pos-device.json";
+import posTargetsRulesItem from "@/public/r/polish-rules-pos-targets.json";
+import posActionMenuItemItem from "@/public/r/pos-action-menu-item.json";
+import posDetailBlockItem from "@/public/r/pos-detail-block.json";
+import posFormModalItem from "@/public/r/pos-form-modal.json";
+import posListSelectItem from "@/public/r/pos-list-select.json";
+import posSmartGridTileItem from "@/public/r/pos-smart-grid-tile.json";
 import settingsPageItem from "@/public/r/settings-page.json";
 import tablesRulesItem from "@/public/r/polish-rules-tables.json";
 
 import { type RuleTopic } from "./rules/schema";
+import { type Surface } from "./surface";
 
 const builtItemSchema = z.object({
   name: z.string(),
@@ -35,6 +45,9 @@ const RULES_ITEMS: Record<RuleTopic, unknown> = {
   errors: errorsRulesItem,
   "empty states": emptyStatesRulesItem,
   onboarding: onboardingRulesItem,
+  "pos targets": posTargetsRulesItem,
+  "pos components": posComponentsRulesItem,
+  "pos device": posDeviceRulesItem,
 };
 
 function readContent(item: unknown): string {
@@ -45,8 +58,20 @@ export function readBuiltRulesMarkdown(topic: RuleTopic): string {
   return readContent(RULES_ITEMS[topic]);
 }
 
-export function readBuiltChecklistsMarkdown(): string {
-  return readContent(checklistsItem);
+// One checklists item per surface. A surface with no item has no checklists yet.
+const CHECKLISTS_ITEMS: Partial<Record<Surface, unknown>> = {
+  admin: checklistsItem,
+  pos: checklistsPosItem,
+};
+
+export function hasBuiltChecklists(surface: Surface): boolean {
+  return CHECKLISTS_ITEMS[surface] !== undefined;
+}
+
+export function readBuiltChecklistsMarkdown(surface: Surface = "admin"): string {
+  const item = CHECKLISTS_ITEMS[surface];
+  if (item === undefined) throw new Error(`There are no built checklists for the ${surface} surface`);
+  return readContent(item);
 }
 
 export function readBuiltBannedWordsJson(): string {
@@ -69,6 +94,11 @@ const CODE_ITEMS: Record<string, unknown> = {
   "settings-page": settingsPageItem,
   "empty-state": emptyStateItem,
   onboarding: onboardingItem,
+  "pos-smart-grid-tile": posSmartGridTileItem,
+  "pos-action-menu-item": posActionMenuItemItem,
+  "pos-detail-block": posDetailBlockItem,
+  "pos-form-modal": posFormModalItem,
+  "pos-list-select": posListSelectItem,
 };
 
 function readCodeItem(codeSource: string): z.infer<typeof builtCodeItemSchema> {

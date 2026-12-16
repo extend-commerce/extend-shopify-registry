@@ -1,0 +1,682 @@
+# Detail page
+
+A page for one resource that merchants view and edit, like a price list, an order or a customer. Editable sections go in the main column, and status and summaries in the sidebar. Start every details route here.
+
+Gallery: <origin>/gallery/detail-page
+Prompt for your agent: Build this page from Polish's detail-page template: call get_template with name "detail-page" on the Polish MCP, then follow start_here.
+
+## Registry components it needs
+
+- @extend-shopify/use-wc
+- @extend-shopify/form-fields
+- @extend-shopify/save-bar-form
+
+Install: `npx shadcn@latest add @extend-shopify/detail-page`
+
+## Notes
+
+- Built from Shopify's Details template: a breadcrumb back to the list, Duplicate and Delete as secondary page actions (bare verbs, because the page heading is the object), editable sections in the main column, and a summary and notes in the sidebar. The sidebar only shows at the default page width.
+- There is no primary page action. The App Bridge save bar saves. The page has no Save button of its own and never auto-saves.
+- The save bar shows while the values differ from the saved ones. The page uses ui-save-bar and shopify.saveBar, not data-save-bar. With data-save-bar the bar hides when Save is clicked, even when the save then fails. Here a failed save keeps the values, keeps the bar and shows a critical banner with Retry.
+- Errors show under the field, in red, and only after the merchant leaves the field. Saving with an invalid value shows every error, does not save, and moves focus to the first invalid field (give each validated field fieldRef={form.registerField(name)}). The error is the field's accessible description, so a screen reader reads it with the field.
+- Delete asks for confirmation in a modal. Show a toast when a save finishes, by calling shopify.toast.show in your onSave handler.
+- The customers section puts its count in the accessory slot and its action in secondary-actions, and uses padding none so the table reaches the section edges. The count comes from the same list as the rows. The table has search and shows 10 rows a page.
+- The summary shows the saved price list, not the values being edited. Pass the saved record back in after onSave resolves.
+- Set value, checked and values through the form-fields components. React renders before Shopify's script defines the elements, so passing them as JSX props leaves the elements broken.
+- Load polaris-2.js and App Bridge on the page. Inside the Shopify admin both are already loaded. Outside it there is no save bar, and the gallery preview plays the admin with a stand-in.
+- Swap the price list fields for your resource's. Keep the states: loading, couldn't load, no customers yet, no matches and rows.
+
+## Sample copy
+
+- heading: Standard wholesale
+- label: Price lists
+- button: Duplicate
+- button: Delete
+- heading: Price list details
+- label: Name
+- label: Description
+- error: Enter a price list name
+- heading: Customers
+- button: Add customers
+- placeholder: Search customers
+- heading: Pricing
+- body: Choose how this price list changes your standard prices
+- label: Percent off standard prices
+- error: Enter a percent from 0 to 100
+- heading: Summary
+- heading: Notes
+- toast: Price list saved
+- heading: Delete price list
+- body: Customers on this price list go back to your standard prices. This can’t be undone.
+- label: Loading price list
+- heading: Price list couldn’t be loaded
+- body: Check your connection and try again
+- button: Retry
+- heading: Price list couldn’t be saved
+- heading: No customers on this price list
+- empty state: Add customers to give them these prices
+- heading: No customers match that search
+- label: Not set
+
+## Rules it follows
+
+LAY-01, LAY-04, LAY-05, LAY-07, LAY-10, LAY-11, LAY-15, LAY-16, LAY-17, LAY-20, LAY-23, ACT-01, ACT-03, ACT-08, ACT-09, ACT-10, ACT-13, FRM-01, FRM-02, FRM-03, FRM-04, FRM-07, FRM-10, FRM-11, FRM-12, ERR-01, ERR-02, ERR-03, ERR-04, ERR-05, ERR-07, ERR-13, TAB-07, EMP-01, EMP-02, EMP-03, EMP-04, WRD-01, WRD-02, WRD-06, WRD-07, WRD-09, WRD-10, WRD-11, VOI-10, GRM-02, GRM-07, GRM-13, GRM-19, DES-10, DES-11, DES-22, DES-35, DES-36
+
+Call get_rules to read each rule. Fix or justify every flag in the pull request.
+
+## Kept exceptions
+
+- LAY-19: The failed-save banner offers Retry beside the save bar's Save, which is a second way to save. Shopify's banner guidance asks for an action on a critical banner (ERR-13), and the save bar can be out of view.
+- CON-08: One help link in the footer. Shopify's Details template recommends the Footer help composition, and it is shown only when the app passes a link.
+
+## Code
+
+#### `components/detail-page/detail-page.tsx`
+
+```tsx
+"use client";
+
+import { type ReactNode } from "react";
+
+import { useElementId } from "@/hooks/use-wc";
+import { useSaveBarForm } from "@/hooks/use-save-bar-form";
+import { SaveBar } from "@/components/ui/save-bar";
+
+import { CustomersSection } from "./customers-section";
+import { LoadErrorBanner, LoadingSection, SaveErrorBanner } from "./detail-page-states";
+import { DeleteModal, DetailsSection, FooterHelp, NotesSection, PricingSection, SummarySection } from "./detail-page-sections";
+import { validatePriceListFields, type PriceListDetail, type PriceListFields } from "./price-list-detail";
+
+export type DetailPageProps = {
+  /** Null while it loads, or when it could not be loaded. */
+  priceList: PriceListDetail | null;
+  isLoading?: boolean;
+  /** Where the breadcrumb goes: the list page. */
+  backHref: string;
+  learnMoreHref?: string;
+  /** Saves to your backend. Reject when the save fails, and the page shows the error and keeps the save bar. */
+  onSave: (fields: PriceListFields) => Promise<void>;
+  onRetryLoad?: () => void;
+  onDuplicate?: () => void;
+  onDelete?: () => void;
+  onAddCustomers?: () => void;
+  onRemoveCustomer?: (customerId: string) => void;
+  onEditNotes?: () => void;
+};
+
+function PageShell({ heading, backHref, children }: { heading: string; backHref: string; children: ReactNode }) {
+  return (
+    <s-page heading={heading}>
+      <s-link slot="breadcrumb-actions" href={backHref}>
+        Price lists
+      </s-link>
+      {children}
+    </s-page>
+  );
+}
+
+// Give it a key that changes with the price list, so the form starts over when another one loads.
+function PriceListEditor({
+  priceList,
+  backHref,
+  learnMoreHref,
+  onSave,
+  onDuplicate,
+  onDelete,
+  onAddCustomers,
+  onRemoveCustomer,
+  onEditNotes,
+}: DetailPageProps & { priceList: PriceListDetail }) {
+  const saveBarId = useElementId("price-list-save-bar");
+  const deleteModalId = useElementId("delete-price-list-modal");
+  const form = useSaveBarForm({
+    saveBarId,
+    savedValues: priceList.fields,
+    validate: validatePriceListFields,
+    onSave: async (fields) => {
+      await onSave(fields);
+      shopify.toast.show("Price list saved");
+    },
+  });
+  const fieldProps = {
+    values: form.values,
+    errors: form.errors,
+    onChange: form.setValue,
+    onBlur: form.markTouched,
+    registerField: form.registerField,
+  };
+
+  return (
+    <PageShell heading={priceList.fields.name} backHref={backHref}>
+      <SaveBar id={saveBarId} isSaving={form.isSaving} onSave={form.save} onDiscard={form.discard} />
+      <s-button slot="secondary-actions" onClick={onDuplicate}>
+        Duplicate
+      </s-button>
+      <s-button slot="secondary-actions" tone="critical" commandFor={deleteModalId} command="--show">
+        Delete
+      </s-button>
+      {form.hasSaveFailed && <SaveErrorBanner onRetry={form.save} />}
+      <DetailsSection {...fieldProps} />
+      <CustomersSection
+        customers={priceList.customers}
+        onAddCustomers={() => onAddCustomers?.()}
+        onRemoveCustomer={(customerId) => onRemoveCustomer?.(customerId)}
+      />
+      <PricingSection {...fieldProps} />
+      <SummarySection priceList={priceList} />
+      <NotesSection notes={priceList.notes} onEditNotes={() => onEditNotes?.()} />
+      {learnMoreHref && <FooterHelp learnMoreHref={learnMoreHref} />}
+      <DeleteModal id={deleteModalId} onDelete={() => onDelete?.()} />
+    </PageShell>
+  );
+}
+
+export function DetailPage(props: DetailPageProps) {
+  const { priceList, isLoading = false, backHref, onRetryLoad } = props;
+
+  if (isLoading) {
+    return (
+      <PageShell heading="Price list" backHref={backHref}>
+        <LoadingSection />
+      </PageShell>
+    );
+  }
+  if (!priceList) {
+    return (
+      <PageShell heading="Price list" backHref={backHref}>
+        <LoadErrorBanner onRetry={() => onRetryLoad?.()} />
+      </PageShell>
+    );
+  }
+  return <PriceListEditor key={priceList.id} {...props} priceList={priceList} />;
+}
+```
+
+#### `components/detail-page/detail-page-sections.tsx`
+
+```tsx
+import { type FieldErrors, type FieldRegistrar } from "@/hooks/use-save-bar-form";
+import {
+  MoneyField,
+  NumberField,
+  SelectField,
+  SwitchField,
+  TextAreaField,
+  TextField,
+} from "@/components/ui/form-fields";
+
+import {
+  CURRENCY_OPTIONS,
+  STATUS_LABELS,
+  STATUS_TONES,
+  describeAdjustment,
+  formatCustomerCount,
+  formatDate,
+  isCurrencyCode,
+  type PriceListDetail,
+  type PriceListFields,
+} from "./price-list-detail";
+
+type FieldSectionProps = {
+  values: PriceListFields;
+  errors: FieldErrors<PriceListFields>;
+  onChange: <TName extends keyof PriceListFields>(name: TName, value: PriceListFields[TName]) => void;
+  onBlur: (name: keyof PriceListFields) => void;
+  registerField: (name: keyof PriceListFields) => FieldRegistrar;
+};
+
+export function DetailsSection({ values, errors, onChange, onBlur, registerField }: FieldSectionProps) {
+  return (
+    <s-section heading="Price list details">
+      <TextField
+        label="Name"
+        name="name"
+        required
+        details="Only your team sees this name"
+        value={values.name}
+        error={errors.name}
+        onValueChange={(name) => onChange("name", name)}
+        onFieldBlur={() => onBlur("name")}
+        fieldRef={registerField("name")}
+      />
+      <TextAreaField
+        label="Description"
+        name="description"
+        details="Tell your team who this price list is for"
+        value={values.description}
+        onValueChange={(description) => onChange("description", description)}
+      />
+    </s-section>
+  );
+}
+
+export function PricingSection({ values, errors, onChange, onBlur, registerField }: FieldSectionProps) {
+  return (
+    <s-section heading="Pricing" subheading="Choose how this price list changes your standard prices">
+      <SelectField
+        label="Currency"
+        name="currency"
+        options={[...CURRENCY_OPTIONS]}
+        value={values.currency}
+        onValueChange={(currency) => {
+          if (isCurrencyCode(currency)) onChange("currency", currency);
+        }}
+      />
+      <NumberField
+        label="Percent off standard prices"
+        name="percent-off"
+        suffix="%"
+        min={0}
+        max={100}
+        value={values.percentOff}
+        error={errors.percentOff}
+        onValueChange={(percentOff) => onChange("percentOff", percentOff)}
+        onFieldBlur={() => onBlur("percentOff")}
+        fieldRef={registerField("percentOff")}
+      />
+      <MoneyField
+        label="Minimum order amount"
+        name="minimum-order"
+        currencyCode={values.currency}
+        details="Leave empty for no minimum"
+        value={values.minimumOrder}
+        error={errors.minimumOrder}
+        onValueChange={(minimumOrder) => onChange("minimumOrder", minimumOrder)}
+        onFieldBlur={() => onBlur("minimumOrder")}
+        fieldRef={registerField("minimumOrder")}
+      />
+      <SwitchField
+        label="Hide compare-at prices"
+        name="hide-compare-at-prices"
+        details="Customers on this price list see only their own price"
+        checked={values.isCompareAtPriceHidden}
+        onCheckedChange={(isCompareAtPriceHidden) => onChange("isCompareAtPriceHidden", isCompareAtPriceHidden)}
+      />
+    </s-section>
+  );
+}
+
+// Sections in the aside slot render as a sidebar. The status goes in the supplemental slot.
+// It shows the saved price list, not the values being edited.
+export function SummarySection({ priceList }: { priceList: PriceListDetail }) {
+  return (
+    <s-section slot="aside" heading="Summary">
+      <s-badge slot="supplemental" tone={STATUS_TONES[priceList.status]}>
+        {STATUS_LABELS[priceList.status]}
+      </s-badge>
+      <s-unordered-list>
+        <s-list-item>{formatCustomerCount(priceList.customers.length)}</s-list-item>
+        <s-list-item>{describeAdjustment(priceList.fields.percentOff)}</s-list-item>
+        <s-list-item>Updated {formatDate(priceList.updatedAt)}</s-list-item>
+      </s-unordered-list>
+    </s-section>
+  );
+}
+
+// An icon-only action needs an accessibilityLabel so that screen readers can name it.
+export function NotesSection({ notes, onEditNotes }: { notes: string; onEditNotes: () => void }) {
+  return (
+    <s-section slot="aside" heading="Notes">
+      <s-button slot="secondary-actions" variant="tertiary" icon="edit" accessibilityLabel="Edit notes" onClick={onEditNotes} />
+      <s-paragraph color="subdued">{notes === "" ? "No notes" : notes}</s-paragraph>
+    </s-section>
+  );
+}
+
+export function DeleteModal({ id, onDelete }: { id: string; onDelete: () => void }) {
+  return (
+    <s-modal id={id} heading="Delete price list">
+      <s-text>Customers on this price list go back to your standard prices. This can’t be undone.</s-text>
+      <s-button slot="secondary-actions" commandFor={id} command="--hide">
+        Cancel
+      </s-button>
+      <s-button
+        slot="primary-action"
+        variant="primary"
+        tone="critical"
+        commandFor={id}
+        command="--hide"
+        onClick={onDelete}
+      >
+        Delete price list
+      </s-button>
+    </s-modal>
+  );
+}
+
+export function FooterHelp({ learnMoreHref }: { learnMoreHref: string }) {
+  return (
+    <s-stack alignItems="center" paddingBlock="large">
+      <s-text color="subdued">
+        Learn more about{" "}
+        <s-link href={learnMoreHref} target="_blank">
+          price lists
+        </s-link>
+      </s-text>
+    </s-stack>
+  );
+}
+```
+
+#### `components/detail-page/detail-page-states.tsx`
+
+```tsx
+// Goes inside s-page. Shown while the price list loads, so the page keeps its heading and breadcrumb.
+export function LoadingSection() {
+  return (
+    <s-section accessibilityLabel="Price list">
+      <s-stack direction="inline" gap="small" alignItems="center" justifyContent="center" padding="large">
+        <s-spinner size="base" accessibilityLabel="Loading price list" />
+        <s-text>Loading price list</s-text>
+      </s-stack>
+    </s-section>
+  );
+}
+
+export function LoadErrorBanner({ onRetry }: { onRetry: () => void }) {
+  return (
+    <s-banner tone="critical" heading="Price list couldn’t be loaded">
+      Check your connection and try again
+      <s-button slot="secondary-actions" onClick={onRetry}>
+        Retry
+      </s-button>
+    </s-banner>
+  );
+}
+
+export function SaveErrorBanner({ onRetry }: { onRetry: () => void }) {
+  return (
+    <s-banner tone="critical" heading="Price list couldn’t be saved">
+      Your changes are still here. Try saving again.
+      <s-button slot="secondary-actions" onClick={onRetry}>
+        Retry
+      </s-button>
+    </s-banner>
+  );
+}
+```
+
+#### `components/detail-page/customers-section.tsx`
+
+```tsx
+import { useRef, useState } from "react";
+
+import { useWcEvent, useWcProperty } from "@/hooks/use-wc";
+
+import { clampPage, filterCustomers, getPageCount, getPageRows } from "./customer-query";
+import { formatCount, formatEmail, getInitials, type PriceListCustomer } from "./price-list-detail";
+
+function SearchField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const ref = useRef<HTMLElementTagNameMap["s-search-field"]>(null);
+  useWcEvent(ref, "input", () => onChange(ref.current?.value ?? ""));
+  useWcProperty(ref, "s-search-field", "value", value);
+  return (
+    <s-search-field
+      ref={ref}
+      slot="filters"
+      label="Search customers"
+      labelAccessibilityVisibility="exclusive"
+      placeholder="Search customers"
+    />
+  );
+}
+
+function CustomerRow({ customer, onRemove }: { customer: PriceListCustomer; onRemove: () => void }) {
+  return (
+    <s-table-row>
+      <s-table-cell>
+        <s-stack direction="inline" gap="base" alignItems="center">
+          <s-avatar size="small" initials={getInitials(customer.name)} />
+          <s-link href="#">{customer.name}</s-link>
+        </s-stack>
+      </s-table-cell>
+      <s-table-cell>{formatEmail(customer.email)}</s-table-cell>
+      <s-table-cell>
+        <s-stack direction="inline" gap="base" alignItems="center" justifyContent="end">
+          <s-button
+            icon="x"
+            tone="neutral"
+            variant="tertiary"
+            accessibilityLabel={`Remove ${customer.name} from this price list`}
+            onClick={onRemove}
+          />
+        </s-stack>
+      </s-table-cell>
+    </s-table-row>
+  );
+}
+
+function NoCustomers({ onAddCustomers }: { onAddCustomers: () => void }) {
+  return (
+    <s-empty-state heading="No customers on this price list">
+      <s-text slot="subheading">Add customers to give them these prices</s-text>
+      <s-button slot="primary-action" variant="primary" onClick={onAddCustomers}>
+        Add customers
+      </s-button>
+    </s-empty-state>
+  );
+}
+
+function NoMatchingCustomers({ onClearSearch }: { onClearSearch: () => void }) {
+  return (
+    <s-empty-state heading="No customers match that search">
+      <s-icon slot="graphic" type="search" />
+      <s-text slot="subheading">Try a different search term</s-text>
+      <s-button slot="secondary-actions" variant="secondary" onClick={onClearSearch}>
+        Clear search
+      </s-button>
+    </s-empty-state>
+  );
+}
+
+// The header holds the count and the action, and padding="none" lets the table reach the section edges.
+// The count comes from the same list as the rows, so it stays right when customers are added or removed.
+export function CustomersSection({
+  customers,
+  onAddCustomers,
+  onRemoveCustomer,
+}: {
+  customers: PriceListCustomer[];
+  onAddCustomers: () => void;
+  onRemoveCustomer: (customerId: string) => void;
+}) {
+  const [search, setSearch] = useState("");
+  const [requestedPage, setRequestedPage] = useState(1);
+  const tableRef = useRef<HTMLElementTagNameMap["s-table"]>(null);
+  const matchingCustomers = filterCustomers(customers, search);
+  const page = clampPage(requestedPage, matchingCustomers.length);
+  const pageCount = getPageCount(matchingCustomers.length);
+  useWcEvent(tableRef, "nextpage", () => setRequestedPage(page + 1));
+  useWcEvent(tableRef, "previouspage", () => setRequestedPage(page - 1));
+
+  if (customers.length === 0) {
+    return (
+      <s-section heading="Customers">
+        <NoCustomers onAddCustomers={onAddCustomers} />
+      </s-section>
+    );
+  }
+
+  return (
+    <s-section heading="Customers" padding="none">
+      <s-badge slot="accessory">{formatCount(customers.length)}</s-badge>
+      <s-button slot="secondary-actions" onClick={onAddCustomers}>
+        Add customers
+      </s-button>
+      <s-table
+        ref={tableRef}
+        paginate={pageCount > 1}
+        hasPreviousPage={page > 1}
+        hasNextPage={page < pageCount}
+      >
+        <SearchField
+          value={search}
+          onChange={(value) => {
+            setSearch(value);
+            setRequestedPage(1);
+          }}
+        />
+        <s-table-header-row>
+          <s-table-header listSlot="primary">Customer</s-table-header>
+          <s-table-header listSlot="secondary">Email</s-table-header>
+          <s-table-header listSlot="inline">
+            <s-stack alignItems="end">Actions</s-stack>
+          </s-table-header>
+        </s-table-header-row>
+        <s-table-body>
+          {matchingCustomers.length === 0 && <NoMatchingCustomers onClearSearch={() => setSearch("")} />}
+          {getPageRows(matchingCustomers, page).map((customer) => (
+            <CustomerRow key={customer.id} customer={customer} onRemove={() => onRemoveCustomer(customer.id)} />
+          ))}
+        </s-table-body>
+      </s-table>
+    </s-section>
+  );
+}
+```
+
+#### `components/detail-page/customer-query.ts`
+
+```tsx
+import { type PriceListCustomer } from "./price-list-detail";
+
+export const PAGE_SIZE = 10;
+
+export function filterCustomers(customers: PriceListCustomer[], search: string): PriceListCustomer[] {
+  const term = search.trim().toLowerCase();
+  if (term === "") return customers;
+  return customers.filter((customer) => `${customer.name} ${customer.email ?? ""}`.toLowerCase().includes(term));
+}
+
+export function getPageCount(rowCount: number): number {
+  return Math.max(1, Math.ceil(rowCount / PAGE_SIZE));
+}
+
+/** Keeps the page inside the rows that exist, so removing the last row of a page does not leave an empty page. */
+export function clampPage(page: number, rowCount: number): number {
+  return Math.min(Math.max(1, page), getPageCount(rowCount));
+}
+
+export function getPageRows(customers: PriceListCustomer[], page: number): PriceListCustomer[] {
+  const start = (clampPage(page, customers.length) - 1) * PAGE_SIZE;
+  return customers.slice(start, start + PAGE_SIZE);
+}
+```
+
+#### `components/detail-page/price-list-detail.ts`
+
+```tsx
+import { type FieldErrors } from "@/hooks/use-save-bar-form";
+
+export type PriceListStatus = "active" | "draft" | "scheduled";
+
+export const CURRENCY_OPTIONS = [
+  { value: "USD", label: "US dollar (USD)" },
+  { value: "CAD", label: "Canadian dollar (CAD)" },
+  { value: "EUR", label: "Euro (EUR)" },
+  { value: "GBP", label: "British pound (GBP)" },
+  { value: "AUD", label: "Australian dollar (AUD)" },
+] as const;
+
+export type CurrencyCode = (typeof CURRENCY_OPTIONS)[number]["value"];
+
+export function isCurrencyCode(value: string): value is CurrencyCode {
+  return CURRENCY_OPTIONS.some((option) => option.value === value);
+}
+
+export type PriceListFields = {
+  name: string;
+  description: string;
+  currency: CurrencyCode;
+  /** Kept as text, because that is what the number field gives back. */
+  percentOff: string;
+  /** Kept as text. Empty means no minimum. */
+  minimumOrder: string;
+  isCompareAtPriceHidden: boolean;
+};
+
+export type PriceListCustomer = {
+  id: string;
+  name: string;
+  email: string | null;
+};
+
+export type PriceListDetail = {
+  id: string;
+  status: PriceListStatus;
+  updatedAt: string | null;
+  notes: string;
+  fields: PriceListFields;
+  customers: PriceListCustomer[];
+};
+
+export const STATUS_LABELS: Record<PriceListStatus, string> = {
+  active: "Active",
+  draft: "Draft",
+  scheduled: "Scheduled",
+};
+
+export const STATUS_TONES: Record<PriceListStatus, "success" | "neutral" | "info"> = {
+  active: "success",
+  draft: "neutral",
+  scheduled: "info",
+};
+
+const NOT_SET = "Not set";
+
+const dateFormatter = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+const countFormatter = new Intl.NumberFormat("en-US");
+
+export function formatDate(isoDate: string | null): string {
+  return isoDate ? dateFormatter.format(new Date(isoDate)) : NOT_SET;
+}
+
+export function formatCount(count: number): string {
+  return countFormatter.format(count);
+}
+
+export function formatCustomerCount(count: number): string {
+  return `${formatCount(count)} ${count === 1 ? "customer" : "customers"}`;
+}
+
+export function getInitials(name: string): string {
+  const words = name.trim().split(/\s+/).filter((word) => word !== "");
+  return words
+    .slice(0, 2)
+    .map((word) => word[0].toUpperCase())
+    .join("");
+}
+
+export function formatEmail(email: string | null): string {
+  return email ?? NOT_SET;
+}
+
+function isPercent(text: string): boolean {
+  const percent = Number(text);
+  return text.trim() !== "" && Number.isFinite(percent) && percent >= 0 && percent <= 100;
+}
+
+function isAmountOrEmpty(text: string): boolean {
+  if (text.trim() === "") return true;
+  const amount = Number(text);
+  return Number.isFinite(amount) && amount >= 0;
+}
+
+export function validatePriceListFields(fields: PriceListFields): FieldErrors<PriceListFields> {
+  const errors: FieldErrors<PriceListFields> = {};
+  if (fields.name.trim() === "") errors.name = "Enter a price list name";
+  if (!isPercent(fields.percentOff)) errors.percentOff = "Enter a percent from 0 to 100";
+  if (!isAmountOrEmpty(fields.minimumOrder)) errors.minimumOrder = "Enter an amount of 0 or more";
+  return errors;
+}
+
+export function describeAdjustment(percentOff: string): string {
+  return isPercent(percentOff) ? `${Number(percentOff)}% off standard prices` : NOT_SET;
+}
+```

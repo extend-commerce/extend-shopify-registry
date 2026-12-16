@@ -1,0 +1,3 @@
+# Copy check
+
+No problems found in 3 strings. The check cannot judge everything, so still answer the copy checklist: call get_rules with topic "checklists".

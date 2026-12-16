@@ -32,6 +32,7 @@ describe("parseRulesMarkdown", () => {
       id: "GRM-02",
       topic: "copy",
       check: "lint",
+      surfaces: ["admin"],
       text: "Sentence case for headings.",
       reason: "Shopify's grammar guidelines say so.",
       sources: [
@@ -65,5 +66,39 @@ describe("parseRulesMarkdown", () => {
     const noSource = COPY_FILE.replace(/- Source: \[Grammar\]\(https:\/\/shopify.dev\/grammar\)\n$/, "- Source: none\n");
 
     expect(() => parseRulesMarkdown(noSource, "copy")).toThrow(/GRM-11/);
+  });
+
+  it("reads the Surfaces line after the Check line", () => {
+    const shared = COPY_FILE.replace("- Check: lint\n", "- Check: lint\n- Surfaces: admin, pos\n");
+
+    expect(parseRulesMarkdown(shared, "copy").rules.map((rule) => rule.surfaces)).toEqual([["admin", "pos"], ["admin"]]);
+  });
+
+  it("reads a rule for POS only", () => {
+    const posOnly = COPY_FILE.replace("- Check: review\n", "- Check: review\n- Surfaces: pos\n");
+
+    expect(parseRulesMarkdown(posOnly, "copy").rules[1].surfaces).toEqual(["pos"]);
+  });
+
+  it("treats a rule with no Surfaces line as admin only", () => {
+    expect(parseRulesMarkdown(COPY_FILE, "copy").rules.map((rule) => rule.surfaces)).toEqual([["admin"], ["admin"]]);
+  });
+
+  it("names the rule whose Surfaces line holds a surface that does not exist", () => {
+    const unknown = COPY_FILE.replace("- Check: lint\n", "- Check: lint\n- Surfaces: admin, checkout\n");
+
+    expect(() => parseRulesMarkdown(unknown, "copy")).toThrow(/GRM-02/);
+  });
+
+  it("reads a POS rule ID", () => {
+    const posRule = COPY_FILE.replace("## GRM-11", "## POS-TGT-11");
+
+    expect(parseRulesMarkdown(posRule, "copy").rules[1].id).toBe("POS-TGT-11");
+  });
+
+  it("keeps a heading that is not a rule ID inside the rule above it", () => {
+    const withNote = COPY_FILE.replace("- Rule: No ampersands.", "## A note\n- Rule: No ampersands.");
+
+    expect(parseRulesMarkdown(withNote, "copy").rules).toHaveLength(2);
   });
 });

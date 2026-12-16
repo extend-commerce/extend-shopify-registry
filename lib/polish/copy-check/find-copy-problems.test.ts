@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import { readBuiltBannedWordsJson } from "../built-registry";
 import { parseBannedWords } from "../rules/banned-words";
+import { RULE_ID_PATTERN } from "../rules/schema";
 import { appWordListSchema } from "./app-word-list";
 import { findCopyProblems } from "./find-copy-problems";
 import { type CopyRole } from "./types";
+import { BANNED_WORD_RULE_ID } from "./word-list-checks";
 
 const bannedWords = parseBannedWords(readBuiltBannedWordsJson());
 
@@ -144,7 +146,7 @@ describe("findCopyProblems on a whole screen", () => {
 
     expect(report.problems.length).toBeGreaterThan(3);
     for (const problem of report.problems) {
-      expect(problem.ruleId).toMatch(/^(?:[A-Z]{3}-\d{2}|BANNED-WORD)$/);
+      expect(problem.ruleId === BANNED_WORD_RULE_ID || RULE_ID_PATTERN.test(problem.ruleId)).toBe(true);
       expect(problem.message).not.toBe("");
       expect(problem.fixHint).not.toBe("");
     }

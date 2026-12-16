@@ -1,0 +1,1448 @@
+# List page
+
+A page that lists one kind of resource that merchants search, filter, sort and act on in bulk, like price lists, orders or customers. Start every index route here.
+
+Gallery: <origin>/gallery/list-page
+Prompt for your agent: Build this page from Polish's list-page template: call get_template with name "list-page" on the Polish MCP, then follow start_here.
+
+## Registry components it needs
+
+- @extend-shopify/use-wc
+
+Install: `npx shadcn@latest add @extend-shopify/list-page`
+
+## Notes
+
+- Built from Shopify's Index template and Index table composition.
+- One primary page action and two secondary actions that name their object ("Export price lists"). Export is hidden while there is nothing to export.
+- The table has no built-in search, sort or filters. The template builds them in the filters slot. While rows are selected, the slot shows the count and bulk actions.
+- Deleting asks for confirmation in a modal. Show a toast when a bulk action finishes, by calling shopify.toast.show in your onBulkAction handler.
+- The three page actions are yours to wire. Pass onCreate, onExport and onImport, and the buttons call them. Without a handler a button does nothing. The first column is a link only when you pass getRowHref. Without it the name is plain text.
+- Pagination uses the table's own controls. There is no "Showing x to y" line.
+- Set value, checked and values through the use-wc hook. React renders before Shopify's script defines the elements, so passing them as JSX props leaves the elements broken.
+- Load polaris-2.js on the page. Inside the Shopify admin it is already loaded.
+- Saved views are optional. Add them only when your app can store a view on your backend, because a view that lives only in the browser disappears on another device.
+- The page reads everything from a config: the resource name, the columns, what search covers, the filters and the sorts. Replace the price list config in price-list.ts with your resource's. Keep the states: loading, nothing yet, no matches, and rows.
+- Bulk actions are yours. Pass bulkActions and onBulkAction. A destructive action asks for confirmation in a modal first.
+- To see your own columns, send sample rows of your data to fill_table. It returns this page with a config written from them: real columns formatted by Polish's rules, and the search, filters and sorts they call for.
+
+## Sample copy
+
+- heading: Price lists
+- button: Create price list
+- button: Export price lists
+- button: Import price lists
+- placeholder: Search price lists
+- label: Status: draft
+- button: Clear all
+- body: 2 of 10 selected
+- heading: Delete 2 price lists
+- body: This can’t be undone
+- heading: Create your first price list
+- empty state: Price lists set the prices a group of customers pays. Create one, then add the customers who should see it.
+- button: Learn more
+- heading: No price lists match those filters
+- empty state: Try changing the filters or the search term
+- button: Clear all filters
+- label: Loading price lists
+- label: Not set
+
+## Rules it follows
+
+LAY-01, LAY-04, LAY-08, LAY-20, LAY-23, TAB-01, TAB-02, TAB-03, TAB-06, TAB-07, TAB-08, TAB-09, TAB-11, TAB-12, TAB-13, TAB-14, ACT-01, ACT-06, ACT-08, ACT-09, ACT-10, EMP-01, EMP-02, EMP-03, EMP-04, EMP-05, WRD-01, WRD-02, WRD-03, WRD-09, WRD-10, WRD-11, WRD-12, WRD-13, WRD-14, WRD-17, WRD-20, WRD-21, WRD-22, WRD-23, WRD-24, WRD-25, WRD-26, DES-10, DES-11, DES-12, DES-22, DES-35, DES-36, GRM-02, GRM-19
+
+Call get_rules to read each rule. Fix or justify every flag in the pull request.
+
+## Kept exceptions
+
+- WRD-19: No result count line. Shopify's Index template has none, and the list page decision (#12) dropped "Showing x to y of z". The table's pagination is enough.
+- WRD-15: Each filter has its own button (Status and Currency in the sample), as in Shopify's Index table composition, instead of one "Filter and sort" button. The chips follow WRD-12 to WRD-14.
+- TAB-10: Rows select through clickDelegate to the row checkbox, as Shopify's Index template does. The name is a link to the detail page, so the row has no href.
+- LAY-19: The create action ("Create price list" in the sample) is both the page action and the empty state's primary action. Shopify's Index template does the same, and the page action has to show in every state.
+
+## Code
+
+#### `components/list-page/list-page.tsx`
+
+```tsx
+"use client";
+
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+
+import { useElementId, useWcEvent } from "@/hooks/use-wc";
+
+import { formatCellText, toSentenceCase } from "./format-cell-value";
+import { DataCell, EmptyNoMatches, EmptyNothingYet, LoadingOverlay, LoadingRows } from "./list-page-cells";
+import { type BulkAction, type ListPageConfig } from "./list-page-types";
+import { BulkBar, Checkbox, ChoiceFilter, FilterChips, SearchBox, SortMenu } from "./list-page-controls";
+import { getFilterOptions, getFilterValues, hasActiveFilters, type ListQuery } from "./list-page-query";
+import { getHeaderFormat, getListSlot, readCellValue, type TableRow } from "./table-columns";
+import { useListPageQuery } from "./use-list-page-query";
+
+export type ViewControls = {
+  config: ListPageConfig;
+  query: ListQuery;
+  replaceQuery: (query: ListQuery) => void;
+};
+
+export type ListPageProps<Row extends TableRow> = {
+  config: ListPageConfig;
+  /** Rows as your API returns them. Nested fields are read by key, like "customer.name". */
+  rows: Row[];
+  isLoading?: boolean;
+  initialQuery?: ListQuery;
+  learnMoreHref?: string;
+  /** The actions shown while rows are selected. They are yours: the page only lists them and reports the click. */
+  bulkActions?: BulkAction[];
+  onBulkAction?: (actionId: string, ids: string[]) => void;
+  /** The id of a row. Selection and onBulkAction use it. Defaults to the row's `id` field, then its position. */
+  getRowId?: (row: Row, index: number) => string;
+  /** Where the first column's link goes. Point it at the row's detail page. */
+  getRowHref?: (row: Row) => string;
+  /** The merchant clicked the primary action, "Create price list". Open your create page or form. */
+  onCreate?: () => void;
+  /** The merchant clicked "Export price lists". Not shown while there is nothing to export. */
+  onExport?: () => void;
+  /** The merchant clicked "Import price lists". */
+  onImport?: () => void;
+  /** Optional saved views. Pass the controls from the list-page-saved-views block. */
+  renderViewControls?: (controls: ViewControls) => ReactNode;
+};
+
+function readDefaultRowId(row: TableRow, index: number): string {
+  const id = readCellValue(row, "id");
+  return typeof id === "string" || typeof id === "number" ? String(id) : String(index);
+}
+
+// Two rows can share an id (a repeated row, or an API that sends one twice). Selection needs ids that differ.
+// The result is indexed by the row's position, so the same row object listed twice still gets two ids.
+function makeRowIdsUnique<Row extends TableRow>(
+  rows: readonly Row[],
+  getRowId: (row: Row, index: number) => string,
+): string[] {
+  const seenIds = new Set<string>();
+  return rows.map((row, index) => {
+    const id = getRowId(row, index);
+    let uniqueId = id;
+    for (let attempt = index; seenIds.has(uniqueId); attempt++) uniqueId = `${id}-${attempt}`;
+    seenIds.add(uniqueId);
+    return uniqueId;
+  });
+}
+
+export function ListPage<Row extends TableRow>({
+  config,
+  rows,
+  isLoading = false,
+  initialQuery,
+  learnMoreHref,
+  bulkActions = [],
+  onBulkAction,
+  getRowId = readDefaultRowId,
+  getRowHref,
+  onCreate,
+  onExport,
+  onImport,
+  renderViewControls,
+}: ListPageProps<Row>) {
+  const { resource, columns } = config;
+  const list = useListPageQuery(rows, config, initialQuery);
+  const { query, page, pageCount, pageIndexes, matchingCount, updateQuery, setFilter, replaceQuery, goToPage, clearAll } = list;
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const instanceId = useElementId("list-page");
+  const tableRef = useRef<HTMLElementTagNameMap["s-table"]>(null);
+  useWcEvent(tableRef, "nextpage", () => goToPage(page + 1));
+  useWcEvent(tableRef, "previouspage", () => goToPage(page - 1));
+
+  const rowIds = useMemo(() => makeRowIdsUnique(rows, getRowId), [rows, getRowId]);
+  const filterOptions = useMemo(
+    () => config.filters.map((filter) => getFilterOptions(filter, config, rows)),
+    [config, rows],
+  );
+
+  // A new search, filter, sort or page clears the selection, as the admin does (WRD-26).
+  useEffect(() => {
+    setSelectedIds([]);
+  }, [query]);
+
+  const isNothingYet = !isLoading && rows.length === 0;
+  const pageIds = pageIndexes.map((index) => rowIds[index]);
+  const areAllSelected = pageIndexes.length > 0 && selectedIds.length === pageIndexes.length;
+  const hasSearch = config.searchKeys.length > 0;
+  const shownFilters = config.filters.filter((_, index) => filterOptions[index].length > 0);
+  const emptyDescription = resource.emptyDescription ?? `${toSentenceCase(resource.plural)} you create show up here`;
+
+  function toggleRow(id: string): void {
+    setSelectedIds((current) =>
+      current.includes(id) ? current.filter((selectedId) => selectedId !== id) : [...current, id],
+    );
+  }
+
+  function runBulkAction(actionId: string): void {
+    onBulkAction?.(actionId, selectedIds);
+    setSelectedIds([]);
+  }
+
+  const filters = (
+    <s-stack slot="filters" direction="block" gap="small-200">
+      {renderViewControls?.({ config, query, replaceQuery })}
+      <s-grid gap="small-200" gridTemplateColumns={`${hasSearch ? "1fr " : ""}${"auto ".repeat(shownFilters.length + 1).trim()}`}>
+        {hasSearch && <SearchBox resource={resource} value={query.search} onChange={(search) => updateQuery({ search })} />}
+        {config.filters.map((filter, index) =>
+          filterOptions[index].length === 0 ? null : (
+            <ChoiceFilter
+              key={filter.key}
+              label={filter.label}
+              options={filterOptions[index]}
+              values={getFilterValues(query, filter.key)}
+              onChange={(values) => setFilter(filter.key, values)}
+            />
+          ),
+        )}
+        <SortMenu sorts={config.sorts} sortId={query.sort} onChange={(sort) => updateQuery({ sort })} />
+      </s-grid>
+      <FilterChips filters={config.filters} query={query} onChange={setFilter} onClearAll={clearAll} />
+    </s-stack>
+  );
+
+  return (
+    <s-page heading={toSentenceCase(resource.plural)} inlineSize="large">
+      <s-button slot="primary-action" variant="primary" onClick={onCreate}>
+        {`Create ${resource.singular}`}
+      </s-button>
+      {!isNothingYet && (
+        <s-button slot="secondary-actions" variant="secondary" onClick={onExport}>
+          {`Export ${resource.plural}`}
+        </s-button>
+      )}
+      <s-button slot="secondary-actions" variant="secondary" onClick={onImport}>
+        {`Import ${resource.plural}`}
+      </s-button>
+
+      <s-section padding={isNothingYet ? "base" : "none"} accessibilityLabel={toSentenceCase(resource.plural)}>
+        {isNothingYet ? (
+          <EmptyNothingYet
+            resource={resource}
+            emptyDescription={emptyDescription}
+            learnMoreHref={learnMoreHref}
+            onCreate={onCreate}
+          />
+        ) : (
+          <div className="relative">
+            {isLoading && <LoadingOverlay resource={resource} />}
+            <s-table
+              ref={tableRef}
+              paginate={pageCount > 1}
+              loading={isLoading}
+              hasPreviousPage={page > 1}
+              hasNextPage={page < pageCount}
+            >
+              {selectedIds.length > 0 ? (
+                <BulkBar
+                  config={config}
+                  actions={bulkActions}
+                  selectedCount={selectedIds.length}
+                  pageSize={pageIndexes.length}
+                  onAction={runBulkAction}
+                />
+              ) : (
+                filters
+              )}
+              <s-table-header-row>
+                {columns.map((column, index) => (
+                  <s-table-header
+                    key={column.key}
+                    listSlot={getListSlot(columns, index)}
+                    format={getHeaderFormat(column.format)}
+                  >
+                    {index === 0 ? (
+                      <s-stack direction="inline" gap="small" alignItems="center">
+                        <Checkbox
+                          label={`Select all ${resource.plural} on this page`}
+                          checked={areAllSelected}
+                          isIndeterminate={selectedIds.length > 0 && !areAllSelected}
+                          onToggle={() => setSelectedIds(areAllSelected ? [] : pageIds)}
+                        />
+                        <s-text>{column.label}</s-text>
+                      </s-stack>
+                    ) : (
+                      column.label
+                    )}
+                  </s-table-header>
+                ))}
+              </s-table-header-row>
+              <s-table-body>
+                {isLoading && <LoadingRows columnCount={columns.length} />}
+                {!isLoading && matchingCount === 0 && (
+                  <EmptyNoMatches resource={resource} isSearchOnly={!hasActiveFilters(query)} onClearAll={clearAll} />
+                )}
+                {pageIndexes.map((rowIndex) => {
+                  const row = rows[rowIndex];
+                  const id = rowIds[rowIndex];
+                  const checkboxId = `${instanceId}-row-${rowIndex}-checkbox`;
+                  return (
+                    <s-table-row key={id} clickDelegate={checkboxId}>
+                      {columns.map((column, index) => (
+                        <s-table-cell key={column.key}>
+                          {index === 0 ? (
+                            <s-stack direction="inline" gap="small" alignItems="center">
+                              <Checkbox
+                                id={checkboxId}
+                                label={`Select ${formatCellText(column, row)}`}
+                                checked={selectedIds.includes(id)}
+                                onToggle={() => toggleRow(id)}
+                              />
+                              <DataCell column={column} row={row} isPrimary href={getRowHref?.(row)} />
+                            </s-stack>
+                          ) : (
+                            <DataCell column={column} row={row} isPrimary={false} />
+                          )}
+                        </s-table-cell>
+                      ))}
+                    </s-table-row>
+                  );
+                })}
+              </s-table-body>
+            </s-table>
+          </div>
+        )}
+      </s-section>
+    </s-page>
+  );
+}
+```
+
+#### `components/list-page/list-page-cells.tsx`
+
+```tsx
+import { formatCellText, formatStatusLabel, isCellEmpty } from "./format-cell-value";
+import { type Resource } from "./list-page-types";
+import { PAGE_SIZE } from "./list-page-query";
+import { readCellValue, type BadgeTone, type TableColumn, type TableRow } from "./table-columns";
+
+const NEUTRAL_TONE: BadgeTone = "neutral";
+
+function StatusBadge({ column, row }: { column: TableColumn; row: TableRow }) {
+  const value = readCellValue(row, column.key);
+  const key = String(value);
+  const tone = column.statusTones && Object.hasOwn(column.statusTones, key) ? column.statusTones[key] : NEUTRAL_TONE;
+  return <s-badge tone={tone}>{formatStatusLabel(value)}</s-badge>;
+}
+
+// Long text truncates on purpose (DES-12). The cap is narrower on phones so a badge beside the name keeps its place.
+// The full text stays available on hover and to screen readers.
+// Without an href the name is plain text: a link to nowhere would trap keyboard focus and mislead screen readers.
+function PrimaryCell({ column, row, href }: { column: TableColumn; row: TableRow; href?: string }) {
+  const text = formatCellText(column, row);
+  return (
+    <div className="max-w-48 truncate sm:max-w-md" title={text}>
+      {href ? <s-link href={href}>{text}</s-link> : text}
+    </div>
+  );
+}
+
+function TextCell({ text }: { text: string }) {
+  return (
+    <div className="max-w-md truncate" title={text}>
+      {text}
+    </div>
+  );
+}
+
+/** The first column links to the row's page. Point `href` at your detail page. */
+export function DataCell({
+  column,
+  row,
+  isPrimary,
+  href,
+}: {
+  column: TableColumn;
+  row: TableRow;
+  isPrimary: boolean;
+  href?: string;
+}) {
+  if (column.format === "status" && !isCellEmpty(column, row)) return <StatusBadge column={column} row={row} />;
+  if (isPrimary) return <PrimaryCell column={column} row={row} href={href} />;
+  const text = formatCellText(column, row);
+  if (column.format === "text" || column.format === "long-text") return <TextCell text={text} />;
+  return <>{text}</>;
+}
+
+// Blank rows hold the table at page height while `loading` on s-table dims it.
+export function LoadingRows({ columnCount }: { columnCount: number }) {
+  return Array.from({ length: PAGE_SIZE }, (_, rowIndex) => (
+    <s-table-row key={rowIndex}>
+      {Array.from({ length: columnCount }, (_, cellIndex) => (
+        <s-table-cell key={cellIndex}>{" "}</s-table-cell>
+      ))}
+    </s-table-row>
+  ));
+}
+
+// s-table `loading` only dims its rows, so the spinner and its visible text are ours. Put it in a relative parent.
+export function LoadingOverlay({ resource }: { resource: Resource }) {
+  return (
+    <div role="status" className="absolute inset-x-0 top-0 z-10 flex items-center justify-center gap-2 pt-24">
+      <s-spinner size="base" accessibilityLabel={`Loading ${resource.plural}`} />
+      <s-text>{`Loading ${resource.plural}`}</s-text>
+    </div>
+  );
+}
+
+export function EmptyNothingYet({
+  resource,
+  emptyDescription,
+  learnMoreHref,
+  onCreate,
+}: {
+  resource: Resource;
+  emptyDescription: string;
+  learnMoreHref?: string;
+  onCreate?: () => void;
+}) {
+  return (
+    <s-empty-state heading={`Create your first ${resource.singular}`}>
+      <s-icon slot="graphic" type={resource.emptyIcon ?? "list-bulleted"} />
+      <s-text slot="subheading">{emptyDescription}</s-text>
+      {learnMoreHref && (
+        <s-button
+          slot="secondary-actions"
+          variant="secondary"
+          href={learnMoreHref}
+          accessibilityLabel={`Learn more about ${resource.plural}`}
+        >
+          Learn more
+        </s-button>
+      )}
+      <s-button slot="primary-action" variant="primary" onClick={onCreate}>
+        {`Create ${resource.singular}`}
+      </s-button>
+    </s-empty-state>
+  );
+}
+
+// Goes inside s-table-body. The table shows it by itself when there are no rows and it is not loading.
+export function EmptyNoMatches({
+  resource,
+  isSearchOnly,
+  onClearAll,
+}: {
+  resource: Resource;
+  isSearchOnly: boolean;
+  onClearAll: () => void;
+}) {
+  return (
+    <s-empty-state heading={isSearchOnly ? `No ${resource.plural} match that search` : `No ${resource.plural} match those filters`}>
+      <s-icon slot="graphic" type="search" />
+      <s-text slot="subheading">
+        {isSearchOnly ? "Try a different search term" : "Try changing the filters or the search term"}
+      </s-text>
+      <s-button slot="secondary-actions" variant="secondary" onClick={onClearAll}>
+        {isSearchOnly ? "Clear search" : "Clear all filters"}
+      </s-button>
+    </s-empty-state>
+  );
+}
+```
+
+#### `components/list-page/list-page-controls.tsx`
+
+```tsx
+import { useRef } from "react";
+
+import { useElementId, useWcEvent, useWcProperty } from "@/hooks/use-wc";
+
+import { type BulkAction, type ListFilter, type ListPageConfig, type Resource, type SortOption } from "./list-page-types";
+import { describeFilterChip, getFilterValues, type FilterOption, type ListQuery } from "./list-page-query";
+
+export function Checkbox({
+  id,
+  label,
+  checked,
+  isIndeterminate = false,
+  onToggle,
+}: {
+  id?: string;
+  label: string;
+  checked: boolean;
+  isIndeterminate?: boolean;
+  onToggle: () => void;
+}) {
+  const ref = useRef<HTMLElementTagNameMap["s-checkbox"]>(null);
+  useWcEvent(ref, "change", onToggle);
+  useWcProperty(ref, "s-checkbox", "checked", checked);
+  useWcProperty(ref, "s-checkbox", "indeterminate", isIndeterminate);
+  return <s-checkbox ref={ref} id={id} accessibilityLabel={label} />;
+}
+
+export function SearchBox({
+  resource,
+  value,
+  onChange,
+}: {
+  resource: Resource;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const fieldRef = useRef<HTMLElementTagNameMap["s-search-field"]>(null);
+  useWcEvent(fieldRef, "input", () => onChange(fieldRef.current?.value ?? ""));
+  useWcProperty(fieldRef, "s-search-field", "value", value);
+
+  return (
+    <s-search-field
+      ref={fieldRef}
+      label={`Search ${resource.plural}`}
+      labelAccessibilityVisibility="exclusive"
+      placeholder={`Search ${resource.plural}`}
+    />
+  );
+}
+
+// A button that opens a popover with a multi-select choice list, the way the admin's filter pills work.
+export function ChoiceFilter({
+  label,
+  options,
+  values,
+  onChange,
+}: {
+  label: string;
+  options: FilterOption[];
+  values: string[];
+  onChange: (values: string[]) => void;
+}) {
+  const id = useElementId("filter");
+  const listRef = useRef<HTMLElementTagNameMap["s-choice-list"]>(null);
+  useWcEvent(listRef, "change", () => onChange(listRef.current?.values ?? []));
+  useWcProperty(listRef, "s-choice-list", "values", values);
+
+  return (
+    <>
+      <s-button variant="secondary" commandFor={id}>
+        {label}
+      </s-button>
+      <s-popover id={id}>
+        <s-box padding="small">
+          <s-choice-list ref={listRef} label={label} name={id} multiple>
+            {options.map((option) => (
+              <s-choice key={option.value} value={option.value}>
+                {option.label}
+              </s-choice>
+            ))}
+          </s-choice-list>
+        </s-box>
+      </s-popover>
+    </>
+  );
+}
+
+export function SortMenu({
+  sorts,
+  sortId,
+  onChange,
+}: {
+  sorts: SortOption[];
+  sortId: string;
+  onChange: (sortId: string) => void;
+}) {
+  const menuId = useElementId("sort-menu");
+  const listRef = useRef<HTMLElementTagNameMap["s-choice-list"]>(null);
+  useWcEvent(listRef, "change", () => {
+    const [chosen] = listRef.current?.values ?? [];
+    if (chosen && sorts.some((option) => option.id === chosen)) onChange(chosen);
+  });
+  useWcProperty(listRef, "s-choice-list", "values", sortId === "" ? [] : [sortId]);
+
+  return (
+    <>
+      <s-button icon="sort" variant="secondary" accessibilityLabel="Sort" commandFor={menuId} />
+      <s-popover id={menuId}>
+        <s-box padding="small">
+          <s-choice-list ref={listRef} label="Sort by" name={`${menuId}-by`}>
+            {sorts.map((option) => (
+              <s-choice key={option.id} value={option.id}>
+                {option.label}
+              </s-choice>
+            ))}
+          </s-choice-list>
+        </s-box>
+      </s-popover>
+    </>
+  );
+}
+
+function RemovableChip({
+  label,
+  removeLabel,
+  onRemove,
+}: {
+  label: string;
+  removeLabel: string;
+  onRemove: () => void;
+}) {
+  const ref = useRef<HTMLElementTagNameMap["s-clickable-chip"]>(null);
+  useWcEvent(ref, "remove", onRemove);
+  return (
+    <s-clickable-chip ref={ref} removable accessibilityLabel={removeLabel}>
+      {label}
+    </s-clickable-chip>
+  );
+}
+
+export function FilterChips({
+  filters,
+  query,
+  onChange,
+  onClearAll,
+}: {
+  filters: ListFilter[];
+  query: ListQuery;
+  onChange: (filterKey: string, values: string[]) => void;
+  onClearAll: () => void;
+}) {
+  const activeFilters = filters.filter((filter) => getFilterValues(query, filter.key).length > 0);
+  if (activeFilters.length === 0) return null;
+  return (
+    <s-stack direction="inline" gap="small-200" alignItems="center">
+      {activeFilters.map((filter) => (
+        <RemovableChip
+          key={filter.key}
+          label={describeFilterChip(filter, getFilterValues(query, filter.key))}
+          removeLabel={`Remove ${filter.label.toLowerCase()} filter`}
+          onRemove={() => onChange(filter.key, [])}
+        />
+      ))}
+      <s-button variant="tertiary" onClick={onClearAll}>
+        Clear all
+      </s-button>
+    </s-stack>
+  );
+}
+
+function BulkButton({
+  action,
+  modalId,
+  onAction,
+}: {
+  action: BulkAction;
+  modalId: string;
+  onAction: (actionId: string) => void;
+}) {
+  if (action.isDestructive) {
+    return (
+      <s-button variant="secondary" tone="critical" commandFor={modalId}>
+        {action.label}
+      </s-button>
+    );
+  }
+  return (
+    <s-button variant="secondary" onClick={() => onAction(action.id)}>
+      {action.label}
+    </s-button>
+  );
+}
+
+// A destructive action asks first, and names what it will touch: "Delete 2 price lists".
+function ConfirmModal({
+  action,
+  modalId,
+  resource,
+  selectedCount,
+  onConfirm,
+}: {
+  action: BulkAction;
+  modalId: string;
+  resource: Resource;
+  selectedCount: number;
+  onConfirm: () => void;
+}) {
+  const heading = `${action.label} ${selectedCount} ${selectedCount === 1 ? resource.singular : resource.plural}`;
+  return (
+    <s-modal id={modalId} heading={heading}>
+      <s-text>This can’t be undone</s-text>
+      <s-button slot="secondary-actions" commandFor={modalId} command="--hide">
+        Cancel
+      </s-button>
+      <s-button slot="primary-action" variant="primary" tone="critical" commandFor={modalId} command="--hide" onClick={onConfirm}>
+        {heading}
+      </s-button>
+    </s-modal>
+  );
+}
+
+// Shown in the table's filters slot while rows are selected, in place of the search and filters.
+export function BulkBar({
+  config,
+  actions,
+  selectedCount,
+  pageSize,
+  onAction,
+}: {
+  config: ListPageConfig;
+  actions: BulkAction[];
+  selectedCount: number;
+  pageSize: number;
+  onAction: (actionId: string) => void;
+}) {
+  const { resource } = config;
+  const modalIdPrefix = useElementId("bulk-modal");
+  return (
+    <s-stack slot="filters" direction="inline" gap="base" alignItems="center" justifyContent="space-between">
+      <s-text type="strong">
+        {selectedCount} of {pageSize} selected
+      </s-text>
+      <s-stack direction="inline" gap="small-200">
+        {actions.map((action) => (
+          <BulkButton key={action.id} action={action} modalId={`${modalIdPrefix}-${action.id}`} onAction={onAction} />
+        ))}
+      </s-stack>
+      {actions
+        .filter((action) => action.isDestructive)
+        .map((action) => (
+          <ConfirmModal
+            key={action.id}
+            action={action}
+            modalId={`${modalIdPrefix}-${action.id}`}
+            resource={resource}
+            selectedCount={selectedCount}
+            onConfirm={() => onAction(action.id)}
+          />
+        ))}
+    </s-stack>
+  );
+}
+```
+
+#### `components/list-page/list-page-types.ts`
+
+```tsx
+import { type TableColumn } from "./table-columns";
+
+export type IconType = NonNullable<HTMLElementTagNameMap["s-icon"]["type"]>;
+
+export type Resource = {
+  /** What one row is, in lowercase, like "order". It words the actions and the empty state. */
+  singular: string;
+  /** What the rows are, in lowercase, like "orders". It words the heading, the search and the loading text. */
+  plural: string;
+  /** One sentence under "Create your first ..." in the empty state. */
+  emptyDescription?: string;
+  emptyIcon?: IconType;
+};
+
+export type ListFilterKind = "status" | "currency";
+
+/** A filter reads the field at `key`. A status filter lists the status column's values. A currency filter lists the codes found in the rows. */
+export type ListFilter = { key: string; label: string; kind: ListFilterKind };
+
+export type SortDirection = "asc" | "desc";
+
+/** `key` is the key of the column the option sorts by. */
+export type SortOption = { id: string; label: string; key: string; direction: SortDirection };
+
+export type ListPageConfig = {
+  resource: Resource;
+  columns: TableColumn[];
+  /** Search matches the text of these columns. */
+  searchKeys: string[];
+  filters: ListFilter[];
+  sorts: SortOption[];
+  /** The id of the sort option rows start in, or an empty string to keep the order the rows come in. */
+  defaultSortId: string;
+};
+
+/** Bulk actions are the app's. A destructive one asks for confirmation in a modal first. */
+export type BulkAction = { id: string; label: string; isDestructive?: boolean };
+```
+
+#### `components/list-page/list-page-query.ts`
+
+```tsx
+import { formatStatusLabel, formatText } from "./format-cell-value";
+import { type ListFilter, type ListPageConfig, type SortOption } from "./list-page-types";
+import {
+  isEmptyValue,
+  isMoneyValue,
+  readCellValue,
+  type TableColumn,
+  type TableRow,
+} from "./table-columns";
+
+export const PAGE_SIZE = 10;
+
+export type ListQuery = {
+  search: string;
+  /** The chosen values of each filter, by filter key. A filter with no entry is not applied. */
+  filters: Record<string, string[]>;
+  sort: string;
+  page: number;
+};
+
+export type FilterOption = { value: string; label: string };
+
+export function createDefaultQuery(config: ListPageConfig): ListQuery {
+  return { search: "", filters: {}, sort: config.defaultSortId, page: 1 };
+}
+
+export function getFilterValues(query: ListQuery, filterKey: string): string[] {
+  return Object.hasOwn(query.filters, filterKey) ? query.filters[filterKey] : [];
+}
+
+export function hasActiveFilters(query: ListQuery): boolean {
+  return Object.values(query.filters).some((values) => values.length > 0);
+}
+
+export function isSortId(config: ListPageConfig, value: string): boolean {
+  return config.sorts.some((option) => option.id === value);
+}
+
+function getSearchText(row: TableRow, searchKeys: readonly string[]): string {
+  return searchKeys
+    .map((key) => readCellValue(row, key))
+    .filter((value) => !isEmptyValue(value))
+    .map(formatText)
+    .join("\n")
+    .toLowerCase();
+}
+
+function matchesFilter(row: TableRow, filter: ListFilter, values: readonly string[]): boolean {
+  if (values.length === 0) return true;
+  const value = readCellValue(row, filter.key);
+  return typeof value === "string" && values.includes(value);
+}
+
+// Numbers sort as numbers, dates as moments, money by its amount and lists by their length. Empty values go last either way.
+function getSortValue(column: TableColumn, row: TableRow): number | string | null {
+  const value = readCellValue(row, column.key);
+  if (isEmptyValue(value)) return null;
+  if (column.format === "count") return Array.isArray(value) ? value.length : null;
+  if (column.format === "date") {
+    const time = typeof value === "string" ? Date.parse(value) : Number.NaN;
+    return Number.isNaN(time) ? null : time;
+  }
+  if (column.format === "number" || column.format === "money") {
+    const amount = Number(isMoneyValue(value) ? value.amount : value);
+    return Number.isNaN(amount) ? null : amount;
+  }
+  return formatText(value);
+}
+
+function compareValues(first: number | string, second: number | string): number {
+  if (typeof first === "number" && typeof second === "number") return first - second;
+  return String(first).localeCompare(String(second));
+}
+
+function sortRowIndexes(
+  rows: readonly TableRow[],
+  indexes: number[],
+  option: SortOption | undefined,
+  config: ListPageConfig,
+): number[] {
+  const column = config.columns.find((candidate) => candidate.key === option?.key);
+  if (!option || !column) return indexes;
+  const direction = option.direction === "asc" ? 1 : -1;
+  return [...indexes].sort((firstIndex, secondIndex) => {
+    const firstValue = getSortValue(column, rows[firstIndex]);
+    const secondValue = getSortValue(column, rows[secondIndex]);
+    if (firstValue === null || secondValue === null) {
+      return firstValue === secondValue ? 0 : firstValue === null ? 1 : -1;
+    }
+    return compareValues(firstValue, secondValue) * direction;
+  });
+}
+
+/**
+ * The positions in `rows` of the rows the query shows, in the order it shows them.
+ * Positions, not row objects, so the same object listed twice stays two rows.
+ */
+export function findMatchingRowIndexes(rows: readonly TableRow[], query: ListQuery, config: ListPageConfig): number[] {
+  const search = query.search.trim().toLowerCase();
+  const matching = rows.flatMap((row, index) => {
+    const isSearchMatch = !search || getSearchText(row, config.searchKeys).includes(search);
+    const isFilterMatch = config.filters.every((filter) => matchesFilter(row, filter, getFilterValues(query, filter.key)));
+    return isSearchMatch && isFilterMatch ? [index] : [];
+  });
+  return sortRowIndexes(rows, matching, config.sorts.find((option) => option.id === query.sort), config);
+}
+
+export function applyQuery<Row extends TableRow>(rows: Row[], query: ListQuery, config: ListPageConfig): Row[] {
+  return findMatchingRowIndexes(rows, query, config).map((index) => rows[index]);
+}
+
+export function getPageCount(matchingCount: number): number {
+  return Math.max(1, Math.ceil(matchingCount / PAGE_SIZE));
+}
+
+export function getPageRows<Row>(matchingRows: Row[], page: number): Row[] {
+  const safePage = Math.min(Math.max(page, 1), getPageCount(matchingRows.length));
+  return matchingRows.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+}
+
+function getDistinctStrings(rows: readonly TableRow[], key: string): string[] {
+  const values = rows.map((row) => readCellValue(row, key)).filter((value): value is string => typeof value === "string" && value !== "");
+  return Array.from(new Set(values));
+}
+
+/** A status filter lists every status the column knows, even one no row has yet. A currency filter lists the codes in the rows. */
+export function getFilterOptions(filter: ListFilter, config: ListPageConfig, rows: readonly TableRow[]): FilterOption[] {
+  if (filter.kind === "currency") {
+    return getDistinctStrings(rows, filter.key)
+      .sort()
+      .map((code) => ({ value: code, label: code }));
+  }
+  const column = config.columns.find((candidate) => candidate.key === filter.key);
+  const values = column?.statusTones ? Object.keys(column.statusTones) : getDistinctStrings(rows, filter.key);
+  return values.map((value) => ({ value, label: formatStatusLabel(value) }));
+}
+
+/** The text of a filter chip, like "Status: active, draft" or "Currency: USD". */
+export function describeFilterChip(filter: ListFilter, values: readonly string[]): string {
+  const shown = filter.kind === "status" ? values.map((value) => formatStatusLabel(value).toLowerCase()) : values;
+  return `${filter.label}: ${shown.join(", ")}`;
+}
+```
+
+#### `components/list-page/use-list-page-query.ts`
+
+```tsx
+import { useMemo, useState } from "react";
+
+import { type ListPageConfig } from "./list-page-types";
+import { createDefaultQuery, findMatchingRowIndexes, getPageCount, getPageRows, type ListQuery } from "./list-page-query";
+import { type TableRow } from "./table-columns";
+
+export type ListQueryChange = Partial<Pick<ListQuery, "search" | "sort">> & { filters?: Record<string, string[]> };
+
+export function useListPageQuery<Row extends TableRow>(rows: Row[], config: ListPageConfig, initialQuery?: ListQuery) {
+  const [query, setQuery] = useState<ListQuery>(() => initialQuery ?? createDefaultQuery(config));
+
+  // Positions in `rows`, so a row object that appears twice is still two rows.
+  const matchingIndexes = useMemo(() => findMatchingRowIndexes(rows, query, config), [rows, query, config]);
+  const pageCount = getPageCount(matchingIndexes.length);
+  const page = Math.min(query.page, pageCount);
+  const pageIndexes = useMemo(() => getPageRows(matchingIndexes, page), [matchingIndexes, page]);
+
+  // A new search, filter or sort sends the merchant back to page one.
+  function updateQuery(change: ListQueryChange): void {
+    setQuery((current) => ({ ...current, ...change, page: 1 }));
+  }
+
+  function replaceQuery(nextQuery: ListQuery): void {
+    setQuery({ ...nextQuery, page: 1 });
+  }
+
+  function goToPage(nextPage: number): void {
+    setQuery((current) => ({ ...current, page: nextPage }));
+  }
+
+  function setFilter(filterKey: string, values: string[]): void {
+    setQuery((current) => ({ ...current, filters: { ...current.filters, [filterKey]: values }, page: 1 }));
+  }
+
+  function clearAll(): void {
+    setQuery((current) => ({ ...current, search: "", filters: {}, page: 1 }));
+  }
+
+  return { query, page, pageCount, pageIndexes, matchingCount: matchingIndexes.length, updateQuery, setFilter, replaceQuery, goToPage, clearAll };
+}
+```
+
+#### `components/list-page/table-columns.ts`
+
+```tsx
+export const COLUMN_FORMATS = ["text", "long-text", "date", "money", "status", "number", "count"] as const;
+
+export type ColumnFormat = (typeof COLUMN_FORMATS)[number];
+
+export const BADGE_TONES = ["neutral", "info", "success", "warning", "critical"] as const;
+
+export type BadgeTone = (typeof BADGE_TONES)[number];
+
+export type TableColumn = {
+  /** Where the value sits in a row. Nested fields use dots, like "customer.name". */
+  key: string;
+  label: string;
+  format: ColumnFormat;
+  /** Money only: the key of the sibling field that holds the currency code, for rows whose amount is a plain number. */
+  currencyKey?: string;
+  /** Status only: the badge tone for each raw value. Values not listed get the neutral tone. */
+  statusTones?: Record<string, BadgeTone>;
+};
+
+export type TableRow = Record<string, unknown>;
+
+export type MoneyValue = { amount: number | string; currencyCode: string };
+
+export type ListSlot = "primary" | "secondary" | "labeled";
+
+export type HeaderFormat = "base" | "currency" | "numeric";
+
+export type Alignment = "start" | "end";
+
+const CURRENCY_CODE_PATTERN = /^[A-Z]{3}$/;
+const DECIMAL_PATTERN = /^-?\d+(\.\d+)?$/;
+
+export function isCurrencyCode(value: unknown): value is string {
+  return typeof value === "string" && CURRENCY_CODE_PATTERN.test(value);
+}
+
+export function isDecimalString(value: unknown): value is string {
+  return typeof value === "string" && DECIMAL_PATTERN.test(value);
+}
+
+export function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** The shape of Shopify's MoneyV2: an amount (a number, or a decimal string) and a three-letter currency code. */
+export function isMoneyValue(value: unknown): value is MoneyValue {
+  if (!isPlainObject(value)) return false;
+  const keys = Object.keys(value);
+  if (keys.length !== 2 || !keys.includes("amount") || !keys.includes("currencyCode")) return false;
+  const { amount, currencyCode } = value;
+  const isAmount = (typeof amount === "number" && Number.isFinite(amount)) || isDecimalString(amount);
+  return isAmount && isCurrencyCode(currencyCode);
+}
+
+export function isEmptyValue(value: unknown): boolean {
+  if (value === null || value === undefined) return true;
+  if (typeof value === "string") return value.trim() === "";
+  if (Array.isArray(value)) return false;
+  return isPlainObject(value) && Object.keys(value).length === 0;
+}
+
+/** Reads a field by its key. A key that is a field of the row itself wins, then the key is read as a path. */
+export function readCellValue(row: TableRow, key: string): unknown {
+  if (Object.hasOwn(row, key)) return row[key];
+  let current: unknown = row;
+  for (const segment of key.split(".")) {
+    if (!isPlainObject(current) || !Object.hasOwn(current, segment)) return undefined;
+    current = current[segment];
+  }
+  return current;
+}
+
+export function getAlignment(format: ColumnFormat): Alignment {
+  return format === "number" || format === "money" || format === "count" ? "end" : "start";
+}
+
+export function getHeaderFormat(format: ColumnFormat): HeaderFormat {
+  if (format === "money") return "currency";
+  return getAlignment(format) === "end" ? "numeric" : "base";
+}
+
+/** The first column is the title of a stacked row on mobile. The first status column goes under it. */
+export function getListSlot(columns: readonly TableColumn[], index: number): ListSlot {
+  if (index === 0) return "primary";
+  const firstStatusIndex = columns.findIndex((column) => column.format === "status");
+  return index === firstStatusIndex ? "secondary" : "labeled";
+}
+```
+
+#### `components/list-page/format-cell-value.ts`
+
+```tsx
+import {
+  isCurrencyCode,
+  isDecimalString,
+  isEmptyValue,
+  isMoneyValue,
+  isPlainObject,
+  readCellValue,
+  type TableColumn,
+  type TableRow,
+} from "./table-columns";
+
+export const NOT_SET = "Not set";
+
+const ACRONYMS: Record<string, string> = { id: "ID", sku: "SKU", url: "URL" };
+
+const DATE_PATTERN =
+  /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
+const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+const dateFormatters = new Map<string, Intl.DateTimeFormat>();
+
+function getDateFormatter(timeZone: string | undefined): Intl.DateTimeFormat {
+  const cacheKey = timeZone ?? "";
+  const cached = dateFormatters.get(cacheKey);
+  if (cached) return cached;
+  const formatter = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone });
+  dateFormatters.set(cacheKey, formatter);
+  return formatter;
+}
+
+const numberFormatter = new Intl.NumberFormat("en-US");
+const plainAmountFormatter = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const currencyFormatters = new Map<string, Intl.NumberFormat>();
+
+function getCurrencyFormatter(currencyCode: string): Intl.NumberFormat {
+  const cached = currencyFormatters.get(currencyCode);
+  if (cached) return cached;
+  const formatter = new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: currencyCode,
+    currencyDisplay: "narrowSymbol",
+  });
+  currencyFormatters.set(currencyCode, formatter);
+  return formatter;
+}
+
+/** Splits camelCase, snake_case, kebab-case and dotted text into lowercase words. */
+export function splitWords(text: string): string[] {
+  return text
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .split(/[\s._-]+/)
+    .filter((word) => word !== "")
+    .map((word) => word.toLowerCase());
+}
+
+/** "created_at" becomes "Created at". Only the first word and known acronyms are capitalised. */
+export function toSentenceCase(text: string): string {
+  return splitWords(text)
+    .map((word, index) => ACRONYMS[word] ?? (index === 0 ? word.charAt(0).toUpperCase() + word.slice(1) : word))
+    .join(" ");
+}
+
+/** An ISO 8601 date or date-time that is a real day, like 2024-12-11 or 2024-12-11T10:30:00Z. 2024-02-31 is not. */
+export function isIsoDate(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  const parts = DATE_PATTERN.exec(value);
+  if (!parts || Number.isNaN(Date.parse(value))) return false;
+  const [year, month, day, hour, minute, second] = parts.slice(1).map((part) => (part === undefined ? 0 : Number(part)));
+  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  return month >= 1 && month <= 12 && day >= 1 && day <= daysInMonth && hour <= 23 && minute <= 59 && second <= 59;
+}
+
+/**
+ * A date without a time is a calendar day, so it shows as that day everywhere.
+ * A date-time is an instant, so it shows on the day it falls in the viewer's time zone.
+ * `timeZone` is for tests and for apps that show a store's time zone. Leave it out to use the viewer's.
+ */
+export function formatDate(value: unknown, timeZone?: string): string {
+  if (typeof value !== "string") return formatText(value);
+  if (!isIsoDate(value)) return value;
+  const isDateOnly = DATE_ONLY_PATTERN.test(value);
+  return getDateFormatter(isDateOnly ? "UTC" : timeZone).format(new Date(value));
+}
+
+function toAmount(value: unknown): number | undefined {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  return isDecimalString(value) ? Number(value) : undefined;
+}
+
+/** The currency code goes after the amount, as in "$10,000.00 USD". Without a code, only the amount shows. */
+export function formatMoney(value: unknown, siblingCurrencyCode?: unknown): string {
+  const amount = isMoneyValue(value) ? toAmount(value.amount) : toAmount(value);
+  if (amount === undefined) return formatText(value);
+  const currencyCode = isMoneyValue(value) ? value.currencyCode : siblingCurrencyCode;
+  if (!isCurrencyCode(currencyCode)) return plainAmountFormatter.format(amount);
+  const parts = getCurrencyFormatter(currencyCode).formatToParts(amount);
+  // Currencies without a symbol of their own print their code in front. The code goes after the amount only.
+  const amountText = parts
+    .filter((part) => part.type !== "currency" || part.value !== currencyCode)
+    .map((part) => part.value)
+    .join("")
+    .trim();
+  return `${amountText} ${currencyCode}`;
+}
+
+export function formatNumber(value: unknown): string {
+  return typeof value === "number" && Number.isFinite(value) ? numberFormatter.format(value) : formatText(value);
+}
+
+export function formatCount(value: unknown): string {
+  return Array.isArray(value) ? numberFormatter.format(value.length) : formatNumber(value);
+}
+
+/** Text as it shows in a cell: strings as they are, booleans as Yes and No, lists joined, objects as JSON. */
+export function formatText(value: unknown): string {
+  if (typeof value === "string") return value;
+  if (typeof value === "boolean") return value ? "Yes" : "No";
+  if (Array.isArray(value)) {
+    return value.every((item) => typeof item === "string" || typeof item === "number")
+      ? value.join(", ")
+      : JSON.stringify(value);
+  }
+  if (isPlainObject(value)) return JSON.stringify(value);
+  return String(value);
+}
+
+export function formatStatusLabel(value: unknown): string {
+  return toSentenceCase(formatText(value));
+}
+
+/** An empty list counts as a value in a count column, and as empty everywhere else. */
+export function isCellEmpty(column: TableColumn, row: TableRow): boolean {
+  const value = readCellValue(row, column.key);
+  if (Array.isArray(value)) return value.length === 0 && column.format !== "count";
+  return isEmptyValue(value);
+}
+
+/** The text of one cell. Empty values read "Not set". */
+export function formatCellText(column: TableColumn, row: TableRow): string {
+  if (isCellEmpty(column, row)) return NOT_SET;
+  const value = readCellValue(row, column.key);
+  switch (column.format) {
+    case "date":
+      return formatDate(value);
+    case "money":
+      return formatMoney(value, column.currencyKey ? readCellValue(row, column.currencyKey) : undefined);
+    case "number":
+      return formatNumber(value);
+    case "count":
+      return formatCount(value);
+    case "status":
+      return formatStatusLabel(value);
+    case "text":
+    case "long-text":
+      return formatText(value);
+  }
+}
+```
+
+#### `components/list-page/price-list.ts`
+
+```tsx
+import { type BulkAction, type ListPageConfig } from "./list-page-types";
+
+// The sample resource of this template. Replace the type, the config and the bulk actions with your resource's.
+export type PriceListStatus = "active" | "draft" | "scheduled";
+
+export type PriceList = {
+  id: string;
+  name: string;
+  status: PriceListStatus;
+  customers: number | null;
+  currency: string | null;
+  updatedAt: string | null;
+};
+
+export const PRICE_LIST_CONFIG: ListPageConfig = {
+  resource: {
+    singular: "price list",
+    plural: "price lists",
+    emptyDescription:
+      "Price lists set the prices a group of customers pays. Create one, then add the customers who should see it.",
+    emptyIcon: "price-list",
+  },
+  columns: [
+    { key: "name", label: "Name", format: "text" },
+    {
+      key: "status",
+      label: "Status",
+      format: "status",
+      statusTones: { active: "success", draft: "neutral", scheduled: "info" },
+    },
+    { key: "customers", label: "Customers", format: "number" },
+    { key: "currency", label: "Currency", format: "text" },
+    { key: "updatedAt", label: "Last updated", format: "date" },
+  ],
+  searchKeys: ["name"],
+  filters: [
+    { key: "status", label: "Status", kind: "status" },
+    { key: "currency", label: "Currency", kind: "currency" },
+  ],
+  sorts: [
+    { id: "updated-desc", label: "Recently updated", key: "updatedAt", direction: "desc" },
+    { id: "name-asc", label: "Name, A–Z", key: "name", direction: "asc" },
+    { id: "name-desc", label: "Name, Z–A", key: "name", direction: "desc" },
+    { id: "customers-desc", label: "Most customers", key: "customers", direction: "desc" },
+  ],
+  defaultSortId: "updated-desc",
+};
+
+export const PRICE_LIST_BULK_ACTIONS: BulkAction[] = [
+  { id: "activate", label: "Activate" },
+  { id: "set-as-draft", label: "Set as draft" },
+  { id: "delete", label: "Delete", isDestructive: true },
+];
+```
+
+## Optional part: Saved views
+
+Add when merchants really save views and your backend can store them. Built the way Shopify's IndexFilters migration guide documents it.
+
+Install: `npx shadcn@latest add @extend-shopify/list-page-saved-views`
+
+#### `components/list-page/saved-views.tsx`
+
+```tsx
+"use client";
+
+import { useRef, useState } from "react";
+
+import { useElementId, useWcEvent, useWcProperty } from "@/hooks/use-wc";
+
+import { type ViewControls } from "./list-page";
+import {
+  ALL_VIEW_ID,
+  CUSTOM_VIEW_ID,
+  getAllViewParameters,
+  getSelectedViewId,
+  toViewParameters,
+  toViewQuery,
+  type SavedView,
+  type SavedViewParameters,
+} from "./saved-views-query";
+
+type PopoverElement = HTMLElementTagNameMap["s-popover"] & { hideOverlay: () => void };
+
+export type SavedViewsProps = ViewControls & {
+  views: SavedView[];
+  /** Persist the view through your backend. A view that only lives in the browser disappears on another device. */
+  onCreateView: (name: string, parameters: SavedViewParameters) => Promise<void>;
+};
+
+export function SavedViews({ config, query, replaceQuery, views, onCreateView }: SavedViewsProps) {
+  const createViewPopoverId = useElementId("create-view-popover");
+  const selectRef = useRef<HTMLElementTagNameMap["s-select"]>(null);
+  const popoverRef = useRef<PopoverElement>(null);
+  const nameFieldRef = useRef<HTMLElementTagNameMap["s-text-field"]>(null);
+  const [viewName, setViewName] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
+  const [hasSaveFailed, setHasSaveFailed] = useState(false);
+  const selectedViewId = getSelectedViewId(query, views, config);
+  const isNameMissing = viewName.trim() === "";
+
+  useWcProperty(selectRef, "s-select", "value", selectedViewId);
+  useWcProperty(nameFieldRef, "s-text-field", "value", viewName);
+  useWcEvent(selectRef, "change", () => {
+    const chosenId = selectRef.current?.value;
+    if (chosenId === ALL_VIEW_ID) {
+      replaceQuery(toViewQuery(getAllViewParameters(config)));
+      return;
+    }
+    const chosenView = views.find((view) => view.id === chosenId);
+    if (chosenView) replaceQuery(toViewQuery(chosenView.parameters));
+  });
+  useWcEvent(nameFieldRef, "input", () => {
+    setViewName(nameFieldRef.current?.value ?? "");
+    setHasSaveFailed(false);
+  });
+
+  function closePopover(): void {
+    popoverRef.current?.hideOverlay();
+    setViewName("");
+    setHasSaveFailed(false);
+  }
+
+  async function saveView(): Promise<void> {
+    if (isNameMissing) return;
+    setIsSaving(true);
+    try {
+      await onCreateView(viewName.trim(), toViewParameters(query));
+      closePopover();
+    } catch {
+      setHasSaveFailed(true);
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  return (
+    <s-stack direction="inline" gap="small-200" alignItems="center">
+      <s-select ref={selectRef} label="Saved view" labelAccessibilityVisibility="exclusive">
+        <s-option value={ALL_VIEW_ID}>{`All ${config.resource.plural}`}</s-option>
+        {selectedViewId === CUSTOM_VIEW_ID && <s-option value={CUSTOM_VIEW_ID}>Custom</s-option>}
+        {views.map((view) => (
+          <s-option key={view.id} value={view.id}>
+            {view.name}
+          </s-option>
+        ))}
+      </s-select>
+      {selectedViewId === CUSTOM_VIEW_ID && (
+        <s-button variant="tertiary" commandFor={createViewPopoverId}>
+          Save as view
+        </s-button>
+      )}
+      <s-popover ref={popoverRef} id={createViewPopoverId} inlineSize="320px">
+        <s-box padding="base">
+          <s-stack gap="base">
+            <s-text-field
+              ref={nameFieldRef}
+              label="View name"
+              error={hasSaveFailed ? "View couldn’t be saved" : undefined}
+            />
+            <s-button-group>
+              <s-button slot="secondary-actions" variant="secondary" onClick={closePopover}>
+                Cancel
+              </s-button>
+              <s-button
+                slot="primary-action"
+                variant="primary"
+                loading={isSaving}
+                disabled={isNameMissing}
+                onClick={saveView}
+              >
+                Save view
+              </s-button>
+            </s-button-group>
+            {isNameMissing && <s-text color="subdued">Enter a view name</s-text>}
+          </s-stack>
+        </s-box>
+      </s-popover>
+    </s-stack>
+  );
+}
+```
+
+#### `components/list-page/saved-views-query.ts`
+
+```tsx
+import { type ListPageConfig } from "./list-page-types";
+import { createDefaultQuery, type ListQuery } from "./list-page-query";
+
+export type SavedViewParameters = Omit<ListQuery, "page">;
+
+export type SavedView = {
+  id: string;
+  name: string;
+  parameters: SavedViewParameters;
+};
+
+export const ALL_VIEW_ID = "all";
+export const CUSTOM_VIEW_ID = "custom";
+
+export function getAllViewParameters(config: ListPageConfig): SavedViewParameters {
+  const { search, filters, sort } = createDefaultQuery(config);
+  return { search, filters, sort };
+}
+
+// A saved view keeps stable query values only: never a page, a cursor or a label.
+export function toViewParameters(query: ListQuery): SavedViewParameters {
+  return { search: query.search, filters: query.filters, sort: query.sort };
+}
+
+function hasSameItems(first: string[], second: string[]): boolean {
+  return first.length === second.length && first.every((item) => second.includes(item));
+}
+
+function getValues(filters: SavedViewParameters["filters"], key: string): string[] {
+  return Object.hasOwn(filters, key) ? filters[key] : [];
+}
+
+function hasSameFilters(first: SavedViewParameters["filters"], second: SavedViewParameters["filters"]): boolean {
+  const keys = new Set([...Object.keys(first), ...Object.keys(second)]);
+  return [...keys].every((key) => hasSameItems(getValues(first, key), getValues(second, key)));
+}
+
+function hasSameParameters(first: SavedViewParameters, second: SavedViewParameters): boolean {
+  return (
+    first.search.trim() === second.search.trim() &&
+    first.sort === second.sort &&
+    hasSameFilters(first.filters, second.filters)
+  );
+}
+
+// Changing a filter leaves the saved view, so the picker shows "Custom" until the query matches a view again.
+export function getSelectedViewId(query: ListQuery, views: SavedView[], config: ListPageConfig): string {
+  const parameters = toViewParameters(query);
+  if (hasSameParameters(parameters, getAllViewParameters(config))) return ALL_VIEW_ID;
+  const matchingView = views.find((view) => hasSameParameters(parameters, view.parameters));
+  return matchingView?.id ?? CUSTOM_VIEW_ID;
+}
+
+export function toViewQuery(parameters: SavedViewParameters): ListQuery {
+  return { ...parameters, page: 1 };
+}
+```

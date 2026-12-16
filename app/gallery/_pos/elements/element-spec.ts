@@ -1,0 +1,29 @@
+export interface KeywordPropSpec {
+  readonly type: "keyword";
+  /** The single-word keywords the types allow. The empty string, which means "not set", is always accepted. */
+  readonly values: readonly string[];
+  /** Words that only appear next to a keyword, such as `safe` in `safe center`. */
+  readonly modifiers?: readonly string[];
+  /** The most words one value may have. The types spell shorthand like `base none` as a union. */
+  readonly maxParts?: number;
+  /** Whether the types also allow a number followed by `px` or `%`. */
+  readonly allowsLength?: boolean;
+  readonly default?: string;
+}
+
+export interface PlainPropSpec {
+  readonly type: "string" | "boolean" | "number" | "object";
+  readonly default?: string | boolean | number;
+}
+
+export type PropSpec = KeywordPropSpec | PlainPropSpec;
+
+/** What one element accepts and fires, written from the 2026-10 types. The drift tests compare it with the package. */
+export interface ElementSpec {
+  readonly tag: string;
+  readonly props: Readonly<Record<string, PropSpec>>;
+  /** Lowercase event names, such as `rowclick`. Each one also gets an `on<event>` property. */
+  readonly events: readonly string[];
+  /** Named slots in kebab case. Every element also has a default slot. */
+  readonly slots: readonly string[];
+}

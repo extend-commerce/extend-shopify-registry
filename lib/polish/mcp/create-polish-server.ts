@@ -1,9 +1,9 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 
-import { checkDesign, DESIGN_LANGUAGES } from "../check-design/check-design";
-import { renderDesignFlags } from "../check-design/render-design-flags";
+import { DESIGN_LANGUAGES } from "../check-design/check-design";
 import { checkCopy } from "../check-copy";
+import { checkDesignText } from "../check-design-text";
 import { columnOverrideSchema } from "../fill-table/apply-column-overrides";
 import { fillTable, resourceSchema } from "../fill-table/fill-table";
 import { MAXIMUM_SAMPLE_ROWS } from "../fill-table/read-sample-rows";
@@ -11,11 +11,12 @@ import { appWordListSchema } from "../copy-check/app-word-list";
 import { COPY_ROLES } from "../copy-check/types";
 import { GET_RULES_TOPICS, getRules } from "../get-rules";
 import { getListTemplatesText, getTemplateText } from "../get-template";
-import { TEMPLATE_SURFACES } from "../templates/catalogue";
-import { renderStartHere } from "../start-here";
+import { OTHER_SURFACES_SECTION, renderStartHere } from "../start-here";
+import { answerForSurface, surfaceInputSchema } from "../surface";
 
 const MAXIMUM_STRING_LENGTH = 2000;
 const MAXIMUM_STRING_COUNT = 1000;
+const MAXIMUM_TARGET_LENGTH = 200;
 
 function textResult(text: string): { content: { type: "text"; text: string }[] } {
   return { content: [{ type: "text", text }] };
@@ -30,8 +31,12 @@ export function createPolishServer({ galleryOrigin }: { galleryOrigin: string })
       title: "Start here",
       description:
         "Call this first for any Shopify admin UI or copy. Returns the workflow, the component order and which MCP does what.",
+      inputSchema: { surface: surfaceInputSchema },
     },
-    () => textResult(renderStartHere()),
+    ({ surface }) =>
+      textResult(
+        answerForSurface(surface, renderStartHere, { omittedSurfaceSection: OTHER_SURFACES_SECTION }),
+      ),
   );
 
   server.registerTool(
@@ -40,9 +45,10 @@ export function createPolishServer({ galleryOrigin }: { galleryOrigin: string })
       title: "List templates",
       description:
         "List the page templates, each with when to use it and its gallery link. Pick one, then call get_template.",
-      inputSchema: { surface: z.enum(TEMPLATE_SURFACES).optional() },
+      inputSchema: { surface: surfaceInputSchema },
     },
-    ({ surface }) => textResult(getListTemplatesText(galleryOrigin, surface)),
+    ({ surface }) =>
+      textResult(answerForSurface(surface, (resolvedSurface) => getListTemplatesText(galleryOrigin, resolvedSurface))),
   );
 
   server.registerTool(
@@ -62,9 +68,9 @@ export function createPolishServer({ galleryOrigin }: { galleryOrigin: string })
       title: "Get rules",
       description:
         "Get design and copy rules as markdown, each with its ID, check type, reason and source. Pass a topic, or \"checklists\" for the copy and design questions to answer before handing work back.",
-      inputSchema: { topic: z.enum(GET_RULES_TOPICS) },
+      inputSchema: { topic: z.enum(GET_RULES_TOPICS), surface: surfaceInputSchema },
     },
-    ({ topic }) => textResult(getRules(topic)),
+    ({ topic, surface }) => textResult(answerForSurface(surface, (resolvedSurface) => getRules(topic, resolvedSurface))),
   );
 
   server.registerTool(
@@ -72,13 +78,22 @@ export function createPolishServer({ galleryOrigin }: { galleryOrigin: string })
     {
       title: "Check design",
       description:
-        "Check JSX, TSX or CSS text against the design lint rules. Returns each flag with rule ID, line, column, message and fix hint. Fix every flag, or justify it in the PR. Flags transition all, ease-in, scale(0) entrances, backdrop-filter, raw colours, ungated hover, page-load animation and durations outside 100 to 250 ms. Reads CSS, Tailwind v4 classes, style objects and CSS-in-JS text. Does not follow imports, variables or motion libraries.",
+        "Check JSX, TSX or CSS text against the design lint rules. Returns each flag with rule ID, line, column, message and fix hint. Fix every flag, or justify it in the PR. Flags transition all, ease-in, scale(0) entrances, backdrop-filter, raw colours, ungated hover, page-load animation and durations outside 100 to 250 ms. Reads CSS, Tailwind v4 classes, style objects and CSS-in-JS text. Does not follow imports, variables or motion libraries. With surface \"pos\" it checks POS UI extension code instead: components the target does not allow, a second tile or menu item button, the old React style, a modal with no heading, secrets in code and more. Pass target, the extension target of the file such as pos.home.tile.render, or the checks that need it are skipped. It reads JSX tags, not a full parse, so it does not follow imports, variables, spread props or components defined in other files.",
       inputSchema: {
         code: z.string().min(1).max(500_000),
         language: z.enum(DESIGN_LANGUAGES).optional(),
+        surface: surfaceInputSchema,
+        target: z
+          .string()
+          .max(MAXIMUM_TARGET_LENGTH)
+          .optional()
+          .describe("The extension target of the file, for example pos.home.tile.render. Only used with surface pos."),
       },
     },
-    ({ code, language }) => textResult(renderDesignFlags(checkDesign({ code, language }))),
+    ({ code, language, surface, target }) =>
+      textResult(
+        answerForSurface(surface, (resolvedSurface) => checkDesignText({ code, language, surface: resolvedSurface, target })),
+      ),
   );
 
   server.registerTool(
@@ -98,9 +113,11 @@ export function createPolishServer({ galleryOrigin }: { galleryOrigin: string })
           .min(1)
           .max(MAXIMUM_STRING_COUNT),
         appWordList: appWordListSchema.optional(),
+        surface: surfaceInputSchema,
       },
     },
-    ({ strings, appWordList }) => textResult(checkCopy({ strings, appWordList })),
+    ({ strings, appWordList, surface }) =>
+      textResult(answerForSurface(surface, (resolvedSurface) => checkCopy({ strings, appWordList, surface: resolvedSurface }))),
   );
 
   server.registerTool(

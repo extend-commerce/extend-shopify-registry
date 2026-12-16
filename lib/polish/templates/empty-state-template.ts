@@ -3,7 +3,7 @@ import { type TemplateEntry } from "./catalogue";
 export const EMPTY_STATE_TEMPLATE: TemplateEntry = {
   name: "empty-state",
   title: "Empty state",
-  surface: "admin app page",
+  surface: "admin",
   whenToUse:
     "A page, or a table, that has nothing to show: a resource nobody has created yet, a feature that needs setup first, or a search or filter that matched nothing. Use it for pages that are not list pages, and for tables you built yourself. The list page already has the nothing yet and no matches states built in, so do not add this template to a list page.",
   notes: [

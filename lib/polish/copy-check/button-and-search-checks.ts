@@ -29,6 +29,18 @@ export const checkButtonStartsWithActiveVerb: CopyCheck = ({ text, role }) => {
   ];
 };
 
+const BUTTONS_THAT_NAME_NO_ACTION = /^(?:ok|submit)$/i;
+
+export const checkButtonNamesTheAction: CopyCheck = ({ text, role }) => {
+  if (role !== "button" || !BUTTONS_THAT_NAME_NO_ACTION.test(text.original.trim())) return [];
+  return [
+    {
+      message: `The button says "${text.original.trim()}", which does not say what will happen.`,
+      fixHint: "Name the action: Save customer, Process payment.",
+    },
+  ];
+};
+
 const BUTTON_ENDING_PUNCTUATION = /[.!?:;,]["”’)]*\s*$|(?:\.{3}|…)\s*$/;
 
 export const checkButtonLabelForm: CopyCheck = ({ text, role }) => {

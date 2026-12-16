@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { readBuiltRulesMarkdown } from "../built-registry";
+import { POS_CHECKS } from "../check-pos/pos-checks";
 import { parseRulesMarkdown } from "../rules/parse-rules";
 import { appWordListSchema } from "./app-word-list";
 import { COPY_CHECKS, type CopyRuleId } from "./copy-checks";
@@ -27,15 +28,24 @@ const examplesByRule = Object.entries<RuleExamples>(RULE_EXAMPLES).flatMap(([rul
   isCopyRuleId(ruleId) ? [[ruleId, examples] as const] : [],
 );
 
+const COPY_LINT_TOPICS = ["copy", "pos components"] as const;
+
+// A copy lint rule is checked either by a string check here or, when it reads code, by a POS design check.
+function hasCheck(ruleId: string): boolean {
+  return ruleId in COPY_CHECKS || POS_CHECKS.some((check) => check.ruleId === ruleId);
+}
+
 function getCopyLintRuleIds(): string[] {
-  return parseRulesMarkdown(readBuiltRulesMarkdown("copy"), "copy")
-    .rules.filter((rule) => rule.check === "lint")
-    .map((rule) => rule.id);
+  return COPY_LINT_TOPICS.flatMap((topic) =>
+    parseRulesMarkdown(readBuiltRulesMarkdown(topic), topic)
+      .rules.filter((rule) => rule.check === "lint")
+      .map((rule) => rule.id),
+  );
 }
 
 describe("the copy lint rules", () => {
   it("each have a check, so a new lint rule cannot go unchecked", () => {
-    const uncheckedRuleIds = getCopyLintRuleIds().filter((ruleId) => !(ruleId in COPY_CHECKS));
+    const uncheckedRuleIds = getCopyLintRuleIds().filter((ruleId) => !hasCheck(ruleId));
 
     expect(uncheckedRuleIds).toEqual([]);
   });

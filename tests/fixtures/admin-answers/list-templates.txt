@@ -1,0 +1,38 @@
+# Templates
+
+Call get_template with a name to get the code.
+
+## list-page
+
+- Title: List page
+- Surface: admin app page
+- When to use: A page that lists one kind of resource that merchants search, filter, sort and act on in bulk, like price lists, orders or customers. Start every index route here.
+- Gallery: <origin>/gallery/list-page
+
+## detail-page
+
+- Title: Detail page
+- Surface: admin app page
+- When to use: A page for one resource that merchants view and edit, like a price list, an order or a customer. Editable sections go in the main column, and status and summaries in the sidebar. Start every details route here.
+- Gallery: <origin>/gallery/detail-page
+
+## settings-page
+
+- Title: Settings page
+- Surface: admin app page
+- When to use: The page where merchants configure how your app behaves: business details, notifications, connected accounts and tools. Every app has one. Start the settings route here.
+- Gallery: <origin>/gallery/settings-page
+
+## empty-state
+
+- Title: Empty state
+- Surface: admin app page
+- When to use: A page, or a table, that has nothing to show: a resource nobody has created yet, a feature that needs setup first, or a search or filter that matched nothing. Use it for pages that are not list pages, and for tables you built yourself. The list page already has the nothing yet and no matches states built in, so do not add this template to a list page.
+- Gallery: <origin>/gallery/empty-state
+
+## onboarding
+
+- Title: Onboarding
+- Surface: admin app page
+- When to use: The first thing a new merchant sees on your app's home page: a short checklist that gets them from install to a working app. Use it on the home page, above the rest of the home content. Do not use it for settings or for a feature tour.
+- Gallery: <origin>/gallery/onboarding

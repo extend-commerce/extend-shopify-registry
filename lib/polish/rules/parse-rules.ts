@@ -1,7 +1,7 @@
-import { ruleSchema, type RuleTopic, type RulesFile } from "./schema";
+import { RULE_ID_PATTERN, ruleSchema, type RuleTopic, type RulesFile } from "./schema";
 
-const RULE_HEADING = /^## ([A-Z]{3}-\d{2})$/;
-const FIELD_LINE = /^- (Check|Rule|Reason|Source): (.+)$/;
+const RULE_HEADING = /^## (.+)$/;
+const FIELD_LINE = /^- (Check|Surfaces|Rule|Reason|Source): (.+)$/;
 const SOURCE_LINK = /\[([^\]]+)\]\(([^)]+)\)/g;
 
 type RuleBlock = { id: string; lines: string[] };
@@ -11,7 +11,7 @@ function splitIntoBlocks(lines: string[]): { introLines: string[]; blocks: RuleB
   const blocks: RuleBlock[] = [];
   for (const line of lines.slice(1)) {
     const heading = RULE_HEADING.exec(line);
-    if (heading) {
+    if (heading && RULE_ID_PATTERN.test(heading[1])) {
       blocks.push({ id: heading[1], lines: [] });
       continue;
     }
@@ -38,6 +38,10 @@ function parseSources(sourceLine: string): { label: string; url: string }[] {
   }));
 }
 
+function parseSurfaces(surfacesLine: string | undefined): string[] | undefined {
+  return surfacesLine?.split(",").map((surface) => surface.trim());
+}
+
 export function parseRulesMarkdown(markdown: string, topic: RuleTopic): RulesFile {
   const { introLines, blocks } = splitIntoBlocks(markdown.split("\n"));
   const rules = blocks.map((block) => {
@@ -46,6 +50,7 @@ export function parseRulesMarkdown(markdown: string, topic: RuleTopic): RulesFil
       id: block.id,
       topic,
       check: fields.get("Check"),
+      surfaces: parseSurfaces(fields.get("Surfaces")),
       text: fields.get("Rule"),
       reason: fields.get("Reason"),
       sources: parseSources(fields.get("Source") ?? ""),

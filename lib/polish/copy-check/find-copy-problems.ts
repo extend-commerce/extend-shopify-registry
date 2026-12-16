@@ -1,4 +1,6 @@
 import { type BannedWord } from "../rules/banned-words";
+import { doesRuleApplyToSurface } from "../rules/rule-surfaces";
+import { type Surface } from "../surface";
 import { type AppWordList } from "./app-word-list";
 import { COPY_CHECKS } from "./copy-checks";
 import { createScrubber } from "./scrub-text";
@@ -11,6 +13,7 @@ export type FindCopyProblemsInput = {
   strings: CopyString[];
   bannedWords: BannedWord[];
   appWordList?: AppWordList;
+  surface?: Surface;
 };
 
 const RULE_CHECKS: [string, CopyCheck][] = Object.entries<CopyCheck>(COPY_CHECKS);
@@ -25,7 +28,13 @@ function removeDuplicates(problems: CopyProblem[]): CopyProblem[] {
   });
 }
 
-export function findCopyProblems({ strings, bannedWords, appWordList }: FindCopyProblemsInput): CopyStringReport[] {
+export function findCopyProblems({
+  strings,
+  bannedWords,
+  appWordList,
+  surface = "admin",
+}: FindCopyProblemsInput): CopyStringReport[] {
+  const surfaceChecks = RULE_CHECKS.filter(([ruleId]) => doesRuleApplyToSurface(ruleId, surface));
   const scrub = createScrubber(appWordList?.properNouns ?? []);
   return strings.map((string, index) => {
     const text = scrub(string.text);
@@ -34,7 +43,7 @@ export function findCopyProblems({ strings, bannedWords, appWordList }: FindCopy
       ruleId: BANNED_WORD_RULE_ID,
       ...violation,
     }));
-    const ruleProblems = RULE_CHECKS.flatMap(([ruleId, check]) =>
+    const ruleProblems = surfaceChecks.flatMap(([ruleId, check]) =>
       check(context).map((violation) => ({ ruleId, ...violation })),
     );
     return { text: string.text, role: string.role, problems: removeDuplicates([...bannedWordProblems, ...ruleProblems]) };

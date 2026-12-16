@@ -1,0 +1,25 @@
+{
+  "tileHeading": "Loyalty points",
+  "itemCount": {
+    "zero": "No items in cart",
+    "one": "{{count}} item in cart",
+    "other": "{{count}} items in cart"
+  },
+  "modalHeading": "Loyalty points",
+  "pointsHint": "Check the customer's balance before you apply a reward.",
+  "pointsBalance": "{{name}} has {{points}} points",
+  "checkPoints": "Check points",
+  "pointsLoaded": "Loaded points for {{name}}",
+  "loadFailed": "Points could not be loaded",
+  "loadFailedBody": "Check the connection, then try again. Message: {{message}}",
+  "showDetails": "Show tier details",
+  "detailsHeading": "Tier details",
+  "detailsBody": "{{name}} is on the {{tier}} tier.",
+  "back": "Back",
+  "resetPoints": "Reset points",
+  "resetHeading": "Reset points?",
+  "resetBody": "This sets the balance to zero.",
+  "resetConfirm": "Reset points",
+  "resetCancel": "Keep points",
+  "pointsReset": "Points reset for {{name}}"
+}

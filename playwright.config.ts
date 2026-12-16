@@ -12,7 +12,7 @@ export default defineConfig({
   use: { baseURL: BASE_URL, trace: "retain-on-failure" },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
-    command: `pnpm exec next dev --turbopack --port ${PORT}`,
+    command: `node scripts/build-pos-previews.mjs --with-fixture && pnpm exec next dev --turbopack --port ${PORT}`,
     url: `${BASE_URL}/gallery`,
     reuseExistingServer: true,
     timeout: 120_000,

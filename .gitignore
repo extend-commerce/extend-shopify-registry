@@ -40,6 +40,9 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# POS previews bundled by scripts/build-pos-previews.mjs
+/public/gallery-pos/
+
 # playwright
 /test-results/
 /playwright-report/

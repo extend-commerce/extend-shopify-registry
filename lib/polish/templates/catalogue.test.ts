@@ -5,7 +5,9 @@ import {
   buildInstallCommand,
   describeUnknownTemplate,
   findTemplate,
+  groupTemplatesBySurface,
   listTemplates,
+  SURFACE_LABELS,
   type TemplateEntry,
 } from "./catalogue";
 
@@ -13,7 +15,7 @@ function makeEntry(name: string): TemplateEntry {
   return {
     name,
     title: name,
-    surface: "admin app page",
+    surface: "admin",
     whenToUse: "When testing.",
     notes: [],
     sampleCopy: [],
@@ -44,7 +46,28 @@ describe("listTemplates", () => {
   });
 
   it("lists the templates of the surface asked for", () => {
-    expect(listTemplates(entries, "admin app page")).toHaveLength(2);
+    expect(listTemplates(entries, "admin")).toHaveLength(2);
+  });
+
+  it("lists nothing for a surface with no templates", () => {
+    expect(listTemplates(entries, "pos")).toEqual([]);
+  });
+});
+
+describe("groupTemplatesBySurface", () => {
+  const posEntry: TemplateEntry = { ...makeEntry("pos-smart-grid-tile"), surface: "pos" };
+
+  it("puts the admin templates first and the POS templates after them, whatever the order they were given in", () => {
+    const groups = groupTemplatesBySurface([posEntry, ...entries]);
+
+    expect(groups.map((group) => [group.heading, group.entries.map((entry) => entry.name)])).toEqual([
+      ["Admin", ["list-page", "detail-page"]],
+      ["POS", ["pos-smart-grid-tile"]],
+    ]);
+  });
+
+  it("leaves out a surface that has no templates", () => {
+    expect(groupTemplatesBySurface(entries).map((group) => group.heading)).toEqual(["Admin"]);
   });
 });
 
@@ -58,6 +81,15 @@ describe("describeUnknownTemplate", () => {
 });
 
 describe("buildAgentPrompt", () => {
+  it("tells an agent building for POS to call start_here with surface pos", () => {
+    const prompt = buildAgentPrompt({ ...entries[0], name: "pos-smart-grid-tile", surface: "pos" });
+
+    expect(prompt).not.toContain("\n");
+    expect(prompt).toBe(
+      'Build this extension from Polish\'s pos-smart-grid-tile template: call get_template with name "pos-smart-grid-tile" on the Polish MCP, then call start_here with surface "pos" and follow it.',
+    );
+  });
+
   it("is one line that names the template and tells the agent to call get_template", () => {
     const prompt = buildAgentPrompt(entries[0]);
 
@@ -70,5 +102,11 @@ describe("buildAgentPrompt", () => {
 describe("buildInstallCommand", () => {
   it("installs from the extend-shopify registry", () => {
     expect(buildInstallCommand("list-page")).toBe("npx shadcn@latest add @extend-shopify/list-page");
+  });
+});
+
+describe("SURFACE_LABELS", () => {
+  it("prints admin templates with the label they always had", () => {
+    expect(SURFACE_LABELS.admin).toBe("admin app page");
   });
 });

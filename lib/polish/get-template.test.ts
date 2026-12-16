@@ -21,6 +21,25 @@ describe("getListTemplatesText", () => {
   });
 });
 
+describe("getListTemplatesText for a surface", () => {
+  it("lists the admin templates for admin and for no surface alike", () => {
+    expect(getListTemplatesText(ORIGIN, "admin")).toBe(getListTemplatesText(ORIGIN));
+  });
+
+  it("lists the POS template for POS, with its targets, and no admin template", () => {
+    const text = getListTemplatesText(ORIGIN, "pos");
+
+    expect(text).toContain("## pos-smart-grid-tile");
+    expect(text).toContain("- Surface: pos");
+    expect(text).toContain("- Targets: pos.home.tile.render, pos.home.modal.render");
+    expect(text).not.toContain("## list-page");
+  });
+
+  it("does not list the POS template for admin", () => {
+    expect(getListTemplatesText(ORIGIN)).not.toContain("pos-smart-grid-tile");
+  });
+});
+
 describe("getTemplateText", () => {
   const text = getTemplateText("list-page", ORIGIN);
 
@@ -55,6 +74,102 @@ describe("getTemplateText", () => {
 
   it("throws for a template that does not exist, naming the ones that do", () => {
     expect(() => getTemplateText("checkout", ORIGIN)).toThrow(/Unknown template "checkout".*list-page/);
+  });
+});
+
+describe("getTemplateText for the POS smart grid tile", () => {
+  const text = getTemplateText("pos-smart-grid-tile", ORIGIN);
+
+  it("says it is a POS template and gives the prompt that passes surface pos", () => {
+    expect(text).toContain("Surface: pos");
+    expect(text).toContain('then call start_here with surface "pos" and follow it.');
+  });
+
+  it("gives the API version, the minimum POS version and a table of each target with its file", () => {
+    expect(text).toContain("- API version: 2026-10");
+    expect(text).toContain("- Minimum POS version: 10.19");
+    expect(text).toContain("| `pos.home.tile.render` | `~/extensions/pos-smart-grid-tile/src/Tile.tsx` |");
+    expect(text).toContain("| `pos.home.modal.render` | `~/extensions/pos-smart-grid-tile/src/Modal.tsx` |");
+  });
+
+  it("gives the config snippet and says the CLI writes the rest of the file", () => {
+    expect(text).toContain("Not installed: the Shopify CLI writes shopify.extension.toml");
+    expect(text).toContain('target = "pos.home.modal.render"');
+  });
+
+  it("says POS has no registry components and installs from the built item's URL", () => {
+    expect(text).toContain("None. POS extensions cannot use registry components, Tailwind or CSS.");
+    expect(text).toContain("Install: `npx shadcn@latest add http://polish.test/r/pos-smart-grid-tile.json`");
+  });
+
+  it("gives both code files and the locale file as JSON, each under its target path", () => {
+    expect(text).toContain("#### `~/extensions/pos-smart-grid-tile/src/Tile.tsx`");
+    expect(text).toContain("#### `~/extensions/pos-smart-grid-tile/src/Modal.tsx`");
+    expect(text).toContain("#### `~/extensions/pos-smart-grid-tile/locales/en.default.json`");
+    expect(text).toContain("```json");
+  });
+
+  it("ends with the validate call for each file with its exact target, then the checks with surface pos", () => {
+    const nextSteps = text.slice(text.indexOf("## Next steps"));
+
+    expect(nextSteps).toContain('`extensionTarget: "pos.home.tile.render"`');
+    expect(nextSteps).toContain('`extensionTarget: "pos.home.modal.render"`');
+    expect(nextSteps).toContain('`check_design` with `surface: "pos"` and `target: "pos.home.tile.render"`');
+    expect(nextSteps).toContain('Call `check_copy` with `surface: "pos"`');
+  });
+});
+
+describe("getTemplateText for the POS detail block", () => {
+  const text = getTemplateText("pos-detail-block", ORIGIN);
+
+  it("lists it for POS with its one target, and not for admin", () => {
+    expect(getListTemplatesText(ORIGIN, "pos")).toContain("- Targets: pos.customer-details.block.render");
+    expect(getListTemplatesText(ORIGIN)).not.toContain("pos-detail-block");
+  });
+
+  it("gives the target and file, the locale file and the config snippet", () => {
+    expect(text).toContain("| `pos.customer-details.block.render` | `~/extensions/pos-detail-block/src/Block.tsx` |");
+    expect(text).toContain("#### `~/extensions/pos-detail-block/locales/en.default.json`");
+    expect(text).toContain('target = "pos.customer-details.block.render"');
+  });
+
+  it("carries one line in the notes for each of the other block screens", () => {
+    expect(text).toContain("pos.product-details.block.render: read shopify.product");
+    expect(text).toContain("pos.register-details.block.render: read shopify.cashDrawer");
+  });
+
+  it("ends with validate for the block's exact target and both checks for POS", () => {
+    const nextSteps = text.slice(text.indexOf("## Next steps"));
+
+    expect(nextSteps).toContain('`extensionTarget: "pos.customer-details.block.render"`');
+    expect(nextSteps).toContain('`check_design` with `surface: "pos"` and `target: "pos.customer-details.block.render"`');
+  });
+});
+
+describe("getTemplateText for the POS form modal", () => {
+  const text = getTemplateText("pos-form-modal", ORIGIN);
+
+  it("lists it for POS with its one target, and not for admin", () => {
+    expect(getListTemplatesText(ORIGIN, "pos")).toContain("- Targets: pos.home.modal.render");
+    expect(getListTemplatesText(ORIGIN)).not.toContain("pos-form-modal");
+  });
+
+  it("gives the target and file, the locale file and the config snippet", () => {
+    expect(text).toContain("| `pos.home.modal.render` | `~/extensions/pos-form-modal/src/FormModal.tsx` |");
+    expect(text).toContain("#### `~/extensions/pos-form-modal/locales/en.default.json`");
+    expect(text).toContain('module = "./src/FormModal.tsx"');
+  });
+
+  it("says which customer the form is about, and that the extension needs a tile to open it", () => {
+    expect(text).toContain("shopify.cart.current.value.customer");
+    expect(text).toContain("the extension also needs a tile target");
+  });
+
+  it("ends with validate for the modal's exact target and both checks for POS", () => {
+    const nextSteps = text.slice(text.indexOf("## Next steps"));
+
+    expect(nextSteps).toContain('`extensionTarget: "pos.home.modal.render"`');
+    expect(nextSteps).toContain('`check_design` with `surface: "pos"` and `target: "pos.home.modal.render"`');
   });
 });
 
@@ -103,5 +218,28 @@ describe("the empty state and onboarding templates", () => {
     expect(text).not.toContain("@/registry/extend-shopify");
     expect(text).toContain("- @extend-shopify/use-wc");
     expect(text).toMatch(/## Rules it follows\n\n.*ONB-01/);
+  });
+});
+
+describe("getTemplateText for the POS list with search", () => {
+  const text = getTemplateText("pos-list-select", ORIGIN);
+
+  it("lists it for POS with its one target, and not for admin", () => {
+    expect(getListTemplatesText(ORIGIN, "pos")).toContain("- Targets: pos.home.modal.render");
+    expect(getListTemplatesText(ORIGIN)).not.toContain("pos-list-select");
+  });
+
+  it("gives the target and file, the locale file, the config snippet and the minimum POS version", () => {
+    expect(text).toContain("| `pos.home.modal.render` | `~/extensions/pos-list-select/src/ListModal.tsx` |");
+    expect(text).toContain("#### `~/extensions/pos-list-select/locales/en.default.json`");
+    expect(text).toContain('target = "pos.home.modal.render"');
+    expect(text).toContain("11.17.0");
+  });
+
+  it("ends with validate for the modal's exact target and both checks for POS", () => {
+    const nextSteps = text.slice(text.indexOf("## Next steps"));
+
+    expect(nextSteps).toContain('`extensionTarget: "pos.home.modal.render"`');
+    expect(nextSteps).toContain('`check_design` with `surface: "pos"` and `target: "pos.home.modal.render"`');
   });
 });
