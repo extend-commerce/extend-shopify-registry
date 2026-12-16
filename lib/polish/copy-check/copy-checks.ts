@@ -1,6 +1,5 @@
 import {
   checkButtonLabelForm,
-  checkButtonNamesTheAction,
   checkButtonStartsWithActiveVerb,
   checkMenuActionOrder,
   checkSearchPlaceholder,
@@ -94,7 +93,6 @@ export const COPY_CHECKS = {
   "FRM-16": checkEllipsisInPlaceholder,
   "ERR-15": checkScaryErrorWords,
   "ERR-16": checkHumourAndIdioms,
-  "POS-ACT-01": checkButtonNamesTheAction,
 } satisfies Record<string, CopyCheck>;
 
 export type CopyRuleId = keyof typeof COPY_CHECKS;

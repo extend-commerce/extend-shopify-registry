@@ -94,13 +94,10 @@ describe("the rules", () => {
     expect(renderRulesMarkdown(topic, parseRulesMarkdown(markdown, topic))).toBe(markdownWithoutSurfaces);
   });
 
-  it("are for the admin unless a Surfaces line says otherwise, and POS rules are for POS only", () => {
-    const rules = parseAllRules();
-    const surfaceListOf = (isPosRule: boolean): Set<string> =>
-      new Set(rules.filter((rule) => rule.id.startsWith("POS-") === isPosRule).map((rule) => rule.surfaces.join(",")));
+  it("are all for the admin", () => {
+    const surfaceLists = parseAllRules().map((rule) => rule.surfaces.join(","));
 
-    expect([...surfaceListOf(false)].sort()).toEqual(["admin", "admin,pos"]);
-    expect([...surfaceListOf(true)]).toEqual(["pos"]);
+    expect(new Set(surfaceLists)).toEqual(new Set(["admin"]));
   });
 
   it("have a unique ID each across every topic", () => {

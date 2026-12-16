@@ -6,12 +6,6 @@ import { buildAgentPrompt, findTemplate } from "@/lib/polish/templates/catalogue
 import { REGISTERED_TEMPLATES } from "@/lib/polish/templates/registered-templates";
 import { readRuleSummaries } from "@/lib/polish/templates/rule-summaries";
 
-import { PosTemplatePage } from "../../_pos/pos-template-page";
-import { PosFramedPreview } from "../../_pos/frames/pos-framed-preview";
-import { parsePosDevice } from "../../_pos/frames/pos-device";
-import { parseLookMode } from "../../_pos/look/pos-look-tokens";
-import { findPosScenario } from "../../_pos/scenarios/find-pos-scenario";
-import { findScenarioState, firstSearchValue } from "../../_pos/scenarios/pos-scenario";
 import { type CodePanelFile } from "../../_components/code-panel";
 import { RulesSection } from "../../_components/rules-section";
 import { TemplateWorkbench } from "../../_components/template-workbench";
@@ -30,23 +24,6 @@ export default async function TemplatePage({
   searchParams: Promise<SearchParamValues>;
 }) {
   const { template } = await params;
-  const posScenario = await findPosScenario(template);
-  const posEntry = findTemplate(REGISTERED_TEMPLATES, template);
-  if (posScenario && posEntry?.surface === "pos") {
-    return <PosTemplatePage entry={posEntry} scenario={posScenario} query={await searchParams} />;
-  }
-  if (posScenario) {
-    const posQuery = await searchParams;
-    return (
-      <PosFramedPreview
-        name={template}
-        states={posScenario.states}
-        initialState={findScenarioState(posScenario, firstSearchValue(posQuery.state)).key}
-        initialDevice={parsePosDevice(firstSearchValue(posQuery.device))}
-        initialMode={parseLookMode(firstSearchValue(posQuery.mode))}
-      />
-    );
-  }
   const entry = findTemplate(REGISTERED_TEMPLATES, template);
   const definition = PREVIEW_DEFINITIONS[template];
   if (!entry || !definition) notFound();
@@ -90,7 +67,7 @@ export default async function TemplatePage({
         initialWidth={parseWidth(query.width)}
       />
 
-      <RulesSection rules={rules} idColumn="short" />
+      <RulesSection rules={rules} />
     </>
   );
 }

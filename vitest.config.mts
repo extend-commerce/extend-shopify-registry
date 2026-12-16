@@ -14,7 +14,6 @@ export default defineConfig({
         extends: true,
         test: {
           name: "unit",
-          globalSetup: ["app/gallery/_pos/runtime/build-fixture-bundles.global-setup.ts"],
           include: [
             "app/**/*.test.{ts,tsx}",
             "lib/**/*.test.ts",

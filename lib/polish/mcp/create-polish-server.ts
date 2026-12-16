@@ -11,12 +11,11 @@ import { appWordListSchema } from "../copy-check/app-word-list";
 import { COPY_ROLES } from "../copy-check/types";
 import { GET_RULES_TOPICS, getRules } from "../get-rules";
 import { getListTemplatesText, getTemplateText } from "../get-template";
-import { OTHER_SURFACES_SECTION, renderStartHere } from "../start-here";
+import { renderStartHere } from "../start-here";
 import { answerForSurface, surfaceInputSchema } from "../surface";
 
 const MAXIMUM_STRING_LENGTH = 2000;
 const MAXIMUM_STRING_COUNT = 1000;
-const MAXIMUM_TARGET_LENGTH = 200;
 
 function textResult(text: string): { content: { type: "text"; text: string }[] } {
   return { content: [{ type: "text", text }] };
@@ -33,10 +32,7 @@ export function createPolishServer({ galleryOrigin }: { galleryOrigin: string })
         "Call this first for any Shopify admin UI or copy. Returns the workflow, the component order and which MCP does what.",
       inputSchema: { surface: surfaceInputSchema },
     },
-    ({ surface }) =>
-      textResult(
-        answerForSurface(surface, renderStartHere, { omittedSurfaceSection: OTHER_SURFACES_SECTION }),
-      ),
+    ({ surface }) => textResult(answerForSurface(surface, renderStartHere)),
   );
 
   server.registerTool(
@@ -78,22 +74,15 @@ export function createPolishServer({ galleryOrigin }: { galleryOrigin: string })
     {
       title: "Check design",
       description:
-        "Check JSX, TSX or CSS text against the design lint rules. Returns each flag with rule ID, line, column, message and fix hint. Fix every flag, or justify it in the PR. Flags transition all, ease-in, scale(0) entrances, backdrop-filter, raw colours, ungated hover, page-load animation and durations outside 100 to 250 ms. Reads CSS, Tailwind v4 classes, style objects and CSS-in-JS text. Does not follow imports, variables or motion libraries. With surface \"pos\" it checks POS UI extension code instead: components the target does not allow, a second tile or menu item button, the old React style, a modal with no heading, secrets in code and more. Pass target, the extension target of the file such as pos.home.tile.render, or the checks that need it are skipped. It reads JSX tags, not a full parse, so it does not follow imports, variables, spread props or components defined in other files.",
+        "Check JSX, TSX or CSS text against the design lint rules. Returns each flag with rule ID, line, column, message and fix hint. Fix every flag, or justify it in the PR. Flags transition all, ease-in, scale(0) entrances, backdrop-filter, raw colours, ungated hover, page-load animation and durations outside 100 to 250 ms. Reads CSS, Tailwind v4 classes, style objects and CSS-in-JS text. Does not follow imports, variables or motion libraries.",
       inputSchema: {
         code: z.string().min(1).max(500_000),
         language: z.enum(DESIGN_LANGUAGES).optional(),
         surface: surfaceInputSchema,
-        target: z
-          .string()
-          .max(MAXIMUM_TARGET_LENGTH)
-          .optional()
-          .describe("The extension target of the file, for example pos.home.tile.render. Only used with surface pos."),
       },
     },
-    ({ code, language, surface, target }) =>
-      textResult(
-        answerForSurface(surface, (resolvedSurface) => checkDesignText({ code, language, surface: resolvedSurface, target })),
-      ),
+    ({ code, language, surface }) =>
+      textResult(answerForSurface(surface, (resolvedSurface) => checkDesignText({ code, language, surface: resolvedSurface }))),
   );
 
   server.registerTool(

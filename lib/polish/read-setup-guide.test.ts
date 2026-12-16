@@ -1,6 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-
 import { describe, expect, it } from "vitest";
 
 import { GUIDE_MCP_ORIGIN, GUIDE_REGISTRY_ORIGIN, applyOrigin } from "./guide-origin";
@@ -25,30 +22,11 @@ describe("readSetupGuide", () => {
 
   it("reads the shared config with all three servers and the line for the agent's instructions", () => {
     expect(Object.keys(JSON.parse(guide.sharedConfigJson).mcpServers)).toEqual(["polish", "shopify-dev-mcp", "shadcn"]);
-    expect(guide.agentInstruction).toBe(
-      "For any Shopify UI or copy, call Polish's `start_here` first and pass surface \"admin\" or \"pos\" for the app you are building for.",
-    );
-  });
-
-  it("reads the POS section: what POS is, the two Dev MCP calls and the note about data sent to Shopify", () => {
-    expect(guide.pos.intro).toContain('surface "pos"');
-    expect(guide.pos.devMcpSteps).toHaveLength(3);
-    expect(guide.pos.devMcpSteps[0]).toContain('`learn_shopify_api` with `api: "pos-ui"`');
-    expect(guide.pos.devMcpSteps[1]).toContain("`validate`");
-    expect(guide.pos.telemetryNote).toContain("send tool inputs and results to Shopify");
-    expect(guide.pos.telemetryNote).toContain("OPT_OUT_INSTRUMENTATION=true");
+    expect(guide.agentInstruction).toBe("For any UI or copy, call Polish's `start_here` tool first.");
   });
 
   it("fails loudly when the guide loses a block the page shows", () => {
     expect(() => parseSetupGuide("# Set up\n")).toThrow(/no bash block/);
-  });
-
-  it("fails loudly when the POS section has no steps or no note about data sent to Shopify", () => {
-    const guide = readFileSync(join(process.cwd(), "docs", "polish-setup.md"), "utf8");
-
-    expect(() => parseSetupGuide(guide.replace("## 6. Build for POS", "## 6. Something else"))).toThrow(/no section 6 for POS/);
-    expect(() => parseSetupGuide(guide.replace(/^\d+\. .*`.*$/gm, ""))).toThrow(/no numbered Dev MCP steps/);
-    expect(() => parseSetupGuide(guide.replace("### The Dev MCP sends data to Shopify", "### Something else"))).toThrow(/no note about the Dev MCP sending data/);
   });
 });
 

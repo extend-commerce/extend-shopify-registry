@@ -10,5 +10,5 @@ export type CheckCopyInput = { strings: CopyString[]; appWordList?: AppWordList;
 
 export function checkCopy({ strings, appWordList, surface = "admin" }: CheckCopyInput): string {
   const bannedWords = parseBannedWords(readBuiltBannedWordsJson());
-  return renderCopyReport(findCopyProblems({ strings, bannedWords, appWordList, surface }), surface);
+  return renderCopyReport(findCopyProblems({ strings, bannedWords, appWordList, surface }));
 }

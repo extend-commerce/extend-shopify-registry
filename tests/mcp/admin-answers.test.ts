@@ -10,8 +10,7 @@ const FIXTURE_DIRECTORY = fileURLToPath(new URL("../fixtures/admin-answers/", im
 const ORIGIN_PLACEHOLDER = "<origin>";
 
 // What an answer to a call with no surface adds after the admin body. The fixtures hold the body only.
-const OTHER_SURFACES_SECTION = '\n## Other surfaces\n\nPOS: call start_here with surface "pos".\n';
-const OMITTED_SURFACE_FOOTER = '\nNo surface given, so this is the admin answer. For POS, pass surface "pos".\n';
+const OMITTED_SURFACE_FOOTER = "\nNo surface given, so this is the admin answer.\n";
 
 let client: PolishClient;
 
@@ -26,9 +25,7 @@ function removeOptionalSuffix(text: string, suffix: string): string {
 }
 
 function toAdminBody(answer: string, origin: string): string {
-  const withoutFooter = removeOptionalSuffix(answer, OMITTED_SURFACE_FOOTER);
-  const withoutOtherSurfaces = removeOptionalSuffix(withoutFooter, OTHER_SURFACES_SECTION);
-  return withoutOtherSurfaces.replaceAll(origin, ORIGIN_PLACEHOLDER);
+  return removeOptionalSuffix(answer, OMITTED_SURFACE_FOOTER).replaceAll(origin, ORIGIN_PLACEHOLDER);
 }
 
 beforeAll(async () => {
