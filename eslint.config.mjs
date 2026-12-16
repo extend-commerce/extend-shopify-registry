@@ -10,8 +10,6 @@ const compat = new FlatCompat({
 });
 
 const eslintConfig = [
-  // The POS templates are Preact, with their own tsconfig. They are checked by the template tests.
-  { ignores: ["registry/extend-shopify/pos/**"] },
   ...compat.extends("next/core-web-vitals", "next/typescript"),
 ];
 

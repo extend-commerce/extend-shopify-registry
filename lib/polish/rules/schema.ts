@@ -2,8 +2,8 @@ import { z } from "zod";
 
 import { SURFACES } from "../surface";
 
-/** Admin rule IDs look like GRM-02. POS rule IDs look like POS-TGT-01. */
-export const RULE_ID_PATTERN = /^(?:POS-)?[A-Z]{3}-\d{2}$/;
+/** Rule IDs look like GRM-02. */
+export const RULE_ID_PATTERN = /^[A-Z]{3}-\d{2}$/;
 
 export const RULE_TOPICS = [
   "copy",
@@ -14,9 +14,6 @@ export const RULE_TOPICS = [
   "errors",
   "empty states",
   "onboarding",
-  "pos targets",
-  "pos components",
-  "pos device",
 ] as const;
 
 export type RuleTopic = (typeof RULE_TOPICS)[number];
@@ -45,8 +42,7 @@ export type RulesFile = {
 };
 
 export function getTopicTitle(topic: RuleTopic): string {
-  const title = topic.startsWith("pos ") ? `POS${topic.slice(3)}` : `${topic[0].toUpperCase()}${topic.slice(1)}`;
-  return `${title} rules`;
+  return `${topic[0].toUpperCase()}${topic.slice(1)} rules`;
 }
 
 export function getRulesItemName(topic: RuleTopic): string {

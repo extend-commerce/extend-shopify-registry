@@ -4,29 +4,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { readSetupGuide } from "@/lib/polish/read-setup-guide";
 
 const GUIDE_URL = "https://github.com/extend-commerce/extend-shopify-registry/blob/main/docs/polish-setup.md";
-
-const INLINE_CODE_PATTERN = /(`[^`]+`)/g;
-
-// The guide marks inline code with backticks. The page draws it as code and everything else as text.
-function InlineText({ text }: { text: string }) {
-  return (
-    <>
-      {text.split(INLINE_CODE_PATTERN).map((part, index) =>
-        part.startsWith("`") ? (
-          <code key={index} className="text-[0.8125rem]">
-            {part.slice(1, -1)}
-          </code>
-        ) : (
-          part
-        ),
-      )}
-    </>
-  );
-}
-
-function formatStepNumber(index: number): string {
-  return `${index + 1}.`;
-}
+const DEV_MCP_OPT_OUT_URL = `${GUIDE_URL}#the-dev-mcp-sends-data-to-shopify`;
 
 const HEADING_CLASS = "text-[0.9375rem] font-(--es-font-weight-bold)";
 
@@ -79,6 +57,12 @@ export default function SetupPage() {
         <h2 className={HEADING_CLASS}>Connect the other 2 MCPs</h2>
         <p>Add the Shopify Dev MCP:</p>
         <CodeBlock code={guide.shopifyDevAddCommand} />
+        <p className="text-(color:--es-text-secondary)">
+          The Dev MCP sends tool inputs and results to Shopify. Check what your team wants first, then read{" "}
+          <a className="text-(color:--es-text-link) fine-hover:underline" href={DEV_MCP_OPT_OUT_URL}>
+            how to opt out
+          </a>
+        </p>
         <p>Add the shadcn MCP. It needs shadcn initialized in your app:</p>
         <CodeBlock code={guide.shadcnInitCommand} />
         <p>Register our registry so the shadcn MCP can find our components:</p>
@@ -89,29 +73,10 @@ export default function SetupPage() {
         <h2 className={HEADING_CLASS}>Tell your agent to use Polish</h2>
         <p>Add this line to your app repo&apos;s CLAUDE.md or AGENTS.md:</p>
         <CodeBlock lang="md" overflow="wrap" code={guide.agentInstruction} />
-        <p className="text-(color:--es-text-secondary)">This one line works for admin pages and for POS extensions</p>
-      </Section>
-
-      <Section>
-        <h2 className={HEADING_CLASS}>Building for POS</h2>
-        <p>
-          <InlineText text={guide.pos.intro} />
-        </p>
-        <p className="font-(--es-font-weight-medium)">The checks your agent runs</p>
-        <div role="list" className="flex flex-col gap-2">
-          {guide.pos.devMcpSteps.map((step, index) => (
-            <p key={step} role="listitem">
-              <span className="font-(--es-font-weight-medium)">{formatStepNumber(index)}</span> <InlineText text={step} />
-            </p>
-          ))}
-        </div>
-        <p className="text-(color:--es-text-secondary)">
-          <InlineText text={guide.pos.telemetryNote} />
-        </p>
       </Section>
 
       <a className="w-fit text-(color:--es-text-link) fine-hover:underline" href={GUIDE_URL}>
-        Read the full setup guide for the design skills, the app word list and the opt-out steps
+        Read the full setup guide for the design skills and the app word list
       </a>
 
       <SiteFooter />

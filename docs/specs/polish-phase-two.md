@@ -1,3 +1,5 @@
+POS was removed from Polish on 2026-12-16 because its look was built from guesses and did not match the real POS app.
+
 Spec for Polish phase two: POS. Every decision here comes from the map, [Polish phase two: POS](https://github.com/extend-commerce/extend-shopify-registry/issues/27), and its five research tickets, #28 to #32. Phase one is [the phase one spec](https://github.com/extend-commerce/extend-shopify-registry/issues/15). Where a research note says "unverified", this spec says so too and tells the builder how to settle it.
 
 Research notes (branches `research/pos-guidelines`, `research/pos-components`, `research/pos-screens`, `research/mcp-surfaces`, `research/pos-look`, each with one file under `docs/research/`) are inputs. Read the one a ticket touches. Do not copy their tables into this repo. Take what the ticket says and cite the source URL.

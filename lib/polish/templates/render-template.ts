@@ -13,17 +13,13 @@ export type TemplateCode = {
   optionalParts: { part: TemplatePart; files: RenderedCodeFile[] }[];
 };
 
-export function renderBulletList(items: readonly string[]): string {
+function renderBulletList(items: readonly string[]): string {
   return items.map((item) => `- ${item}`).join("\n");
 }
 
-function pickCodeLanguage(target: string): string {
-  return target.endsWith(".json") ? "json" : "tsx";
-}
-
-export function renderCodeFiles(files: readonly RenderedCodeFile[]): string {
+function renderCodeFiles(files: readonly RenderedCodeFile[]): string {
   return files
-    .map((file) => ["#### `" + file.target + "`", "", "```" + pickCodeLanguage(file.target), file.content.trimEnd(), "```", ""].join("\n"))
+    .map((file) => ["#### `" + file.target + "`", "", "```tsx", file.content.trimEnd(), "```", ""].join("\n"))
     .join("\n");
 }
 
@@ -36,18 +32,17 @@ export function renderTemplateList(entries: readonly TemplateEntry[], galleryOri
       `- Surface: ${SURFACE_LABELS[entry.surface]}`,
       `- When to use: ${entry.whenToUse}`,
       `- Gallery: ${galleryOrigin}${entry.galleryPath}`,
-      ...(entry.pos ? [`- Targets: ${entry.pos.targets.map(({ target }) => target).join(", ")}`] : []),
       "",
     ].join("\n"),
   );
   return ["# Templates", "", "Call get_template with a name to get the code.", "", ...lines].join("\n");
 }
 
-export function renderSampleCopy(entry: TemplateEntry): string {
+function renderSampleCopy(entry: TemplateEntry): string {
   return renderBulletList(entry.sampleCopy.map((copy) => `${copy.role}: ${copy.text}`));
 }
 
-export function renderExceptions(entry: TemplateEntry): string {
+function renderExceptions(entry: TemplateEntry): string {
   if (entry.keptExceptions.length === 0) return "None.";
   return renderBulletList(entry.keptExceptions.map((exception) => `${exception.ruleId}: ${exception.reason}`));
 }

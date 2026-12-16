@@ -2,7 +2,6 @@ import { z } from "zod";
 
 import bannedWordsItem from "@/public/r/polish-banned-words.json";
 import checklistsItem from "@/public/r/polish-checklists.json";
-import checklistsPosItem from "@/public/r/polish-checklists-pos.json";
 import copyRulesItem from "@/public/r/polish-rules-copy.json";
 import designRulesItem from "@/public/r/polish-rules-design.json";
 import createPageItem from "@/public/r/create-page.json";
@@ -20,16 +19,6 @@ import homePageThemeExtensionsItem from "@/public/r/home-page-theme-extensions.j
 import onboardingItem from "@/public/r/onboarding.json";
 import reportPageItem from "@/public/r/report-page.json";
 import onboardingRulesItem from "@/public/r/polish-rules-onboarding.json";
-import posComponentsRulesItem from "@/public/r/polish-rules-pos-components.json";
-import posDeviceRulesItem from "@/public/r/polish-rules-pos-device.json";
-import posTargetsRulesItem from "@/public/r/polish-rules-pos-targets.json";
-import posActionMenuItemItem from "@/public/r/pos-action-menu-item.json";
-import posCartLineActionItem from "@/public/r/pos-cart-line-action.json";
-import posOrderItemsActionItem from "@/public/r/pos-order-items-action.json";
-import posDetailBlockItem from "@/public/r/pos-detail-block.json";
-import posFormModalItem from "@/public/r/pos-form-modal.json";
-import posListSelectItem from "@/public/r/pos-list-select.json";
-import posSmartGridTileItem from "@/public/r/pos-smart-grid-tile.json";
 import settingsPageItem from "@/public/r/settings-page.json";
 import tablesRulesItem from "@/public/r/polish-rules-tables.json";
 
@@ -52,9 +41,6 @@ const RULES_ITEMS: Record<RuleTopic, unknown> = {
   errors: errorsRulesItem,
   "empty states": emptyStatesRulesItem,
   onboarding: onboardingRulesItem,
-  "pos targets": posTargetsRulesItem,
-  "pos components": posComponentsRulesItem,
-  "pos device": posDeviceRulesItem,
 };
 
 function readContent(item: unknown): string {
@@ -68,7 +54,6 @@ export function readBuiltRulesMarkdown(topic: RuleTopic): string {
 // One checklists item per surface. A surface with no item has no checklists yet.
 const CHECKLISTS_ITEMS: Partial<Record<Surface, unknown>> = {
   admin: checklistsItem,
-  pos: checklistsPosItem,
 };
 
 export function hasBuiltChecklists(surface: Surface): boolean {
@@ -106,13 +91,6 @@ const CODE_ITEMS: Record<string, unknown> = {
   "create-page": createPageItem,
   "import-page": importPageItem,
   "report-page": reportPageItem,
-  "pos-smart-grid-tile": posSmartGridTileItem,
-  "pos-action-menu-item": posActionMenuItemItem,
-  "pos-cart-line-action": posCartLineActionItem,
-  "pos-order-items-action": posOrderItemsActionItem,
-  "pos-detail-block": posDetailBlockItem,
-  "pos-form-modal": posFormModalItem,
-  "pos-list-select": posListSelectItem,
 };
 
 function readCodeItem(codeSource: string): z.infer<typeof builtCodeItemSchema> {

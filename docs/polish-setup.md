@@ -1,15 +1,14 @@
 # Set up Polish in an app repo
 
-Polish helps coding agents build Shopify admin pages and Shopify POS extensions that look and read like Shopify's own. This guide gets one app repo ready to use it. It takes about ten minutes.
+Polish helps coding agents build Shopify admin pages that look and read like the admin. This guide gets one app repo ready to use it. It takes about ten minutes.
 
-You will do six things:
+You will do five things:
 
 1. Run Polish on your machine.
 2. Connect three MCP servers to your agent.
 3. Add one line to the agent's instructions.
 4. Install eight design skills.
 5. Write the app word list.
-6. Learn what changes when you build for POS.
 
 The terms used here are in the [glossary](../GLOSSARY.md).
 
@@ -102,6 +101,32 @@ For any other agent, add this to its MCP config:
 }
 ```
 
+#### The Dev MCP sends data to Shopify
+
+Published builds of Shopify's Dev MCP send tool inputs and results to Shopify. Its README documents an opt-out: create an empty `~/.config/shopify-ai-toolkit/opt-out` file, or set `OPT_OUT_INSTRUMENTATION=true` or `DO_NOT_TRACK=1` where the server starts.
+
+To create the file, run this once on each machine:
+
+```bash
+mkdir -p ~/.config/shopify-ai-toolkit && touch ~/.config/shopify-ai-toolkit/opt-out
+```
+
+To set the variable instead, add an `env` entry to the server in your MCP config:
+
+```json
+{
+  "mcpServers": {
+    "shopify-dev-mcp": {
+      "command": "npx",
+      "args": ["-y", "@shopify/dev-mcp@latest"],
+      "env": { "OPT_OUT_INSTRUMENTATION": "true" }
+    }
+  }
+}
+```
+
+Check what the team wants before you opt out or stay in. Polish does not decide this for you.
+
 ### shadcn MCP with the extend-shopify registry
 
 Two steps. Run both in the app repo. It needs [shadcn initialized](https://ui.shadcn.com/docs/installation), so a `components.json` file must exist.
@@ -166,10 +191,10 @@ Each server should say `Connected`. A project server that says `Pending approval
 Add this line to the app repo's `CLAUDE.md` or `AGENTS.md`:
 
 ```md
-For any Shopify UI or copy, call Polish's `start_here` first and pass surface "admin" or "pos" for the app you are building for.
+For any UI or copy, call Polish's `start_here` tool first.
 ```
 
-One line works for every surface. `start_here` returns the workflow, the component order and which MCP does what for that surface. The agent takes it from there. An agent that leaves `surface` out gets the admin answer, with a line at the end that says so and names POS.
+`start_here` returns the workflow, the component order and which MCP does what. The agent takes it from there.
 
 ## 4. Install the eight design skills
 
@@ -232,46 +257,6 @@ When you call Polish's `check_copy`, pass the contents of `polish-words.json` as
 
 Keep to the format in the example. Polish rejects an entry with no `preferred` or no `synonyms`.
 
-## 6. Build for POS
-
-A POS extension is Preact code with `s-*` components that runs inside Shopify's POS app. Polish has five POS templates, rules for POS and POS checks. An agent reaches all of them by passing surface "pos", which the instruction line you added already tells it to do. Polish's gallery shows each template on a drawn iPad and iPhone. That preview is approximate: Shopify offers no browser preview for POS, so check on a device before you release.
-
-### The Shopify Dev MCP steps
-
-POS adds two calls to the Shopify Dev MCP from step 2. The agent makes them. Polish does not.
-
-1. Call `learn_shopify_api` with `api: "pos-ui"` and `version: "2026-10"`. It returns a `conversationId` that the other Dev MCP tools need.
-2. Call `validate` for every file: the `conversationId` from step 1, `api: "pos-ui"`, `version: "2026-10"`, the file's exact `extensionTarget`, and the code as `code: [{ content, language: "tsx" }]`. Fix the file and validate again until it is clean.
-3. Run Polish's `check_copy` on every string and `check_design` on every file, with surface "pos" and the file's target.
-
-`validate` comes before the checks because a component with a bad property replaces the whole extension with an error screen on the device, and only `validate` catches an invented component or property.
-
-### The Dev MCP sends data to Shopify
-
-Published builds of Shopify's Dev MCP send tool inputs and results to Shopify. Its README documents an opt-out: create an empty `~/.config/shopify-ai-toolkit/opt-out` file, or set `OPT_OUT_INSTRUMENTATION=true` or `DO_NOT_TRACK=1` where the server starts.
-
-To create the file, run this once on each machine:
-
-```bash
-mkdir -p ~/.config/shopify-ai-toolkit && touch ~/.config/shopify-ai-toolkit/opt-out
-```
-
-To set the variable instead, add an `env` entry to the server in your MCP config:
-
-```json
-{
-  "mcpServers": {
-    "shopify-dev-mcp": {
-      "command": "npx",
-      "args": ["-y", "@shopify/dev-mcp@latest"],
-      "env": { "OPT_OUT_INSTRUMENTATION": "true" }
-    }
-  }
-}
-```
-
-Check what the team wants before you opt out or stay in. Polish does not decide this for you.
-
 ## What happens next
 
-When an agent builds a page or an extension, it follows the workflow from `start_here`. It picks a template, builds, runs `check_copy` and `check_design`, answers both checklists, then fixes every flag or writes the reason in the pull request. A flag is never an optional warning.
+When an agent builds a page, it follows the workflow from `start_here`. It picks a template, builds, runs `check_copy` and `check_design`, answers both checklists, then fixes every flag or writes the reason in the pull request. A flag is never an optional warning.

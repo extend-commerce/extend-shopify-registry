@@ -53,25 +53,9 @@ The order in which to reach for a building block: a Shopify component first, the
 _Avoid_: Component priority, component hierarchy
 
 **Surface**:
-Where an extension runs in Shopify: the admin or POS. Polish's tools take a surface and answer for that one.
+Where an extension runs in Shopify. Polish's tools take a surface and answer for that one. Today the only surface is the admin.
 _Avoid_: Platform, channel, product
 
-**Target**:
-The named spot in a surface where an extension appears, such as `pos.home.tile.render` for a tile on the POS home screen. The target decides which components the extension may use.
-_Avoid_: Slot, extension point, placement
-
-**POS template**:
-A whole POS extension, such as a tile with its modal, written from Shopify's own pattern for that target. It is a **Template** for the POS surface.
-_Avoid_: POS page, POS boilerplate
-
-**POS look tokens**:
-The named values that set how the POS previewer looks: colors, sizes, type and spacing. Each records its basis (measured from a Shopify screenshot, taken from the device, or guessed) and where it came from.
-_Avoid_: POS theme, POS styles, POS variables
-
-**Approximate preview**:
-The picture of a POS template in the gallery. It is drawn by Polish and not by Shopify's POS app, so it can differ from a device, and a device check is the final word.
-_Avoid_: POS simulator, POS emulator, pixel-perfect preview
-
 **Stand-in**:
-Polish's own drawing of one Shopify POS component, used by the **Approximate preview** because Shopify ships no browser version of it.
+Polish's own browser version of a Shopify API that the gallery preview needs, such as App Bridge's save bar, toast or resource picker, because they do not exist outside the Shopify admin.
 _Avoid_: Mock, fake, polyfill, shim

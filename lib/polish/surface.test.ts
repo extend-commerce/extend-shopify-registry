@@ -12,18 +12,14 @@ describe("resolveSurface", () => {
   it("reads the old name admin app page as admin", () => {
     expect(resolveSurface("admin app page")).toBe("admin");
   });
-
-  it("keeps pos", () => {
-    expect(resolveSurface("pos")).toBe("pos");
-  });
 });
 
 describe("surfaceInputSchema", () => {
-  it("lists admin, pos and admin app page when the value is wrong", () => {
-    const parsed = surfaceInputSchema.safeParse("checkout");
+  it.each(["checkout", "pos"])("lists admin and admin app page when the value is %s", (surface) => {
+    const parsed = surfaceInputSchema.safeParse(surface);
 
     expect(parsed.success).toBe(false);
-    expect(JSON.stringify(parsed.error?.issues)).toMatch(/admin.*pos.*admin app page/);
+    expect(JSON.stringify(parsed.error?.issues)).toMatch(/admin.*admin app page/);
   });
 });
 
@@ -36,22 +32,18 @@ describe("answerForSurface", () => {
     expect(answerForSurface("admin app page", () => BODY)).toBe(BODY);
   });
 
-  it("starts a POS answer with the Surface line and a blank line", () => {
-    expect(answerForSurface("pos", () => BODY)).toBe(`Surface: pos\n\n${BODY}`);
-  });
-
   it("ends an answer with no surface with the footer after a blank line", () => {
     expect(answerForSurface(undefined, () => BODY)).toBe(`${BODY}\n${OMITTED_SURFACE_FOOTER}\n`);
   });
 
   it("puts the other surfaces section before the footer when no surface is given", () => {
-    const answer = answerForSurface(undefined, () => BODY, { omittedSurfaceSection: "\n## Other surfaces\n\nPOS.\n" });
+    const answer = answerForSurface(undefined, () => BODY, { omittedSurfaceSection: "\n## Other surfaces\n\nCheckout.\n" });
 
-    expect(answer).toBe(`${BODY}\n## Other surfaces\n\nPOS.\n\n${OMITTED_SURFACE_FOOTER}\n`);
+    expect(answer).toBe(`${BODY}\n## Other surfaces\n\nCheckout.\n\n${OMITTED_SURFACE_FOOTER}\n`);
   });
 
   it("leaves the other surfaces section out when a surface is given", () => {
-    expect(answerForSurface("admin", () => BODY, { omittedSurfaceSection: "\n## Other surfaces\n\nPOS.\n" })).toBe(BODY);
+    expect(answerForSurface("admin", () => BODY, { omittedSurfaceSection: "\n## Other surfaces\n\nCheckout.\n" })).toBe(BODY);
   });
 
   it("builds the body for the resolved surface", () => {

@@ -69,15 +69,9 @@ describe("parseRulesMarkdown", () => {
   });
 
   it("reads the Surfaces line after the Check line", () => {
-    const shared = COPY_FILE.replace("- Check: lint\n", "- Check: lint\n- Surfaces: admin, pos\n");
+    const withSurfaces = COPY_FILE.replace("- Check: lint\n", "- Check: lint\n- Surfaces: admin\n");
 
-    expect(parseRulesMarkdown(shared, "copy").rules.map((rule) => rule.surfaces)).toEqual([["admin", "pos"], ["admin"]]);
-  });
-
-  it("reads a rule for POS only", () => {
-    const posOnly = COPY_FILE.replace("- Check: review\n", "- Check: review\n- Surfaces: pos\n");
-
-    expect(parseRulesMarkdown(posOnly, "copy").rules[1].surfaces).toEqual(["pos"]);
+    expect(parseRulesMarkdown(withSurfaces, "copy").rules.map((rule) => rule.surfaces)).toEqual([["admin"], ["admin"]]);
   });
 
   it("treats a rule with no Surfaces line as admin only", () => {
@@ -90,10 +84,10 @@ describe("parseRulesMarkdown", () => {
     expect(() => parseRulesMarkdown(unknown, "copy")).toThrow(/GRM-02/);
   });
 
-  it("reads a POS rule ID", () => {
-    const posRule = COPY_FILE.replace("## GRM-11", "## POS-TGT-11");
+  it("names the rule whose Surfaces line holds the removed pos surface", () => {
+    const removed = COPY_FILE.replace("- Check: lint\n", "- Check: lint\n- Surfaces: admin, pos\n");
 
-    expect(parseRulesMarkdown(posRule, "copy").rules[1].id).toBe("POS-TGT-11");
+    expect(() => parseRulesMarkdown(removed, "copy")).toThrow(/GRM-02/);
   });
 
   it("keeps a heading that is not a rule ID inside the rule above it", () => {

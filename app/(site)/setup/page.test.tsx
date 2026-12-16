@@ -36,21 +36,12 @@ describe("the setup page", () => {
     expect(items).toEqual(readSetupGuide().mcps.map((mcp) => `${mcp.name} ${mcp.job}`));
   });
 
-  it("shows the POS section of the guide: the Dev MCP calls, the opt-out note and the one instruction line for every surface", () => {
-    const guide = readSetupGuide();
+  it("warns that the Dev MCP sends data to Shopify and links to the opt-out steps", () => {
     const container = document.createElement("div");
     container.innerHTML = renderToStaticMarkup(<SetupPage />);
-    const heading = [...container.querySelectorAll("h2")].find((candidate) => candidate.textContent === "Building for POS");
-    const section = heading?.parentElement;
 
-    expect(section).toBeDefined();
-    const steps = [...(section?.querySelectorAll("[role=listitem]") ?? [])].map((step) => step.textContent);
-    expect(steps).toEqual(guide.pos.devMcpSteps.map((step, index) => `${index + 1}. ${step.replaceAll("`", "")}`));
-    expect(section?.textContent).toContain(guide.pos.intro.replaceAll("`", ""));
-    expect(section?.textContent).toContain("send tool inputs and results to Shopify");
-    expect(section?.textContent).toContain("OPT_OUT_INSTRUMENTATION=true");
-    expect([...(section?.querySelectorAll("code") ?? [])].map((code) => code.textContent)).toContain("learn_shopify_api");
-    expect(container.textContent).toContain("This one line works for admin pages and for POS extensions");
-    expect(readShownSnippets().at(-1)).toBe('For any Shopify UI or copy, call Polish\'s `start_here` first and pass surface "admin" or "pos" for the app you are building for.');
+    expect(container.textContent).toContain("sends tool inputs and results to Shopify");
+    const optOutLink = container.querySelector('a[href$="#the-dev-mcp-sends-data-to-shopify"]');
+    expect(optOutLink?.textContent).toBe("how to opt out");
   });
 });
